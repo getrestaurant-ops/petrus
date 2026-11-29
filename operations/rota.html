@@ -72,6 +72,12 @@ button,input,select{font-family:var(--font)}
 .tt th{padding:4px 4px}.tt td{padding:2px 2px}
 .tt input,.tt select{font-size:12.5px;padding:2px 2px}
 .tt input[type=date]{font-size:12px}
+.tt td.nw{white-space:nowrap}
+.tt .arch{border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:4px;font-size:11px;padding:1px 6px;cursor:pointer;margin-right:2px}
+.tt .arch:hover{background:var(--band)}
+details.archd{margin-top:10px}
+details.archd>summary{cursor:pointer;color:#8a96ab;font-size:12px}
+details.archd .ar-search{display:block;margin:6px 0;border:1px solid var(--line);border-radius:14px;padding:4px 10px;font-size:12.5px;width:220px;max-width:100%}
 .tt .del{border:0;background:none;color:#c00000;cursor:pointer;font-size:15px;padding:0 4px;opacity:.5}
 .tt .del:hover{opacity:1}
 .hint{font-size:11px;font-style:italic;color:var(--grey);margin-top:6px;max-width:560px}
@@ -450,7 +456,7 @@ function buildModel(monStr){
   teams.forEach(function(team){
     var sec={team:team, rows:[]};
     cfgTeam().filter(function(p){ return String(p.team||'OTHER').toUpperCase()===team && p.active!==false
-                                       && !(p.start && String(p.start) > sunStr); })   // not started yet: shown from the week of their start date
+                                       && !(p.start && String(p.start) > sunStr) && !(p.end && String(p.end) < monStr); })   // not started yet: shown from the week of their start date
       .map(function(p,i){ return {p:p,i:i}; })
       .sort(function(a,b){ return (num(a.p.order,999)-num(b.p.order,999)) || (a.i-b.i); })
       .forEach(function(x){
@@ -590,7 +596,7 @@ function write(monStr,data,merge){
 // copy of the team for the staff view: names, teams, order and type only (no min/max hours)
 function publicCfg(d){
   return Object.assign({ start:d.start||DEFAULT_START,
-    team:(d.team||[]).map(function(p){ return { name:p.name, team:p.team, active:p.active!==false, type:p.type||'Staff', order:p.order, start:p.start||'' }; }),
+    team:(d.team||[]).map(function(p){ return { name:p.name, team:p.team, active:p.active!==false, type:p.type||'Staff', order:p.order, start:p.start||'', end:p.end||'' }; }),
     teamOrder:(d.teamOrder||[]).map(function(t){ return { team:t.team, order:t.order }; }) }, stamp());
 }
 var cfgTimer=null;
@@ -613,7 +619,7 @@ function renderIndex(){
   html+='<div class="status'+(S.canEdit?'':' ro')+'">'+(S.canEdit?'You can edit this rota.':'View only — only Fiorella can edit.')+'</div>';
   html+='<div class="bar"><button class="btn" data-a="thisweek">Open this week</button>'+
         '<button class="btn blue" data-a="month">Export month PDF</button>'+
-        (S.isOwner?'<button class="btn green" data-a="wa">WhatsApp today</button>':'')+'</div>';
+        (S.isOwner?'<button class="btn green" data-a="watoday">WhatsApp today</button>':'')+'</div>';
   html+='<div class="index-wrap"><div class="cal"><table>';
   var wk=mondayOf(ps), curMonth=-1;
   while(wk<=pe){
@@ -641,9 +647,10 @@ function renderIndex(){
 }
 
 function renderTeamTable(){
-  var dis=S.canEditTeam?'':' disabled', h='<div class="team-box"><h3>TEAM</h3><table class="tt"><tr><th>Name</th><th>Team</th><th>Role</th><th>Active</th><th>Type</th><th>Order</th><th>Min h</th><th>Max h</th><th>Start</th>'+(S.canEditTeam?'<th></th>':'')+'</tr>';
+  var dis=S.canEditTeam?'':' disabled', h='<div class="team-box"><h3>TEAM</h3><table class="tt"><tr><th>Name</th><th>Team</th><th>Role</th><th>Active</th><th>Type</th><th>Order</th><th>Min h</th><th>Max h</th><th>Start</th><th>End</th>'+(S.canEditTeam?'<th></th>':'')+'</tr>';
   var teams=teamOrderList();
   cfgTeam().forEach(function(p,i){
+    if(p.archived) return;
     h+='<tr class="'+(p.active===false?'inactive':'')+'" data-i="'+i+'">'+
        '<td class="w-name"><input data-f="name" value="'+esc(p.name)+'"'+dis+'></td>'+
        '<td class="w-team"><select data-f="team"'+dis+'>'+teams.map(function(t){return '<option'+(t===String(p.team||'').toUpperCase()?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></td>'+
@@ -654,10 +661,11 @@ function renderTeamTable(){
        '<td class="w-n c"><input data-f="min" value="'+esc(p.min||'')+'" style="text-align:center"'+dis+'></td>'+
        '<td class="w-n c"><input data-f="max" value="'+esc(p.max||'')+'" style="text-align:center"'+dis+'></td>'+
        '<td class="w-d c"><input type="date" data-f="start" value="'+esc(p.start||'')+'" title="First day: shown in the rota from the week of this date"'+dis+'></td>'+
-       (S.canEditTeam?'<td><button class="del" data-del="'+i+'" title="Remove">&times;</button></td>':'')+'</tr>';
+       '<td class="w-d c"><input type="date" data-f="end" value="'+esc(p.end||'')+'" title="Last day: shown in the rota up to the week of this date"'+dis+'></td>'+
+       (S.canEditTeam?'<td class="nw"><button class="arch" data-arch="'+i+'" title="Archive: hide from the rota and from this list. Past weeks keep the person.">Archive</button><button class="del" data-del="'+i+'" title="Remove">&times;</button></td>':'')+'</tr>';
   });
   h+='</table>';
-  if(S.canEditTeam) h+='<div class="bar"><button class="btn light" data-a="addp">+ Add person</button></div>';
+  if(S.canEditTeam) h+='<div class="bar"><button class="btn light" data-a="addp">+ Add person</button></div>'+archivedHtml();
   h+='<h3>TEAM ORDER</h3><table class="tt"><tr><th>Team</th><th>Order</th>'+(S.canEditTeam?'<th></th>':'')+'</tr>';
   ((S.cfg&&S.cfg.teamOrder)||[]).forEach(function(t,i){
     h+='<tr data-o="'+i+'"><td class="w-team"><input data-g="team" value="'+esc(t.team)+'"'+dis+'></td><td class="w-n c"><input data-g="order" value="'+esc(t.order)+'" style="text-align:center"'+dis+'></td>'+
@@ -665,8 +673,22 @@ function renderTeamTable(){
   });
   h+='</table>';
   if(S.canEditTeam) h+='<div class="bar"><button class="btn light" data-a="addt">+ Add team</button></div>';
-  h+='<div class="hint">Start = first working day: the person appears from the week of that date (leave empty if already working). Active = No hides the person from new weeks (weeks already filled keep them). Type = Agency highlights the name. Min h / Max h are weekly paid hours: on the week the hours turn amber under Min h and red over Max h; each Holiday / Sick day lowers Min h by 1/5.</div></div>';
+  h+='<div class="hint">Start / End = first and last working day: the person appears from the week of Start up to the week of End (leave empty if not known). Archive moves someone to the "Archived" list (searchable, can be restored) and keeps every past week intact. Active = No hides the person from new weeks (weeks already filled keep them). Type = Agency highlights the name. Min h / Max h are weekly paid hours: on the week the hours turn amber under Min h and red over Max h; each Holiday / Sick day lowers Min h by 1/5.</div></div>';
   return h;
+}
+// People who left or were archived: hidden from the Team table and from new weeks; weeks where they worked keep them.
+function archivedHtml(){
+  var list=[]; cfgTeam().forEach(function(p,i){ if(p.archived) list.push({p:p,i:i}); });
+  if(!list.length) return '';
+  function fd(s){ if(!s) return ''; var d=parseYmd(s); return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear(); }
+  var h='<details class="archd"><summary>Archived ('+list.length+')</summary><input class="ar-search" type="search" placeholder="Search a name…" autocomplete="off">'+
+        '<table class="tt">';
+  list.sort(function(a,b){ return String(a.p.name||'').localeCompare(String(b.p.name||'')); }).forEach(function(x){
+    var p=x.p, per=(p.start?fd(p.start):'?')+' – '+(p.end?fd(p.end):'?');
+    h+='<tr data-n="'+esc(String(p.name||'').toLowerCase()+' '+String(p.team||'').toLowerCase()+' '+String(p.role||'').toLowerCase())+'"><td class="w-name"><b>'+esc(p.name)+'</b></td><td>'+esc([p.team,p.role].filter(Boolean).join(' · '))+'</td><td>'+esc(per)+'</td>'+
+       '<td class="nw"><button class="arch" data-restore="'+x.i+'">Restore</button></td></tr>';
+  });
+  return h+'</table><div class="hint">Archived people are not shown in new weeks, but every week where they worked still shows them.</div></details>';
 }
 function bindTeamTable(app){
   if(!S.canEditTeam) return;
@@ -688,9 +710,19 @@ function bindTeamTable(app){
       saveCfgSoon(); renderIndex();
     });
   });
+  app.querySelectorAll('[data-arch]').forEach(function(b){ b.onclick=function(){
+    var i=+b.getAttribute('data-arch'), p=S.cfg.team[i];
+    confirmDlg('Archive '+(p.name||'this person')+'?','They will disappear from this list and from weeks that have no shifts saved for them. Weeks where they worked keep their shifts. You can restore them any time from "Archived".','Archive',function(){ p.archived=true; p.active=false; saveCfgSoon(); renderIndex(); });
+  }; });
+  app.querySelectorAll('[data-restore]').forEach(function(b){ b.onclick=function(){
+    var p=S.cfg.team[+b.getAttribute('data-restore')]; p.archived=false; p.active=true; saveCfgSoon(); renderIndex();
+    setTimeout(function(){ var d=document.querySelector('details.archd'); if(d) d.open=true; },0);
+  }; });
+  var sr=app.querySelector('.ar-search');
+  if(sr) sr.addEventListener('input',function(){ var q=sr.value.trim().toLowerCase(); app.querySelectorAll('details.archd tr[data-n]').forEach(function(tr){ tr.style.display = !q || tr.getAttribute('data-n').indexOf(q)>=0 ? '' : 'none'; }); });
   app.querySelectorAll('[data-del]').forEach(function(b){ b.onclick=function(){
     var i=+b.getAttribute('data-del'), p=S.cfg.team[i];
-    confirmDlg('Remove '+(p.name||'this person')+'?','Weeks already filled keep their shifts. To only hide someone, set Active = No instead.','Remove',function(){ S.cfg.team.splice(i,1); saveCfgSoon(); renderIndex(); });
+    confirmDlg('Remove '+(p.name||'this person')+'?','Weeks already filled keep their shifts. To keep their past weeks and just hide them, use Archive instead.','Remove',function(){ S.cfg.team.splice(i,1); saveCfgSoon(); renderIndex(); });
   }; });
   app.querySelectorAll('[data-delo]').forEach(function(b){ b.onclick=function(){
     var i=+b.getAttribute('data-delo'); S.cfg.teamOrder.splice(i,1); saveCfgSoon(); renderIndex();
@@ -737,7 +769,7 @@ function renderWeek(keepFocus){
      (S.noIndex?'<button class="btn blue" data-a="month">Export month PDF</button>':'')+'<span class="gap"></span>'+
      (S.canEdit?'<button class="btn blue" data-a="copy">Copy previous week</button><button class="btn gold" data-a="monday">Monday on/off</button><span class="gap"></span>':'')+
      '<button class="btn home" data-a="home" title="Open HOME GRRG (Workvivo)"><img src="home-grrg.png" alt="HOME"></button>'+
-     (S.isOwner?'<button class="btn green" data-a="wa">WhatsApp</button>':'')+
+     (S.isOwner?'<button class="btn green" data-a="wa" title="Send the whole week as an image">WhatsApp</button>':'')+
      '</div>';
   if(!S.canEdit) h+='<div class="status ro">View only — only Fiorella can edit.</div>';
   if(isMob()){ h+=mobWeek(m); }
@@ -1050,7 +1082,7 @@ function bindBar(app){
 }
 function act(a){
   if(S.staff && ['prev','next','thisweek'].indexOf(a)<0) return;      // staff: only move between weeks
-  if(S.noIndex && ['addp','addt','wa'].indexOf(a)>=0) return;          // week editors: no team table, no WhatsApp
+  if(S.noIndex && ['addp','addt','wa','watoday'].indexOf(a)>=0) return;          // week editors: no team table, no WhatsApp
   if(a==='index') return goIndex();
   if(a==='thisweek'){ var m=mondayOf(today()); if(m<mondayOf(periodStart())) m=mondayOf(periodStart()); return openWeek(ymd(m)); }
   if(a==='prev'){ var p=addDays(parseYmd(S.mon),-7); if(p<mondayOf(periodStart())) return toast('This is the first week of the rota.'); return openWeek(ymd(p)); }
@@ -1059,7 +1091,8 @@ function act(a){
   if(a==='home'){ var w=window.open(HOME_URL,'_blank','noopener'); if(!w) location.href=HOME_URL; return; }
   if(a==='copy') return copyPrevious();
   if(a==='monday') return mondayToggle();
-  if(a==='wa'){ if(!S.isOwner) return; return whatsappToday(); }   // WhatsApp: Fiorella only
+  if(a==='wa'){ if(!S.isOwner) return; return weekImage(); }          // WhatsApp: Fiorella only (whole week as an image)
+  if(a==='watoday'){ if(!S.isOwner) return; return whatsappToday(); }
   if(a==='month') return monthDialog();
   if(a==='addp'){ S.cfg.team=S.cfg.team||[]; var t=teamOrderList()[0]||'OTHER'; S.cfg.team.push({name:'New person',team:t,active:true,type:'Staff',order:99,min:'',max:''}); saveCfgSoon(); return renderIndex(); }
   if(a==='addt'){ S.cfg.teamOrder=S.cfg.teamOrder||[]; S.cfg.teamOrder.push({team:'NEW TEAM',order:(S.cfg.teamOrder.length+1)}); saveCfgSoon(); return renderIndex(); }
@@ -1078,7 +1111,7 @@ function copyPrevious(){
     confirmDlg('Copy previous week?','Copy the shifts (times only) from the week of '+fmtDay(parseYmd(prev))+' into this week?\nThe shifts now in this week will be replaced. Covers, tables and KT are not copied.','Copy',function(){
       // only the shift times come from the previous week; this week keeps its own covers / tables / KT and Monday setting
       var w=ensureWeekLocal(mon), e={};
-      Object.keys(p.e).forEach(function(k){ var x=p.e[k]; e[k]={ name:x.name, team:x.team, seq:x.seq, v:(x.v||blank14()).slice() }; });
+      Object.keys(p.e).forEach(function(k){ var x=p.e[k], pp=personByName(x.name); if(pp && (pp.archived || (pp.end && String(pp.end) < mon))) return; e[k]={ name:x.name, team:x.team, seq:x.seq, v:(x.v||blank14()).slice() }; });
       var info={ covers:((w.info&&w.info.covers)||blank14()).slice(), tables:((w.info&&w.info.tables)||blank14()).slice(), kt:((w.info&&w.info.kt)||blank14()).slice() };
       w.e=e; w.info=info;
       write(mon,{ monday:mon, mondayOpen:!!w.mondayOpen, info:info, e:e, tasks:(w.tasks||{}) },false).then(function(){ renderWeek(false); });
@@ -1229,6 +1262,141 @@ function drawCard(d){
   x.fillStyle='#7887A0'; x.font='bold 20px '+FONT; x.textAlign='right';
   x.fillText(CREDIT,W-P,H-36);
   return c;
+}
+
+/* ---------------------------------------------------------------- whole week as an image (WhatsApp) */
+// Same content as the printed week sheet, drawn tight on a canvas.
+function drawWeek(m){
+  var FONT='Calibri, Carlito, "Segoe UI", Arial, sans-serif', NAVY='#1F3864', BLUE='#2F5597', LINE='#9BB7D9', BAND='#DDEBF7', SOFT='#C9D6EA';
+  var cs=getComputedStyle(document.documentElement);
+  function cv(n,d){ return (cs.getPropertyValue(n)||'').trim()||d; }
+  var CLOSED=cv('--closed','#EDEDED'), HOL=cv('--holiday','#E2EFDA'), CLO=cv('--closing','#FCE4D6'), SICK=cv('--sick','#F4CCCC'), TBC=cv('--tbc','#E7E0F2'), AGE=cv('--agency','#FFF2CC');
+  var W=1800, P=28, NM=210, DW=(W-2*P-NM)/7, RH=38, TKH=24, k, i;
+  var sun=addDays(m.mon,6), items=[];
+  items.push({t:'hdr',h:42},{t:'svc',h:36});
+  [['COVERS','covers'],['TABLES','tables'],['KT','kt']].forEach(function(x){ items.push({t:'info',h:36,label:x[0],key:x[1]}); });
+  items.push({t:'gap',h:10});
+  var tl=[0,0,0,0,0,0,0], td=[0,0,0,0,0,0,0], secN=0;
+  m.sections.forEach(function(sec){
+    if(sec.first && secN++>0) items.push({t:'gap',h:16});
+    var L=[0,0,0,0,0,0,0], D=[0,0,0,0,0,0,0];
+    sec.rows.forEach(function(r){ for(k=0;k<7;k++){ if(countL(r.v[2*k])) L[k]++; if(countD(r.v[2*k+1])) D[k]++; } });
+    for(k=0;k<7;k++){ tl[k]+=L[k]; td[k]+=D[k]; }
+    items.push({t:'team',h:36,name:sec.team,L:L,D:D});
+    sec.rows.forEach(function(r){
+      var any=false; for(k=0;k<7;k++) if(dayTasks(r,k).length) any=true;
+      items.push({t:'row',h:RH+(any?TKH:0),r:r,tk:any});
+    });
+  });
+  items.push({t:'gap',h:10},{t:'tot',h:40});
+  var HEAD=118, tableH=0; items.forEach(function(it){ tableH+=it.h; });
+  var H=HEAD+tableH+P;
+  var c=document.createElement('canvas'); c.width=W; c.height=H; var x=c.getContext('2d');
+  x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.textBaseline='alphabetic';
+  // title
+  x.fillStyle=NAVY; x.font='bold 48px '+FONT; x.textAlign='left'; x.fillText('PETRUS \u00B7 ROTA',P,62);
+  x.fillStyle=BLUE; x.font='28px '+FONT;
+  x.fillText('Week '+isoWeek(m.mon)+'  \u00B7  '+fmtDay(m.mon)+' - '+fmtDay(sun)+' '+sun.getFullYear()+(m.monOpen?'  \u00B7  Monday open (private hire)':''),P,102);
+  x.textAlign='right'; x.fillStyle='#7887A0'; x.font='bold 19px '+FONT; x.fillText(CREDIT,W-P,40);
+  x.textAlign='left';
+  var X0=P, Y0=HEAD, y=Y0;
+  function dx(k){ return X0+NM+k*DW; }
+  function cl(k){ return dayClosed(k,m.monOpen); }
+  function txt(s,px,py,font,col,al){ x.font=font; x.fillStyle=col; x.textAlign=al||'center'; x.fillText(s,px,py); x.textAlign='left'; }
+  function hline(yy,col){ x.strokeStyle=col||SOFT; x.lineWidth=1; x.beginPath(); x.moveTo(X0,yy+.5); x.lineTo(W-P,yy+.5); x.stroke(); }
+  items.forEach(function(it){
+    var h=it.h, by=y+h-10;
+    if(it.t==='gap'){ for(k=0;k<7;k++) if(cl(k)){ x.fillStyle=CLOSED; x.fillRect(dx(k),y,DW,h); } hline(y+h-1); y+=h; return; }
+    if(it.t==='hdr'){
+      x.fillStyle=NAVY; x.fillRect(X0,y,W-2*P,h);
+      txt('DATE',X0+10,y+29,'bold 22px '+FONT,'#fff','left');
+      for(k=0;k<7;k++){
+        if(k===0 && m.monOpen){ x.fillStyle='#BF9000'; x.fillRect(dx(k),y,DW,h); }
+        txt(fmtDay(addDays(m.mon,k)),dx(k)+DW/2,y+29,'bold 22px '+FONT,'#fff');
+      }
+      y+=h; return;
+    }
+    // row background for closed days
+    for(k=0;k<7;k++) if(cl(k)){ x.fillStyle=CLOSED; x.fillRect(dx(k),y,DW,h); }
+    if(it.t==='svc'){
+      x.fillStyle=BAND; x.fillRect(X0,y,NM,h); for(k=0;k<7;k++) if(!cl(k)){ x.fillStyle=BAND; x.fillRect(dx(k),y,DW,h); }
+      txt('SERVICE',X0+10,y+25,'bold 21px '+FONT,NAVY,'left');
+      for(k=0;k<7;k++){ if(cl(k)) txt('closed',dx(k)+DW/2,y+25,'italic 20px '+FONT,'#8C8C8C'); else { txt('L',dx(k)+DW*.26,y+25,'bold 21px '+FONT,NAVY); txt('D',dx(k)+DW*.74,y+25,'bold 21px '+FONT,NAVY); } }
+    }
+    else if(it.t==='info'){
+      txt(it.label,X0+10,y+25,'bold 21px '+FONT,NAVY,'left');
+      for(k=0;k<7;k++) if(!cl(k)) for(i=0;i<2;i++){ var v=infoNum((m.info[it.key]||[])[2*k+i]); if(v) txt(v,dx(k)+DW*(i?.74:.26),y+25,'22px '+FONT,NAVY); }
+    }
+    else if(it.t==='team'){
+      x.fillStyle=BAND; x.fillRect(X0,y,W-2*P,h);
+      for(k=0;k<7;k++) if(cl(k)){ x.fillStyle=CLOSED; x.fillRect(dx(k),y,DW,h); }
+      x.fillStyle=BLUE; x.fillRect(X0,y,W-2*P,2);
+      txt(it.name,X0+10,y+26,'bold 22px '+FONT,NAVY,'left');
+      for(k=0;k<7;k++) if(!cl(k)){ if(it.L[k]) txt(String(it.L[k]),dx(k)+DW*.26,y+26,'bold 22px '+FONT,NAVY); if(it.D[k]) txt(String(it.D[k]),dx(k)+DW*.74,y+26,'bold 22px '+FONT,NAVY); }
+    }
+    else if(it.t==='tot'){
+      x.fillStyle=BAND; x.fillRect(X0,y,W-2*P,h);
+      for(k=0;k<7;k++) if(cl(k)){ x.fillStyle=CLOSED; x.fillRect(dx(k),y,DW,h); }
+      x.fillStyle=NAVY; x.fillRect(X0,y,W-2*P,2);
+      txt('TOTAL FOH',X0+10,y+28,'bold 22px '+FONT,NAVY,'left');
+      for(k=0;k<7;k++) if(!cl(k)){ if(tl[k]) txt(String(tl[k]),dx(k)+DW*.26,y+28,'bold 23px '+FONT,NAVY); if(td[k]) txt(String(td[k]),dx(k)+DW*.74,y+28,'bold 23px '+FONT,NAVY); }
+    }
+    else if(it.t==='row'){
+      var r=it.r;
+      if(r.agency){ x.fillStyle=AGE; x.fillRect(X0,y,NM,RH); }
+      txt(r.name,X0+10,y+26,'22px '+FONT,NAVY,'left');
+      for(k=0;k<7;k++){
+        if(cl(k)) continue;
+        var s=r.v[2*k], e=r.v[2*k+1], col=null;
+        if(isWord(s,'Holiday')) col=HOL; else if(isWord(s,'SICK')) col=SICK; else if(isWord(s,'TBC')||isWord(e,'TBC')) col=TBC; else if(isClosingEnd(e)) col=CLO;
+        if(col){ x.fillStyle=col; x.fillRect(dx(k),y,DW,RH); }
+        var wide=!isTime(s) && String(s||'').trim() && !String(e||'').trim();
+        if(wide) txt(String(s),dx(k)+DW/2,y+26,'22px '+FONT,NAVY);
+        else {
+          if(String(s||'').trim()) txt(String(s),dx(k)+DW*.26,y+26,'22px '+FONT,NAVY);
+          if(String(e||'').trim()){ txt('-',dx(k)+DW*.5,y+26,'22px '+FONT,BLUE); txt(String(e),dx(k)+DW*.74,y+26,'22px '+FONT,NAVY); }
+        }
+        var tk=dayTasks(r,k);
+        if(tk.length){
+          var lb=String(tk[0]).toUpperCase(); x.font='bold 15px '+FONT; var tw=x.measureText(lb).width+18;
+          x.fillStyle='#FFE699'; x.beginPath(); if(x.roundRect) x.roundRect(dx(k)+DW/2-tw/2,y+RH-4,tw,19,9.5); else x.rect(dx(k)+DW/2-tw/2,y+RH-4,tw,19); x.fill();
+          txt(lb,dx(k)+DW/2,y+RH+10,'bold 15px '+FONT,'#7F6000');
+        }
+      }
+    }
+    hline(y+h-1, it.t==='row'?'#E3ECF7':SOFT);
+    y+=h;
+  });
+  // vertical lines + frame
+  x.strokeStyle=LINE; x.lineWidth=1;
+  for(k=0;k<=7;k++){ x.beginPath(); x.moveTo(Math.round(dx(k))+.5,Y0+42); x.lineTo(Math.round(dx(k))+.5,y); x.stroke(); }
+  x.strokeStyle=NAVY; x.lineWidth=3; x.strokeRect(X0+1,Y0+1,W-2*P-2,y-Y0-2);
+  return c;
+}
+function weekImage(){
+  var m=buildModel(S.mon), sun=addDays(m.mon,6);
+  if(!m.sections.length) return dialog('WhatsApp','There are no shifts in this week yet.');
+  var canvas=drawWeek(m), url=canvas.toDataURL('image/png'), fname='PET Rota '+m.mon.getDate()+' '+MONTHS[m.mon.getMonth()]+'-'+sun.getDate()+' '+MONTHS[sun.getMonth()]+' '+sun.getFullYear()+'.png';
+  function dl(){ var a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove(); }
+  canvas.toBlob(function(blob){
+    var file=null; try{ file=new File([blob],fname,{type:'image/png'}); }catch(e){}
+    var canShare=!!(file && navigator.canShare && navigator.canShare({files:[file]}));
+    var btns=[{label:'Close',cls:'light'},{label:'Download',cls:'light',fn:dl},
+      {label:'Copy image',cls:'blue',fn:function(){
+        if(!(navigator.clipboard && window.ClipboardItem)) return toast('This browser cannot copy images \u2014 use Download.',true);
+        navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(function(){ toast('Image copied \u2014 paste it in the WhatsApp chat (Ctrl+V)'); },
+          function(){ toast('Could not copy the image \u2014 use Download.',true); });
+      }}];
+    if(canShare) btns.push({label:'Share',cls:'green',fn:function(){
+      navigator.share({files:[file]}).catch(function(err){
+        if(err && err.name==='AbortError') return;
+        dialog('Share did not work','Tap "Download" to save the image, then in WhatsApp open the chat, tap + and choose the photo.',[{label:'Close',cls:'light'},{label:'Download',fn:dl}]);
+      });
+    }});
+    dialog('Week '+isoWeek(m.mon)+' rota', canShare ? 'Press Share and choose WhatsApp, or copy the image and paste it in the chat.' : 'Copy the image and paste it in the WhatsApp chat (Ctrl+V), or download it.', btns,
+      '<img src="'+url+'" alt="Week rota" style="display:block;width:100%;max-height:60vh;object-fit:contain;border:1px solid var(--line);border-radius:8px;margin-bottom:12px">');
+    document.querySelector('#dlg .dlg').style.maxWidth='900px';
+  },'image/png');
 }
 
 function whatsappToday(){ dayCard(today()); }
