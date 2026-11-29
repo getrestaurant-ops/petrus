@@ -196,6 +196,7 @@ table.rota tr.tkrow td.tkhit:hover .tkb{outline:1px solid #BF9000}
 .minfo input.t{width:100%;height:30px;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--navy);padding:0}
 .pteam{display:flex;justify-content:space-between;align-items:center;background:#DDEBF7;color:var(--navy);padding:5px 8px;margin-top:8px;font-size:12.5px;border-radius:4px}
 .pteam span{color:var(--blue);font-weight:700}
+.pteam.tfirst{margin-top:18px}
 .pteam.tot{background:var(--navy);color:#fff}
 .pteam.tot span{color:#BDD7EE}
 .pr{display:flex;align-items:center;gap:6px;padding:4px 6px;border-bottom:1px solid #E3ECF7;min-height:38px}
@@ -283,7 +284,7 @@ table.rota tr.tkrow td.tkhit:hover .tkb{outline:1px solid #BF9000}
 <datalist id="roleList">
   <option value="General Manager"><option value="Restaurant Manager"><option value="Assistant Manager"><option value="Maître d'">
   <option value="Head Sommelier"><option value="Sommelier"><option value="Commis Sommelier">
-  <option value="Chef de Rang"><option value="Commis"><option value="Runner"><option value="Receptionist"><option value="Agency">
+  <option value="Floor Manager"><option value="Head Waiter"><option value="Chef de Rang"><option value="Commis Waiter"><option value="Commis"><option value="Runner"><option value="Receptionist"><option value="Agency">
 </datalist>
 
 <!-- generic dialog -->
@@ -463,7 +464,7 @@ function buildModel(monStr){
       used[s.key]=true;
       sec.rows.push(makeRow(s.key,s.d.name,team,s.d.seq||1,s.d.v,personByName(s.d.name)||{},(doc.tasks||{})[s.key]));
     });
-    if(sec.rows.length) model.sections.push(sec);
+    if(sec.rows.length) splitByRole(sec).forEach(function(g){ model.sections.push(g); });
   });
   return model;
 }
@@ -501,7 +502,24 @@ function taskInService(r,k,c){
   var w=SERVICE_WIN[c]; return sp[0]<w[1] && sp[1]>w[0];
 }
 function dayTasks(r,k){ var l=taskLabel(r,k); return l?[l]:[]; }
-function makeRow(key,name,team,seq,v,p,tasks){
+// Inside a team, people whose Role (Index > Team) is one of these are grouped in this order, each with its own band.
+var ROLE_GROUPS=['FLOOR MANAGER','HEAD WAITER','CHEF DE RANG','COMMIS WAITER','AGENCY'];
+function roleKey(r){
+  var p=personByName(r.name), k=String((p&&p.role)||'').trim().toUpperCase();
+  if(!k && p && String(p.type||'').toLowerCase()==='agency') k='AGENCY';
+  return k;
+}
+function splitByRole(sec){
+  var hasRoles=sec.rows.some(function(r){ return ROLE_GROUPS.indexOf(roleKey(r))>=0; });
+  if(!hasRoles){ sec.first=true; return [sec]; }
+  var rest=sec.rows.filter(function(r){ return ROLE_GROUPS.indexOf(roleKey(r))<0; }), out=[];
+  if(rest.length) out.push({team:sec.team, rows:rest, first:true});
+  ROLE_GROUPS.forEach(function(g){
+    var rows=sec.rows.filter(function(r){ return roleKey(r)===g; });
+    if(rows.length) out.push({team:g, rows:rows, first:!out.length});
+  });
+  return out;
+}function makeRow(key,name,team,seq,v,p,tasks){
   v=(v||blank14()).slice(); while(v.length<14) v.push('');
   var hours=0, off=0;
   for(var k=0;k<7;k++){ hours+=paidMin(v[2*k],v[2*k+1]); }
@@ -777,7 +795,7 @@ function mobWeek(m){
       var L=0, D=0;
       sec.rows.forEach(function(r){ if(countL(r.v[2*k])) L++; if(countD(r.v[2*k+1])) D++; });
       totL+=L; totD+=D;
-      h+='<div class="pteam"><b>'+esc(sec.team)+'</b><span>L '+L+' &middot; D '+D+'</span></div>';
+      h+='<div class="pteam'+(sec.first?' tfirst':'')+'"><b>'+esc(sec.team)+'</b><span>L '+L+' &middot; D '+D+'</span></div>';
       sec.rows.forEach(function(r){
         var s=r.v[2*k], e=r.v[2*k+1], kc='';
         if(isWord(s,'Holiday')) kc=' k-hol'; else if(isWord(s,'SICK')) kc=' k-sick'; else if(isWord(s,'TBC')||isWord(e,'TBC')) kc=' k-tbc'; else if(isClosingEnd(e)) kc=' k-close';
@@ -834,10 +852,11 @@ function rotaTable(m,opts){
   });
   h+=spacer(m,H);
   // teams
-  var totL=[0,0,0,0,0,0,0], totD=[0,0,0,0,0,0,0], totH=0, rowIdx=0;
+  var totL=[0,0,0,0,0,0,0], totD=[0,0,0,0,0,0,0], totH=0, rowIdx=0, rowIdx0=0;
   m.sections.forEach(function(sec){
     var L=[0,0,0,0,0,0,0], D=[0,0,0,0,0,0,0], sh=0;
     sec.rows.forEach(function(r){ for(var k=0;k<7;k++){ if(countL(r.v[2*k])) L[k]++; if(countD(r.v[2*k+1])) D[k]++; } sh+=r.hours; });
+    if(sec.first && rowIdx0++>0) h+=spacer(m,H);
     h+='<tr class="team r"><td class="nm">'+esc(sec.team)+'</td>';
     for(k=0;k<7;k++){ var cl=dayClosed(k,m.monOpen)?' cl':''; h+='<td class="ds'+cl+'">'+(L[k]||'')+'</td><td class="'+cl+'"></td><td class="'+cl+'">'+(D[k]||'')+'</td>'; totL[k]+=L[k]; totD[k]+=D[k]; }
     if(H) h+='<td class="hs">'+fmtH(sh,true)+'</td>'; h+='</tr>';
