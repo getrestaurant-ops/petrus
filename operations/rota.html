@@ -217,6 +217,7 @@ table.rota tr.tkrow td.tkhit:hover .tkb{outline:1px solid #BF9000}
 .pr .pt .tx{font-size:14px}
 .pr .phh{flex:0 0 46px;text-align:right;font-size:12px;color:#7a8aa5}
 .pr .phh.o{color:var(--overT);font-weight:700}.pr .phh.u{color:var(--underT);font-weight:700}
+.pr.gone{background:var(--closed);min-height:34px}.pr.gone .pn{color:#999}
 .pr.k-hol{background:var(--holiday)}.pr.k-sick{background:var(--sick)}.pr.k-tbc{background:var(--tbc)}.pr.k-close{background:var(--closing)}
 .ptk{padding:0 8px 4px;margin-top:-2px;border-bottom:1px solid #E3ECF7}
 .mob .mcred{margin-top:14px;text-align:right}
@@ -525,13 +526,15 @@ function splitByRole(sec){
     if(rows.length) out.push({team:g, rows:rows, first:!out.length});
   });
   return out;
-}function makeRow(key,name,team,seq,v,p,tasks){
+}// true for the days of a week that come after the person's last day (End in the Index)
+function goneDay(r,k,m){ return !!(r && r.end && ymd(addDays(m.mon,k))>r.end); }
+function makeRow(key,name,team,seq,v,p,tasks){
   v=(v||blank14()).slice(); while(v.length<14) v.push('');
   var hours=0, off=0;
   for(var k=0;k<7;k++){ hours+=paidMin(v[2*k],v[2*k+1]); }
   v.forEach(function(x){ if(isWord(x,'Holiday')||isWord(x,'SICK')) off++; });
   var mn=num(p&&p.min,0), mx=num(p&&p.max,0), minEff=mn>0?Math.max(0,mn-mn/5*off):0;
-  return { key:key, name:name, team:team, seq:seq, v:v, tasks:(Array.isArray(tasks)&&tasks.length===7&&typeof tasks[0]==='object')?tasks:blank7t(), agency:String((p&&p.type)||'').toLowerCase()==='agency',
+  return { key:key, name:name, team:team, seq:seq, v:v, end:String((p&&p.end)||''), tasks:(Array.isArray(tasks)&&tasks.length===7&&typeof tasks[0]==='object')?tasks:blank7t(), agency:String((p&&p.type)||'').toLowerCase()==='agency',
            hours:hours, min:minEff, max:mx>0?mx:0,
            under: mn>0 && hours < minEff*60-0.01, over: mx>0 && hours > mx*60+0.01 };
 }
@@ -829,6 +832,7 @@ function mobWeek(m){
       totL+=L; totD+=D;
       h+='<div class="pteam'+(sec.first?' tfirst':'')+'"><b>'+esc(sec.team)+'</b><span>L '+L+' &middot; D '+D+'</span></div>';
       sec.rows.forEach(function(r){
+        if(goneDay(r,k,m)){ h+='<div class="pr gone"><span class="pn">'+esc(r.name)+'</span></div>'; rowIdx++; return; }
         var s=r.v[2*k], e=r.v[2*k+1], kc='';
         if(isWord(s,'Holiday')) kc=' k-hol'; else if(isWord(s,'SICK')) kc=' k-sick'; else if(isWord(s,'TBC')||isWord(e,'TBC')) kc=' k-tbc'; else if(isClosingEnd(e)) kc=' k-close';
         var wide=!isTime(s) && String(s||'').trim() && !String(e||'').trim(), tm;
@@ -897,7 +901,7 @@ function rotaTable(m,opts){
       var anyT=false, tl=[]; for(k=0;k<7;k++){ tl.push(dayTasks(r,k)); if(tl[k].length) anyT=true; }
       h+='<tr class="r'+(anyT?' hastk':'')+'"><td class="nm'+(r.agency?' ag':'')+'">'+esc(r.name)+'</td>';
       for(k=0;k<7;k++){
-        var s=r.v[2*k], e=r.v[2*k+1], cl=dayClosed(k,m.monOpen), kc='';
+        var s=r.v[2*k], e=r.v[2*k+1], cl=dayClosed(k,m.monOpen)||goneDay(r,k,m), kc='';
         if(!cl){ if(isWord(s,'Holiday')) kc=' k-hol'; else if(isWord(s,'SICK')) kc=' k-sick'; else if(isWord(s,'TBC')||isWord(e,'TBC')) kc=' k-tbc'; else if(isClosingEnd(e)) kc=' k-close'; }
         var base=(cl?' cl':'')+kc, wide=!isTime(s) && String(s||'').trim() && !String(e||'').trim();
         if(wide && !E){ h+='<td colspan="3" class="ds txt'+base+'">'+esc(s)+'</td>'; continue; }
@@ -915,7 +919,7 @@ function rotaTable(m,opts){
       if(anyT){
         h+='<tr class="tkrow"><td class="nm"></td>';
         for(k=0;k<7;k++){
-          var clt=dayClosed(k,m.monOpen)?' cl':'', lbl=tl[k].map(function(t){return '<span class="tkb">'+esc(t)+'</span>';}).join(' ');
+          var clt=(dayClosed(k,m.monOpen)||goneDay(r,k,m))?' cl':'', lbl=tl[k].map(function(t){return '<span class="tkb">'+esc(t)+'</span>';}).join(' ');
           var hit=E && tl[k].length ? ' data-tk="'+esc(r.key)+'|'+k+'" title="Edit task"' : '';
           h+='<td colspan="3" class="ds'+clt+(hit?' tkhit':'')+'"'+hit+'>'+lbl+'</td>';
         }
@@ -1297,8 +1301,19 @@ function drawWeek(m){
   x.fillStyle=NAVY; x.font='bold 48px '+FONT; x.textAlign='left'; x.fillText('PETRUS \u00B7 ROTA',P,62);
   x.fillStyle=BLUE; x.font='28px '+FONT;
   x.fillText('Week '+isoWeek(m.mon)+'  \u00B7  '+fmtDay(m.mon)+' - '+fmtDay(sun)+' '+sun.getFullYear()+(m.monOpen?'  \u00B7  Monday open (private hire)':''),P,102);
-  x.textAlign='right'; x.fillStyle='#7887A0'; x.font='bold 19px '+FONT; x.fillText(CREDIT,W-P,40);
-  x.textAlign='left';
+  (function(){   // Restaurant Ops mark, top right (same look as the site header)
+    var PL=window.PLATFORM||{}, SERIF='"Cormorant Garamond", Georgia, serif', nm=(PL.name||'Restaurant')+' ', ac=PL.accent||'Ops', by=String(PL.by||'Fiorella Atencio').toUpperCase();
+    x.textBaseline='alphabetic';
+    x.font='500 46px '+SERIF; var w1=x.measureText(nm).width;
+    x.font='italic 500 46px '+SERIF; var w2=x.measureText(ac).width, x0=W-P-w1-w2;
+    x.textAlign='left'; x.font='500 46px '+SERIF; x.fillStyle='#23210f'; x.fillText(nm,x0,52);
+    x.font='italic 500 46px '+SERIF; x.fillStyle='#9d9650'; x.fillText(ac,x0+w1,52);
+    x.font='500 15px Inter, "Segoe UI", Arial, sans-serif'; x.fillStyle='#5e5829';
+    if('letterSpacing' in x) x.letterSpacing='3px';
+    x.textAlign='right'; x.fillText(by,W-P,78);
+    if('letterSpacing' in x) x.letterSpacing='0px';
+    x.textAlign='left';
+  })();
   var X0=P, Y0=HEAD, y=Y0;
   function dx(k){ return X0+NM+k*DW; }
   function cl(k){ return dayClosed(k,m.monOpen); }
@@ -1346,6 +1361,7 @@ function drawWeek(m){
       if(r.agency){ x.fillStyle=AGE; x.fillRect(X0,y,NM,RH); }
       txt(r.name,X0+10,y+26,'22px '+FONT,NAVY,'left');
       for(k=0;k<7;k++){
+        if(goneDay(r,k,m)){ x.fillStyle=CLOSED; x.fillRect(dx(k),y,DW,it.h); continue; }
         if(cl(k)) continue;
         var s=r.v[2*k], e=r.v[2*k+1], col=null;
         if(isWord(s,'Holiday')) col=HOL; else if(isWord(s,'SICK')) col=SICK; else if(isWord(s,'TBC')||isWord(e,'TBC')) col=TBC; else if(isClosingEnd(e)) col=CLO;
@@ -1373,7 +1389,11 @@ function drawWeek(m){
   x.strokeStyle=NAVY; x.lineWidth=3; x.strokeRect(X0+1,Y0+1,W-2*P-2,y-Y0-2);
   return c;
 }
-function weekImage(){
+function weekImage(){   // wait for the brand fonts so the logo is drawn in them
+  var f=document.fonts; if(!f||!f.load) return weekImageGo();
+  Promise.all([f.load('500 46px "Cormorant Garamond"'),f.load('italic 500 46px "Cormorant Garamond"'),f.load('500 15px Inter')]).then(weekImageGo,weekImageGo);
+}
+function weekImageGo(){
   var m=buildModel(S.mon), sun=addDays(m.mon,6);
   if(!m.sections.length) return dialog('WhatsApp','There are no shifts in this week yet.');
   var canvas=drawWeek(m), url=canvas.toDataURL('image/png'), fname='PET Rota '+m.mon.getDate()+' '+MONTHS[m.mon.getMonth()]+'-'+sun.getDate()+' '+MONTHS[sun.getMonth()]+' '+sun.getFullYear()+'.png';
