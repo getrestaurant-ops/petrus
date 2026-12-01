@@ -273,12 +273,23 @@ table.rota tr.tkrow td.tkhit:hover .tkb{outline:1px solid #BF9000}
 #printRoot table.sum td.nm{text-align:left}
 #printRoot table.sum td.b{font-weight:700}
 </style>
+<style id="modern-top">
+/* Header and title in the style of the other pages (screen only; the table and the printed sheets keep their own look). */
+@media screen{
+.top-bar{background:#fff;max-width:1500px;margin:0 auto;padding:24px 20px 0}
+.top-bar a{color:#5e5829;opacity:1;font-size:12px;letter-spacing:1.5px;padding:8px 0;border-bottom:1px solid #dcd8b0}
+.top-bar a:hover{color:#b1aa6c;border-color:#b1aa6c}
+.page{padding-top:14px}
+.title{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(46px,5.4vw,72px);line-height:1;letter-spacing:-1px;color:#23210f;margin:clamp(10px,3vh,26px) 0 0}
+.subtitle{font-family:'Inter','Segoe UI',sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:#23210f;margin:6px 0 14px}
+}
+</style>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <script src="../platform.js"></script><script src="../brand.js"></script>
 </head>
 <body>
 
-<div class="top-bar" data-brand="dark">
+<div class="top-bar">
   <a href="../operations.html">&larr; Back</a>
   <span></span>
 </div>
@@ -617,7 +628,7 @@ function renderIndex(){
   S.view='index';
   if(S.unsub){ S.unsub(); S.unsub=null; }
   var ps=periodStart(), pe=periodEnd(), t=today(), html='';
-  html+='<div class="title">PETRUS &middot; ROTA</div>';
+  html+='<div class="title">Rota.</div>';
   html+='<div class="subtitle">From '+ps.getDate()+' '+MONTHS[ps.getMonth()]+' '+ps.getFullYear()+' &nbsp;&middot;&nbsp; Click a week to open it.</div>';
   html+='<div class="status'+(S.canEdit?'':' ro')+'">'+(S.canEdit?'You can edit this rota.':'View only — only Fiorella can edit.')+'</div>';
   html+='<div class="bar"><button class="btn" data-a="thisweek">Open this week</button>'+
@@ -745,7 +756,7 @@ function pdfName(m){ var d=openDays(m), a=d[0], b=d[1]; return 'PET Rota '+a.get
 // Staff view: only the title and the week timetable (same as the printed sheet), read only.
 function renderStaffWeek(){
   var m=buildModel(S.mon), sun=addDays(m.mon,6), h='';
-  h+='<div class="title">PETRUS &middot; ROTA</div>';
+  h+='<div class="title">Rota.</div>';
   h+='<div class="subtitle">Week '+isoWeek(m.mon)+' &nbsp;&middot;&nbsp; '+fmtDay(m.mon)+' - '+fmtDay(sun)+' '+sun.getFullYear()+(m.monOpen?' &nbsp;&middot;&nbsp; Monday open (private hire)':'')+'</div>';
   h+='<div class="bar"><button class="btn blue" data-a="prev">&laquo; Prev</button>'+
      '<button class="btn" data-a="thisweek">This week</button>'+
@@ -761,7 +772,7 @@ function renderWeek(keepFocus){
   var focusId=null, a=document.activeElement;
   if(keepFocus!==false && a && a.getAttribute && a.getAttribute('data-cell')) focusId=a.getAttribute('data-cell');
   var m=buildModel(S.mon), sun=addDays(m.mon,6), h='';
-  h+='<div class="title">PETRUS &middot; ROTA</div>';
+  h+='<div class="title">Rota.</div>';
   h+='<div class="subtitle">Week '+isoWeek(m.mon)+' &nbsp;&middot;&nbsp; '+fmtDay(m.mon)+' - '+fmtDay(sun)+' '+sun.getFullYear()+(m.monOpen?' &nbsp;&middot;&nbsp; Monday open (private hire)':'')+'</div>';
   h+='<div class="bar">'+
      (S.noIndex?'':'<button class="btn" data-a="index">&laquo; Index</button>')+
