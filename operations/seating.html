@@ -129,6 +129,8 @@ body{font-family:var(--sans);background:var(--cream);color:#2c2c2c;line-height:1
 .gp-input{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--border);border-radius:6px;font-family:var(--sans);font-size:13px;outline:none}
 .gp-input:focus{border-color:var(--gold)}
 /* reorder guests: drag the grip to another position */
+.gp-turn{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;font-size:11px;font-weight:500;color:var(--green-dark);letter-spacing:.3px}
+.gp-turn span{margin-right:4px}
 .gp-grip{flex:0 0 12px;margin-right:-4px;font-size:13px;letter-spacing:-2px;line-height:1;color:#8f8b5e;cursor:grab;touch-action:none;user-select:none;text-align:center}
 .gp-grip:hover{color:var(--green-dark)}
 .gp-row.dragging{opacity:.55}
@@ -611,6 +613,13 @@ body.ev-plan #eventList,body.ev-plan #btnNewEvent{display:none}
             <button type="button" class="step-b" onclick="stepSize(1)" aria-label="Bigger table" title="Bigger table">+</button>
           </span>
         </div>
+        <div class="stepper sz-step" id="turnRow">
+          <span>Turn seats</span>
+          <span class="stepper-ctl">
+            <button type="button" class="step-b" onclick="turnSeats(-1)" aria-label="Turn seats anticlockwise" title="P1 one seat to the left">&#8634;</button>
+            <button type="button" class="step-b" onclick="turnSeats(1)" aria-label="Turn seats clockwise" title="P1 one seat to the right">&#8635;</button>
+          </span>
+        </div>
         <div class="tgrid">
           <button class="btn" onclick="duplicateSelected()">Duplicate</button>
           <button class="btn" onclick="resetSeats()">Reset seats</button>
@@ -792,6 +801,7 @@ function planSignature(p){
     var row = [u.id, u.shape, u.seats, u.label, Math.round(u.x), Math.round(u.y), angles, guests];
     if (diets.length) row.push(diets);     // only present when used, so plans saved earlier still compare equal
     if (u.size && u.size !== 1) row.push('s' + u.size);
+    if (u.rot) row.push('r' + u.rot);
     return row;
   });
   var fixed = (p.fixed || []).map(function(f){
@@ -1047,6 +1057,24 @@ function makeResizable(handle, el, f){
   handle.addEventListener('touchstart', down, { passive: false });
 }
 
+// Which chair is "P1" on a round table: u.rot turns the whole ring by that many seats
+// (positive = clockwise), so P1 can sit where the table's real first seat is.
+function seatOffset(u){
+  var n = u.seats || 1, r = (parseInt(u.rot, 10) || 0) % n;
+  return r * 2 * Math.PI / n;
+}
+function turnSeats(d, u){
+  u = u || selectedUnit();
+  if (!u || u.shape === 'rect' || !(u.seats > 1)) return;
+  var n = u.seats, r = (((parseInt(u.rot, 10) || 0) + d) % n + n) % n;
+  if (r) u.rot = r; else delete u.rot;
+  rerenderUnit(u);
+  state.selectedId = u.id;
+  var node = canvas.querySelector('[data-id="' + u.id + '"]');
+  if (node) node.classList.add('selected');
+  if (focusOpen){ document.getElementById('fsCenter').innerHTML = buildFocusPreview(u); }
+  save();
+}
 function renderUnit(u){
   var dim = tableDiameter(u.seats, u.shape, tableSize(u));
   var chairD = 22, pad = chairD + 14;
@@ -1066,7 +1094,7 @@ function renderUnit(u){
     // per-chair angle overrides (radians). Missing -> even distribution.
     if (!u.angles) u.angles = [];
     for (var i=0;i<u.seats;i++){
-      var a = (typeof u.angles[i] === 'number') ? u.angles[i] : (2*Math.PI*i/u.seats - Math.PI/2);
+      var a = ((typeof u.angles[i] === 'number') ? u.angles[i] : (2*Math.PI*i/u.seats - Math.PI/2)) + seatOffset(u);
       var ch = document.createElement('div');
       ch.className = 'chair';
       ch.style.width = chairD+'px'; ch.style.height = chairD+'px';
@@ -1266,7 +1294,7 @@ function makeChairDraggable(ch, u, index, cx, cy, radius, chairD){
     document.removeEventListener('touchend', up);
     if (!moved) return;           // a plain click (selecting the table) must not move the chair
     if (!u.angles) u.angles = [];
-    u.angles[index] = pendA;      // remember this chair's custom position
+    u.angles[index] = pendA - seatOffset(u);      // remember this chair's custom position (before the table's turn)
     save();
   }
   ch.addEventListener('mousedown', down);
@@ -1428,6 +1456,7 @@ function renderGuestPanel(){
     '<input class="gp-label" id="gpLabel" type="text" maxlength="10" autocomplete="off" ' +
     'aria-label="Table number" title="Change the table number" value="' + esc(u.label) + '"></div>' +
     '<div class="gp-warn" id="gpDup"></div>' +
+    (u.shape === 'rect' ? '' : '<div class="gp-turn"><span>Turn seats</span><button type="button" class="step-b" data-turn="-1" title="P1 one seat to the left (anticlockwise)" aria-label="Turn seats anticlockwise">&#8634;</button><button type="button" class="step-b" data-turn="1" title="P1 one seat to the right (clockwise)" aria-label="Turn seats clockwise">&#8635;</button></div>') +
     '<div class="gp-sub" id="gpCount"></div>' + rows +
     '<div class="gp-actions"><button type="button" class="btn danger" id="gpClear">Clear guests</button></div>';
   updateGuestCount(u);
@@ -1447,7 +1476,7 @@ function tablePreview(u){
     W = H = Math.round(2 * (ring + 16));
     body = '<div class="gp-table" style="left:' + (W / 2 - R) + 'px;top:' + (H / 2 - R) + 'px;width:' + 2 * R + 'px;height:' + 2 * R + 'px;border-radius:50%">' + esc(u.label) + '</div>';
     for (i = 0; i < n; i++){
-      var a = i / n * Math.PI * 2 - Math.PI / 2;
+      var a = i / n * Math.PI * 2 - Math.PI / 2 + seatOffset(u);
       dots += dot(i, W / 2 + Math.cos(a) * ring - 12, H / 2 + Math.sin(a) * ring - 12);
     }
   } else {
@@ -1471,6 +1500,8 @@ function updateToolState(){
   var has = !!state.selectedId;
   card.classList.toggle('idle', !has);
   card.querySelectorAll('button').forEach(function(b){ b.disabled = !has; });
+  var su = selectedUnit(), tr = document.getElementById('turnRow');
+  if (tr) tr.style.display = (su && su.shape === 'rect') ? 'none' : '';      // only round tables can be turned
   updateSizeUi();
 }
 
@@ -1637,6 +1668,8 @@ function closeFocus(immediate){
   box.addEventListener('click', function(e){
     var dietBtn = e.target.closest ? e.target.closest('.gp-diet') : null;
     if (dietBtn){ openDietPop(dietBtn); return; }
+    var tn = e.target.closest ? e.target.closest('[data-turn]') : null;
+    if (tn){ turnSeats(parseInt(tn.getAttribute('data-turn'), 10)); return; }
     if (e.target.id !== 'gpClear') return;
     var u = selectedUnit(); if (!u) return;
     if (!confirm('Clear all guest names and allergy / dietary notes on table ' + u.label + '?')) return;
@@ -2460,7 +2493,7 @@ function tvTable(u){
     var ring = Math.max(150, n * 15), R = ring - 52, lab = ring + TV_C / 2 + TV_GAP;
     out += '<span class="tv-table round" style="left:' + (-R) + 'px;top:' + (-R) + 'px;width:' + 2 * R + 'px;height:' + 2 * R + 'px">' + esc(u.label) + '</span>';
     for (i = 0; i < n; i++){
-      var a = (u.angles && typeof u.angles[i] === 'number') ? u.angles[i] : (2 * Math.PI * i / n - Math.PI / 2);
+      var a = ((u.angles && typeof u.angles[i] === 'number') ? u.angles[i] : (2 * Math.PI * i / n - Math.PI / 2)) + seatOffset(u);
       var c = Math.cos(a), s = Math.sin(a);
       out += tvSeat(u, i, c * ring, s * ring);
       if (c > 0.3) out += tvName(u, i, c * ring + TV_C / 2 + TV_GAP, s * ring, 1, 0);
