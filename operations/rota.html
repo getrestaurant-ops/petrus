@@ -284,7 +284,7 @@ table.rota tr.tkrow td.tkhit:hover .tkb{outline:1px solid #BF9000}
 .subtitle{font-family:'Inter','Segoe UI',sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:#23210f;margin:6px 0 14px}
 }
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="../platform.js"></script><script src="../brand.js"></script>
 </head>
 <body>
@@ -1170,18 +1170,25 @@ function waData(t){
     lists.push(L[c].map(function(r){
       var s=r.v[2*k], showT=(c===0)||(c===1 && !staffMatch(0,s,r.v[2*k+1]))||(c===2 && !staffMatch(0,s,r.v[2*k+1]) && !staffMatch(1,s,r.v[2*k+1]));
       var busy=taskInService(r,k,c), x=taskOf(r,k), sp=taskSpan(r,k);
-      return { name:r.name, team:r.team, time: showT ? fmtT(tMin(s)) : '',
+      return { name:r.name, team:(ROLE_GROUPS.indexOf(roleKey(r))>=0?roleKey(r):r.team), time: showT ? fmtT(tMin(s)) : '',
                task: busy ? String(x.t).toUpperCase() : '',
                taskTime: busy && !taskWhole(r,k) ? fmtT(sp[0])+'\u2013'+fmtT(sp[1]) : '' };
     }));
   }
+  // people already in go first (rota order), then the ones who come in for this service, by start time
+  lists=lists.map(function(arr){
+    return arr.map(function(p,i){ return {p:p,i:i}; }).sort(function(a,b){
+      var ta=a.p.time?tMin(a.p.time):-1, tb=b.p.time?tMin(b.p.time):-1;
+      return (ta-tb)||(a.i-b.i);
+    }).map(function(o){ return o.p; });
+  });
   if(!any) return {error:'There are no shifts for '+DAYS[k]+' '+fmtDM(t)+' yet.'};
   // covers / tables / KT for lunch (index 2k) and dinner (2k+1)
   function svc(j){
     var cv=infoNum((m.info.covers||[])[2*k+j]), tb=infoNum((m.info.tables||[])[2*k+j]), kt=infoNum((m.info.kt||[])[2*k+j]);
     if(!cv && !tb && !kt) return '';
-    var parts=[]; if(cv) parts.push(cv+'C'); if(tb) parts.push(tb+'T'); if(kt) parts.push(kt+'KT');
-    return parts.join(' / ');
+    var parts=[]; if(cv) parts.push(cv+'C'); if(tb) parts.push(tb+'T'); if(kt) parts.push(kt+'KT');   // KT = people at the kitchen table
+    return parts.join(' - ');
   }
   return { date:t, k:k, lists:lists, lunch:svc(0), dinner:svc(1) };
 }
@@ -1192,6 +1199,8 @@ function teamTag(team){
     'MANAGEMENT':['MGMT','#1F3864','#FFFFFF'], 'MANAGER':['MGMT','#1F3864','#FFFFFF'],
     'CDR':['CDR','#2F5597','#FFFFFF'], 'CDR/COMMIS':['CDR','#2F5597','#FFFFFF'],
     'COMMIS':['COMMIS','#BDD7EE','#1F3864'],
+    'FLOOR MANAGER':['FLOOR','#3B4F7A','#FFFFFF'], 'HEAD WAITER':['WAITER','#2F5597','#FFFFFF'], 'CHEF DE RANG':['CDR','#5B84C4','#FFFFFF'],
+    'COMMIS WAITER':['COMMIS','#BDD7EE','#1F3864'], 'AGENCY':['AGENCY','#FFF2CC','#7F6000'],
     'SOMMELIERS':['SOMM','#7B2C3B','#FFFFFF'], 'SOMMELIER':['SOMM','#7B2C3B','#FFFFFF'],
     'RECEPTION':['REC','#BF9000','#FFFFFF'] };
   var v=map[t] || [t.slice(0,6)||'TEAM','#E7E6E6','#1F3864'];
@@ -1199,86 +1208,54 @@ function teamTag(team){
 }
 // Image card for WhatsApp: today's date, Opening / Lunch / Dinner / Closing in a 2x2 grid.
 function drawCard(d){
-  var FONT='Calibri, Carlito, "Segoe UI", Arial, sans-serif', NAVY='#1F3864', BLUE='#2F5597', LINE='#9BB7D9', BAND='#DDEBF7';
-  var heads=['OPENING','LUNCH','DINNER','CLOSING'], W=1080, P=48, G=24, CW=(W-2*P-G)/2, LH=50, HH=70, TOP=206;
-  var grid=[[0,1],[2,3]], TL=38, PW=92;
-  var c=document.createElement('canvas'); c.width=W; c.height=200;
-  var x=c.getContext('2d');
-  // where each person's task pill goes: next to the name, or on a second line if it would touch the time
-  function taskText(p){ return p.task ? p.task+(p.taskTime?' '+p.taskTime:'') : ''; }
-  function pillW(t){ x.font='bold 19px '+FONT; return x.measureText(t).width+22; }
-  d.lists.forEach(function(L){ L.forEach(function(p){
-    p.wrap=false; if(!p.task) return;
-    x.font='34px '+FONT; var nameEnd=24+PW+14+x.measureText(p.name).width+12;
-    x.font='32px '+FONT; var timeStart=CW-26-(p.time?x.measureText(p.time).width+14:0);
-    p.wrap = nameEnd+pillW(taskText(p)) > timeStart;
-  }); });
-  function listH(L){ var h=0; L.forEach(function(p){ h+=LH+(p.wrap?TL:0); }); return Math.max(LH,h); }
-  var rowH=grid.map(function(r){ return HH+22+Math.max(listH(d.lists[r[0]]),listH(d.lists[r[1]]))+18; });
-  var H=TOP+rowH[0]+G+rowH[1]+84;
+  // Day card: logo and date centred, then the four services side by side. Each service has a soft cream band
+  // (title + covers), and the people are listed under it with their start time on the right.
+  var SERIF='"Cormorant Garamond", Georgia, serif', SANS='Inter, "Segoe UI", Arial, sans-serif';
+  var INK='#23210F', OLIVE='#9D9650', TIME='#8F8846', DARK='#5E5829', SOFTT='#A29B5D', BANDC='#F5F3E3', RED='#B03A2E';
+  var heads=['Opening','Lunch','Dinner','Closing'], W=1080, P=48, G=18, CW=(W-2*P-3*G)/4, LH=48, TKH=22, TOP=222, BH=116;
+  var c=document.createElement('canvas'); c.width=W; c.height=10; var x=c.getContext('2d');
+  var info=['',d.lunch||'',d.dinner||'',''];
+  function colH(L){ var h=0; L.forEach(function(p){ h+=LH+(p.task?TKH:0); }); return Math.max(LH,h); }
+  var listH=0; d.lists.forEach(function(L){ listH=Math.max(listH,colH(L)); });
+  var PANEL_T=TOP+BH+10, PANEL_H=listH+40, H=PANEL_T+PANEL_H+48;
   c.height=H; x=c.getContext('2d');
-  function rr(px,py,w,h,r,top){ x.beginPath(); if(x.roundRect){ x.roundRect(px,py,w,h,top?[r,r,0,0]:r); } else { x.rect(px,py,w,h); } }
-  x.fillStyle='#fff'; x.fillRect(0,0,W,H);
-  // header
-  x.fillStyle=NAVY; x.fillRect(0,0,W,172);
-  x.fillStyle='#fff'; x.font='bold 58px '+FONT; x.textBaseline='alphabetic'; x.fillText('PETRUS \u00B7 ROTA',P,84);
-  var dt=d.date;
-  x.fillStyle=BAND; x.font='34px '+FONT;
-  x.fillText((d.isToday?'TODAY  \u00B7  ':'')+DAYS[d.k]+' '+dt.getDate()+' '+MONTHS[dt.getMonth()]+' '+dt.getFullYear(),P,138);
-  // covers / tables / KT, top right
-  x.textAlign='right';
-  [['Lunch',d.lunch,78],['Dinner',d.dinner,128]].forEach(function(s){
-    var val=s[1]||'-';
-    x.font='bold 32px '+FONT; x.fillStyle='#fff'; x.fillText(val,W-P,s[2]);
-    var vw=x.measureText(val).width;
-    x.font='28px '+FONT; x.fillStyle=BAND; x.fillText(s[0]+'  ',W-P-vw,s[2]);
-  });
-  x.textAlign='left';
-  // cards
-  var y=TOP;
-  grid.forEach(function(r,ri){
-    r.forEach(function(ci,j){
-      var bx=P+j*(CW+G), by=y, bh=rowH[ri], L=d.lists[ci];
-      x.fillStyle=BAND; rr(bx,by,CW,HH,16,true); x.fill();
-      x.strokeStyle=LINE; x.lineWidth=2; rr(bx,by,CW,bh,16,false); x.stroke();
-      x.fillStyle=NAVY; x.font='bold 36px '+FONT; x.textAlign='left'; x.fillText(heads[ci],bx+26,by+47);
-      x.fillStyle=BLUE; x.font='bold 30px '+FONT; x.textAlign='right'; x.fillText(L.length?String(L.length):'',bx+CW-26,by+46);
-      x.textAlign='left';
-      if(!L.length){
-        if(ci===0||ci===3){
-          x.fillStyle='#FFC7CE'; rr(bx+20,by+HH+18,CW-40,LH,10,false); x.fill();
-          x.fillStyle='#9C0006'; x.font='bold 32px '+FONT; x.fillText('NOBODY',bx+36,by+HH+18+35);
-        } else { x.fillStyle='#8C8C8C'; x.font='32px '+FONT; x.fillText('-',bx+26,by+HH+22+34); }
-      } else {
-        var yy=by+HH+22;
-        L.forEach(function(p,i){
-          var ly=yy+34;
-          if(i>0){ x.strokeStyle='#E3ECF7'; x.lineWidth=1; x.beginPath(); x.moveTo(bx+22,ly-36); x.lineTo(bx+CW-22,ly-36); x.stroke(); }
-          // team pill first (fixed width so all names line up), then the name
-          var tg=teamTag(p.team), px0=bx+24, py0=ly-25;
-          x.fillStyle=tg.bg; rr(px0,py0,PW,30,15,false); x.fill();
-          x.font='bold 19px '+FONT; x.fillStyle=tg.fg; x.textAlign='center'; x.fillText(tg.label,px0+PW/2,py0+21);
-          x.fillStyle=p.task?'#5A6A85':NAVY; x.font='34px '+FONT; x.textAlign='left'; x.fillText(p.name,px0+PW+14,ly);
-          var nameEnd=px0+PW+14+x.measureText(p.name).width;
-          if(p.time){ x.fillStyle=BLUE; x.font='32px '+FONT; x.textAlign='right'; x.fillText(p.time,bx+CW-26,ly); x.textAlign='left'; }
-          // task (Stocktake, Training…): busy during this service
-          if(p.task){
-            var tt=taskText(p), tw=pillW(tt), tx0=p.wrap?px0+PW+14:nameEnd+12, ty0=p.wrap?ly+TL-25:py0;
-            x.fillStyle='#FFE699'; rr(tx0,ty0,tw,30,15,false); x.fill();
-            x.font='bold 19px '+FONT; x.fillStyle='#7F6000'; x.textAlign='left'; x.fillText(tt,tx0+11,ty0+21);
-          }
-          yy+=LH+(p.wrap?TL:0);
-        });
+  x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.textBaseline='alphabetic';
+  function rr(px,py,w,h,r){ x.beginPath(); if(x.roundRect) x.roundRect(px,py,w,h,r); else x.rect(px,py,w,h); }
+  // logo, centred
+  if(LOGO_IMG){ var lh=58, lw=LOGO_IMG.width*lh/LOGO_IMG.height; x.drawImage(LOGO_IMG,(W-lw)/2,64,lw,lh); }
+  else { x.fillStyle=OLIVE; x.font='600 50px '+SERIF; x.textAlign='center'; x.fillText('PETRUS',W/2,112); }
+  // date, centred under the logo
+  var dt=d.date, DB=172;
+  if(d.dateImg){ var dw=d.dateImg.width*DATE_SCALE; x.drawImage(d.dateImg,(W-dw)/2,DB-DATE_BASE*DATE_SCALE,dw,d.dateImg.height*DATE_SCALE); }
+  else {
+    var FULL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], day=FULL[d.k]+', ', dm=dt.getDate()+' '+MONTHS_L[dt.getMonth()];
+    x.font='500 32px '+SERIF; var w1=x.measureText(day).width; x.font='italic 400 32px '+SERIF; var w2=x.measureText(dm).width, x0=(W-w1-w2)/2;
+    x.textAlign='left'; x.font='500 32px '+SERIF; x.fillStyle=INK; x.fillText(day,x0,DB); x.font='italic 400 32px '+SERIF; x.fillStyle=OLIVE; x.fillText(dm,x0+w1,DB);
+  }
+  // the four services
+  d.lists.forEach(function(L,ci){
+    var cx=P+ci*(CW+G);
+    x.fillStyle=BANDC; rr(cx,TOP,CW,BH,14); x.fill();
+    if(ci>0){ x.strokeStyle='#E7E4CF'; x.lineWidth=1.5; x.beginPath(); x.moveTo(cx-G/2,PANEL_T+6); x.lineTo(cx-G/2,PANEL_T+PANEL_H-6); x.stroke(); }
+    x.textAlign='left'; x.fillStyle=INK; x.font='500 38px '+SERIF; x.fillText(heads[ci],cx+18,TOP+52);
+    if(info[ci]){ x.fillStyle=DARK; x.font='500 16px '+SANS; x.fillText(info[ci],cx+18,TOP+86); }
+    var y=PANEL_T+20+28;
+    if(!L.length){
+      var em=(ci===0||ci===3);
+      x.fillStyle=em?RED:SOFTT; x.font=em?('italic 500 28px '+SERIF):('400 24px '+SANS); x.fillText(em?'Nobody':'-',cx+18,y);
+    }
+    L.forEach(function(p){
+      x.textAlign='left'; x.fillStyle=p.task?'#A8A58C':INK; x.font='300 24px '+SANS; x.fillText(p.name,cx+18,y);
+      if(p.time){ x.fillStyle='#8C8A80'; x.font='300 20px '+SANS; x.textAlign='right'; x.fillText(p.time,cx+CW-16,y); x.textAlign='left'; }
+      if(p.task){   // Training, Stocktake…: in the restaurant but not available for this service
+        var tt=p.task+(p.taskTime?' '+p.taskTime:'');
+        x.fillStyle=OLIVE; x.font='italic 500 19px '+SERIF; x.fillText(tt.charAt(0)+tt.slice(1).toLowerCase(),cx+18,y+TKH);
       }
+      y+=LH+(p.task?TKH:0);
     });
-    y+=rowH[ri]+G;
   });
-  // credit
-  x.fillStyle='#7887A0'; x.font='bold 20px '+FONT; x.textAlign='right';
-  x.fillText(CREDIT,W-P,H-36);
   return c;
 }
-
 /* ---------------------------------------------------------------- whole week as an image (WhatsApp) */
 // Same content as the printed week sheet, drawn tight on a canvas.
 function drawWeek(m){
@@ -1427,19 +1404,61 @@ function weekImageGo(){
       });
     }});
     dialog('Week '+isoWeek(m.mon)+' rota', canShare ? 'Press Share and choose WhatsApp, or copy the image and paste it in the chat.' : 'Copy the image and paste it in the WhatsApp chat (Ctrl+V), or download it.', btns,
-      '<img src="'+url+'" alt="Week rota" style="display:block;width:100%;max-height:60vh;object-fit:contain;border:1px solid var(--line);border-radius:8px;margin-bottom:12px">');
+      '<img src="'+url+'" alt="Week rota" style="display:block;width:100%;max-height:60vh;object-fit:contain;margin-bottom:12px">');
     document.querySelector('#dlg .dlg').style.maxWidth='900px';
   },'image/png');
 }
 
+var LOGO_IMG=null;
+// Canvas cannot switch Cormorant to lining figures (its default "1" looks like "I"), so the big date is drawn as an
+// SVG image with the font embedded and font-variant-numeric:lining-nums. If anything fails, the card falls back to plain text.
+var DATE_BASE=124, DATE_SCALE=32/118, CORM_CSS=null;
+function cormFaces(){
+  if(CORM_CSS) return CORM_CSS;
+  CORM_CSS=fetch('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&display=swap').then(function(r){ return r.text(); }).then(function(css){
+    var blocks=css.split('@font-face').slice(1).filter(function(b){ return /U\+0000-00FF/.test(b); });
+    return Promise.all(blocks.map(function(b){
+      var u=(b.match(/url\(([^)]+)\)/)||[])[1], st=(b.match(/font-style:\s*(\w+)/)||[])[1], wt=(b.match(/font-weight:\s*(\d+)/)||[])[1];
+      return fetch(u).then(function(r){ return r.blob(); }).then(function(bl){ return new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){ res('@font-face{font-family:CG;font-style:'+st+';font-weight:'+wt+';src:url('+fr.result+') format("woff2")}'); }; fr.readAsDataURL(bl); }); });
+    })).then(function(f){ return f.join(''); });
+  }).catch(function(){ CORM_CSS=null; return ''; });
+  return CORM_CSS;
+}
+function dateImage(day,dm){
+  return cormFaces().then(function(faces){
+    if(!faces) return null;
+    function e(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="170"><style>'+faces+'text{font-family:CG;font-size:118px;font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}</style>'+
+      '<text x="0" y="'+DATE_BASE+'"><tspan fill="#23210F" font-weight="500">'+e(day)+'</tspan><tspan fill="#9D9650" font-style="italic" font-weight="400">'+e(dm)+'</tspan></text></svg>';
+    return new Promise(function(res){ var im=new Image(); im.onerror=function(){ res(null); };
+      im.onload=function(){   // trim the empty right side so the date can be right aligned
+        try{
+          var cv=document.createElement('canvas'); cv.width=1400; cv.height=170; var g=cv.getContext('2d'); g.drawImage(im,0,0);
+          var dd=g.getImageData(0,0,1400,170).data, r=0;
+          for(var X=1399;X>=0&&!r;X--) for(var Y=0;Y<170;Y+=2) if(dd[(Y*1400+X)*4+3]>10){ r=X+4; break; }
+          var out=document.createElement('canvas'); out.width=Math.max(1,r); out.height=170; out.getContext('2d').drawImage(cv,0,0);
+          res(out);
+        }catch(e){ res(null); }
+      };
+      im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); });
+  }).catch(function(){ return null; });
+}
+function brandAssets(){
+  var R=(window.PLATFORM&&window.PLATFORM.restaurant)||{}, f=document.fonts;
+  var fp=(f&&f.load)?Promise.all([f.load('500 60px "Cormorant Garamond"'),f.load('italic 400 60px "Cormorant Garamond"'),f.load('italic 500 30px "Cormorant Garamond"'),f.load('300 20px Inter'),f.load('400 20px Inter'),f.load('500 20px Inter')]).catch(function(){}):Promise.resolve();
+  var ip=new Promise(function(res){ if(LOGO_IMG) return res(); var im=new Image(); im.onload=function(){ LOGO_IMG=im; res(); }; im.onerror=function(){ res(); }; im.src='../'+(R.logo||'petrus-logo.png'); });
+  return Promise.all([fp,ip]);
+}
 function whatsappToday(){ dayCard(today()); }
 // Day card dialog: Fiorella gets the WhatsApp buttons; everyone else just sees the card. Prev/Next day within the week.
 function dayCard(t){
   var mon=ymd(mondayOf(t)), isToday=ymd(t)===ymd(today());
-  loadWeek(mon).then(function(){
-    var d=waData(t); if(d.error) d.isToday=isToday; else d.isToday=isToday;
+  var FULLD=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  Promise.all([loadWeek(mon), brandAssets(), dateImage(FULLD[(t.getDay()+6)%7]+', ', t.getDate()+' '+MONTHS_L[t.getMonth()])]).then(function(res){
+    var d=waData(t); d.isToday=isToday; d.dateImg=res[2];
     if(d.error) return dialog('WhatsApp',d.error);
-    var canvas=drawCard(d), url=canvas.toDataURL('image/png'), fname='Petrus Rota '+pad(t.getDate())+'-'+pad(t.getMonth()+1)+'.png';
+    var canvas=drawCard(d), url; try{ url=canvas.toDataURL('image/png'); }catch(e){ d.dateImg=null; canvas=drawCard(d); url=canvas.toDataURL('image/png'); }   // a blocked date image never stops the card
+    var fname='Petrus Rota '+pad(t.getDate())+'-'+pad(t.getMonth()+1)+'.png';
     canvas.toBlob(function(blob){
       var file=null; try{ file=new File([blob],fname,{type:'image/png'}); }catch(e){}
       var canShare=!!(file && navigator.canShare && navigator.canShare({files:[file]}));
@@ -1466,7 +1485,7 @@ function dayCard(t){
         });
       }});
       dialog(isToday?'Today\'s rota':DAYS[kk]+' '+fmtDM(t), !S.isOwner ? '' : canShare ? 'Press Share and choose WhatsApp, or copy the image and paste it in the chat.' : 'Copy the image and paste it in the WhatsApp chat (Ctrl+V), or download it.', btns,
-        '<img src="'+url+'" alt="Today\'s rota" style="display:block;width:100%;max-height:58vh;object-fit:contain;border:1px solid var(--line);border-radius:8px;margin-bottom:12px">');
+        '<img src="'+url+'" alt="Today\'s rota" style="display:block;width:100%;max-height:58vh;object-fit:contain;margin-bottom:12px">');
       document.querySelector('#dlg .dlg').style.maxWidth='520px';
     },'image/png');
   }).catch(function(err){ toast('Could not load today: '+(err&&err.message||err),true); });
