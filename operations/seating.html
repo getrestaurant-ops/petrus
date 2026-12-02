@@ -263,21 +263,21 @@ body{font-family:var(--sans);background:var(--cream);color:#2c2c2c;line-height:1
 .pf-stage .chair{background:#fff!important;color:#5e5829!important;border:1px solid #9d9650;box-shadow:none!important;outline:none!important}
 .pf-stage .chair.filled{background:#9d9650!important;color:#fff!important}
 .pf-stage .fixed-el,.pf-stage .fixed-el.rect{background:transparent!important;border:1.2px dashed #9d9650!important;color:#5e5829!important;box-shadow:none!important}
-/* Brown ink (option B, 01 Dec 2026): darker so it stays legible on any printer; allergies in red stand out on their own */
-.ps-kicker{color:#4a2c1d;font-weight:700}
-.ps-event,.ps-brand-name{color:#1a1410}
-.ps-brand-name em,.ps-brand-by,.pf-credit{color:#4a2c1d}
-.pl-head{border-bottom:2px solid #4a2c1d}
-.pl-name{color:#4a2c1d;font-weight:700}
+/* Ink + olive: dark green tables with white numbers, olive seats (chosen 02 Dec 2026): darker so it stays legible on any printer; allergies in red stand out on their own */
+.ps-kicker{color:#5e5829;font-weight:700}
+.ps-event,.ps-brand-name{color:#23210f}
+.ps-brand-name em,.ps-brand-by,.pf-credit{color:#5e5829}
+.pl-head{border-bottom:2px solid #3d3a1a}
+.pl-name{color:#3d3a1a;font-weight:700}
 .pl-guest{color:#111;font-weight:500}
-.pl-pos{color:#4a2c1d;font-weight:700}
-.pl-list li{border-bottom:1px solid #bba68f}
+.pl-pos{color:#5e5829;font-weight:700}
+.pl-list li{border-bottom:1px solid #d3cfa6}
 .pl-diet,.pl-diet .al,.pl-diet .di,.pl-diet .ot{color:#a3121c;font-weight:600;font-style:normal}
-.pf-stage .table-shape{background:#efe4d6!important;border:2px solid #4a2c1d}
-.pf-stage .table-label{color:#4a2c1d!important;font-weight:800}
-.pf-stage .chair{background:#fff!important;color:#4a2c1d!important;border:1.5px solid #4a2c1d;font-weight:700}
-.pf-stage .chair.filled{background:#4a2c1d!important;color:#fff!important}
-.pf-stage .fixed-el,.pf-stage .fixed-el.rect{border:1.5px dashed #4a2c1d!important;color:#4a2c1d!important}
+.pf-stage .table-shape{background:linear-gradient(145deg,#4d4922,#2f2c14)!important;border:1.8px solid #2f2c14}
+.pf-stage .table-label{color:#fff!important;font-weight:800}
+.pf-stage .chair{background:#fff!important;color:#5e5829!important;border:1.5px solid #9d9650;font-weight:700}
+.pf-stage .chair.filled{background:#9d9650!important;color:#fff!important;border-color:#9d9650}
+.pf-stage .fixed-el,.pf-stage .fixed-el.rect{border:1.5px dashed #3d3a1a!important;color:#3d3a1a!important}
 /* Wine cellar: built into the room, so it is never clicked, dragged or resized */
 .fixed-el.cellar{pointer-events:none;cursor:default}
 /* Table picker */
@@ -300,11 +300,11 @@ body{font-family:var(--sans);background:var(--cream);color:#2c2c2c;line-height:1
 .tv-box{position:relative;flex:0 0 auto}
 .tv-stage{position:relative}
 .tv-origin{position:absolute;width:0;height:0}
-.tv-table{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:16px;background:linear-gradient(145deg,#b3ac66,#8f8846);box-shadow:0 10px 26px rgba(60,55,20,.22),inset 0 -6px 14px rgba(60,55,20,.12),inset 0 4px 10px rgba(255,255,255,.22);color:#fff;font-family:var(--serif);font-size:64px;font-weight:500;text-shadow:0 1px 2px rgba(40,38,15,.3);font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
+.tv-table{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:16px;background:linear-gradient(145deg,#4d4922,#2f2c14);border:2px solid #2f2c14;box-shadow:0 10px 26px rgba(35,33,15,.28);color:#fff;font-family:var(--serif);font-size:64px;font-weight:500;font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
 .tv-table.round{border-radius:50%}
-.tv-seat{position:absolute;width:42px;height:42px;box-sizing:border-box;border-radius:50%;background:#5e5829;color:#fff;font:700 17px/42px var(--sans);text-align:center;box-shadow:0 3px 8px rgba(60,55,20,.25)}
+.tv-seat{position:absolute;width:42px;height:42px;box-sizing:border-box;border-radius:50%;background:#9d9650;color:#fff;font:700 17px/42px var(--sans);text-align:center;box-shadow:0 3px 8px rgba(60,55,20,.25)}
 .tv-seat.al{background:#7a1616}
-.tv-seat.empty{background:#fff;color:#5e5829;border:2px solid #5e5829;line-height:38px;box-shadow:none}
+.tv-seat.empty{background:#fff;color:#5e5829;border:2px solid #9d9650;line-height:38px;box-shadow:none}
 .tv-name{position:absolute;width:215px;font-family:var(--sans);line-height:1.2;overflow-wrap:anywhere}
 .tv-name b{display:block;font-size:18px;font-weight:600;color:#23210f}
 .tv-name i{display:block;margin-top:2px;font-style:normal;font-size:14.5px;font-weight:600;line-height:1.15;color:#7a1616}
@@ -2510,6 +2510,20 @@ function tvName(u, i, x, y, ax, ay){
   return '<span class="tv-name" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;transform:translate(' + tx + ',' + ty + ');text-align:' + al + '">' +
     (n ? tvNameLines(n) : '') + (d ? '<i>' + esc(d) + '</i>' : '') + '</span>';
 }
+// Width of a label as drawn (name in 18 px semibold, allergy in 14.5 px), so neighbouring tables
+// are only pushed apart as far as their real text needs.
+var tvCtx = null;
+function tvTextW(text, font){
+  if (!tvCtx) tvCtx = document.createElement('canvas').getContext('2d');
+  tvCtx.font = font;
+  return tvCtx.measureText(text).width;
+}
+function tvLabelW(u, i){
+  var n = guestName(u, i), d = dietText(u, i), w = 0;
+  if (n) w = tvTextW(n, '600 18px Inter, sans-serif');
+  if (d) w = Math.max(w, Math.min(tvTextW(d, '600 14.5px Inter, sans-serif'), TV_NAME_W));
+  return Math.min(Math.ceil(w) + 6, TV_NAME_W);
+}
 // One table, centred at (0,0). Returns { html, l, t, r, b } (its extent including the names).
 function tvTable(u){
   var n = u.seats, i, out = '', ext;
@@ -2517,17 +2531,18 @@ function tvTable(u){
     // like the Guests view: seat ring about 1.65 × the table radius
     // the ring is wide enough that a two-line label (name, allergy) never touches the next seat
     var ring = Math.max(150, n * 15), R = ring - 52, lab = ring + TV_C / 2 + TV_GAP;
+    var reachR = ring + TV_C / 2, reachL = ring + TV_C / 2;       // how far the drawing reaches to each side
     out += '<span class="tv-table round" style="left:' + (-R) + 'px;top:' + (-R) + 'px;width:' + 2 * R + 'px;height:' + 2 * R + 'px">' + esc(u.label) + '</span>';
     for (i = 0; i < n; i++){
       var a = ((u.angles && typeof u.angles[i] === 'number') ? u.angles[i] : (2 * Math.PI * i / n - Math.PI / 2)) + seatOffset(u);
       var c = Math.cos(a), s = Math.sin(a);
       out += tvSeat(u, i, c * ring, s * ring);
-      if (c > 0.3) out += tvName(u, i, c * ring + TV_C / 2 + TV_GAP, s * ring, 1, 0);
-      else if (c < -0.3) out += tvName(u, i, c * ring - TV_C / 2 - TV_GAP, s * ring, -1, 0);
+      if (c > 0.3){ out += tvName(u, i, c * ring + TV_C / 2 + TV_GAP, s * ring, 1, 0); reachR = Math.max(reachR, c * ring + TV_C / 2 + TV_GAP + tvLabelW(u, i)); }
+      else if (c < -0.3){ out += tvName(u, i, c * ring - TV_C / 2 - TV_GAP, s * ring, -1, 0); reachL = Math.max(reachL, -c * ring + TV_C / 2 + TV_GAP + tvLabelW(u, i)); }
       else out += tvName(u, i, c * ring, s * ring + (s > 0 ? 1 : -1) * (TV_C / 2 + TV_GAP), 0, s > 0 ? 1 : -1);
     }
-    var e = ring + TV_C / 2 + TV_GAP + 54, w = ring + TV_C / 2 + TV_GAP + TV_NAME_W;
-    ext = { l: -w, r: w, t: -e, b: e };
+    var e = ring + TV_C / 2 + TV_GAP + 54;
+    ext = { l: -(reachL + 8), r: reachR + 8, t: -e, b: e };
   } else {
     var top = Math.ceil(n / 2), bot = n - top, step = TV_NAME_W + 8, tw = Math.max(top, 1) * step, th = 110;
     out += '<span class="tv-table" style="left:' + (-tw / 2) + 'px;top:' + (-th / 2) + 'px;width:' + tw + 'px;height:' + th + 'px">' + esc(u.label) + '</span>';
