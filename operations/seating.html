@@ -276,6 +276,36 @@ body{font-family:var(--sans);background:var(--cream);color:#2c2c2c;line-height:1
 .pf-stage .chair{background:#fff!important;color:#4a2c1d!important;border:1.5px solid #4a2c1d;font-weight:700}
 .pf-stage .chair.filled{background:#4a2c1d!important;color:#fff!important}
 .pf-stage .fixed-el,.pf-stage .fixed-el.rect{border:1.5px dashed #4a2c1d!important;color:#4a2c1d!important}
+/* Table picker */
+.tp-box{width:min(520px,100%);max-height:86vh;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.tp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 24px 8px}
+.tp-head h2{font-family:var(--serif);font-weight:500;font-size:32px;line-height:1.05;color:var(--ink);letter-spacing:-.3px}
+.tp-sub{font-size:12px;color:var(--green-dark);margin-top:4px}
+.tp-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 24px 10px;border-bottom:1px solid var(--border)}
+.tp-all{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer}
+.tp-all input,.tp-item input{accent-color:var(--green-dark);width:16px;height:16px;margin:0}
+.tp-count{font-size:12px;color:var(--green-dark)}
+.tp-list{overflow:auto;padding:6px 24px}
+.tp-item{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid var(--border);cursor:pointer;border-radius:8px}
+.tp-item:hover{background:var(--soft)}
+.tp-item .tn{font-family:var(--serif);font-size:22px;line-height:1;color:var(--ink);font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
+.tp-item .tm{margin-left:auto;font-size:11px;letter-spacing:.4px;color:var(--green-dark)}
+.tp-actions{display:flex;justify-content:flex-end;padding:14px 24px 18px;border-top:1px solid var(--border)}
+/* "Table by table" / "All tables": the tables as in the Guests view (screen look, on paper) */
+.ps-body.tv-body{align-items:center;justify-content:center}
+.tv-box{position:relative;flex:0 0 auto}
+.tv-stage{position:relative}
+.tv-origin{position:absolute;width:0;height:0}
+.tv-table{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:16px;background:linear-gradient(145deg,#b3ac66,#8f8846);box-shadow:0 10px 26px rgba(60,55,20,.22),inset 0 -6px 14px rgba(60,55,20,.12),inset 0 4px 10px rgba(255,255,255,.22);color:#fff;font-family:var(--serif);font-size:64px;font-weight:500;text-shadow:0 1px 2px rgba(40,38,15,.3);font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
+.tv-table.round{border-radius:50%}
+.tv-seat{position:absolute;width:42px;height:42px;box-sizing:border-box;border-radius:50%;background:#5e5829;color:#fff;font:700 17px/42px var(--sans);text-align:center;box-shadow:0 3px 8px rgba(60,55,20,.25)}
+.tv-seat.al{background:#7a1616}
+.tv-seat.empty{background:#fff;color:#5e5829;border:2px solid #5e5829;line-height:38px;box-shadow:none}
+.tv-name{position:absolute;width:215px;font-family:var(--sans);line-height:1.2;overflow-wrap:anywhere}
+.tv-name b{display:block;font-size:18px;font-weight:600;color:#23210f}
+.tv-name i{display:block;margin-top:2px;font-style:normal;font-size:14.5px;font-weight:600;line-height:1.15;color:#7a1616}
+.tv-fixed{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;border-radius:16px;border:1.5px dashed #9d9650;background:rgba(157,150,80,.12);color:#5e5829;font-family:var(--serif);padding:6px}
+.tv-fixed.circle{border-radius:50%;border:none;background:linear-gradient(145deg,#4d4922,#2f2c14);color:#fff}
 </style><style id="modern-skin">
 /* Modern Petrus look (screen only). The printed sheets and the off-screen fit test keep the original variables. */
 @media screen {
@@ -628,6 +658,21 @@ body.ev-plan #eventList,body.ev-plan #btnNewEvent{display:none}
     <div class="menu-actions"><button type="button" class="btn primary" id="menuDone">Done</button></div>
   </div>
 </div>
+<!-- Table picker for "Table by table" / "All tables": choose which tables go on the print -->
+<div class="dlg-overlay" id="tpDialog" role="dialog" aria-modal="true" aria-labelledby="tpHeading">
+  <div class="dlg tp-box">
+    <div class="tp-head">
+      <div><h2 id="tpHeading">Choose tables</h2><p class="tp-sub" id="tpSub">Tick the tables to print.</p></div>
+      <button type="button" class="btn" id="tpClose">Close</button>
+    </div>
+    <div class="tp-tools">
+      <label class="tp-all"><input type="checkbox" id="tpAll"> Select all</label>
+      <span class="tp-count" id="tpCount"></span>
+    </div>
+    <div class="tp-list" id="tpList"></div>
+    <div class="tp-actions"><button type="button" class="btn primary" id="tpPrint">Print</button></div>
+  </div>
+</div>
 <!-- Print / PDF: choose the layout -->
 <div class="dlg-overlay" id="printDialog" role="dialog" aria-modal="true" aria-labelledby="printHeading">
   <div class="dlg dlg-sm">
@@ -643,6 +688,14 @@ body.ev-plan #eventList,body.ev-plan #btnNewEvent{display:none}
       <button type="button" class="print-opt" data-mode="two">
         <svg width="66" height="46" viewBox="0 0 66 46" aria-hidden="true"><rect x="1" y="3" width="30" height="40" rx="3" fill="#fff" stroke="#b89650"/><rect x="5" y="12" width="22" height="22" rx="2" fill="#b89650" opacity=".6"/><rect x="35" y="3" width="30" height="40" rx="3" fill="#fff" stroke="#b89650"/><g stroke="#5c1a1a" stroke-width="1.4" opacity=".65"><line x1="39" y1="10" x2="46" y2="10"/><line x1="39" y1="16" x2="46" y2="16"/><line x1="39" y1="22" x2="46" y2="22"/><line x1="39" y1="28" x2="46" y2="28"/><line x1="39" y1="34" x2="46" y2="34"/><line x1="52" y1="10" x2="60" y2="10"/><line x1="52" y1="16" x2="60" y2="16"/><line x1="52" y1="22" x2="60" y2="22"/><line x1="52" y1="28" x2="60" y2="28"/><line x1="52" y1="34" x2="60" y2="34"/></g></svg>
         <span><span class="po-title">Two sheets</span><span class="po-desc">Sheet 1: the floor, large. Sheet 2: each table&rsquo;s guests in equal boxes.</span></span>
+      </button>
+      <button type="button" class="print-opt" data-mode="table1">
+        <svg width="66" height="46" viewBox="0 0 66 46" aria-hidden="true"><rect x="1" y="1" width="64" height="44" rx="3" fill="#fdfcf7" stroke="#b89650"/><circle cx="33" cy="23" r="8" fill="#a39c57"/><g fill="#5e5829"><circle cx="33" cy="9" r="2.6"/><circle cx="45" cy="16" r="2.6"/><circle cx="45" cy="30" r="2.6"/><circle cx="21" cy="30" r="2.6"/><circle cx="21" cy="16" r="2.6"/></g><circle cx="33" cy="37" r="2.6" fill="#7a1616"/></svg>
+        <span><span class="po-title">Table by table</span><span class="po-desc">One table per sheet: seats, names and allergies.</span></span>
+      </button>
+      <button type="button" class="print-opt" data-mode="room">
+        <svg width="66" height="46" viewBox="0 0 66 46" aria-hidden="true"><rect x="1" y="1" width="64" height="44" rx="3" fill="#fdfcf7" stroke="#b89650"/><g fill="#a39c57"><circle cx="15" cy="15" r="5"/><circle cx="33" cy="15" r="5"/><circle cx="15" cy="32" r="5"/><circle cx="33" cy="32" r="5"/></g><circle cx="52" cy="23" r="7" fill="#3d3a1a"/><g fill="#5e5829"><circle cx="15" cy="7" r="1.6"/><circle cx="33" cy="7" r="1.6"/><circle cx="23" cy="32" r="1.6"/><circle cx="41" cy="15" r="1.6"/></g><circle cx="7" cy="32" r="1.6" fill="#7a1616"/></svg>
+        <span><span class="po-title">All tables</span><span class="po-desc">The whole room on one sheet, with names and allergies at every seat.</span></span>
       </button>
     </div>
     <p class="po-note">In the print window, choose &ldquo;Save as PDF&rdquo; as the printer to get a PDF file.</p>
@@ -2377,11 +2430,111 @@ function psFloor(opts){
   return wrap;
 }
 
+// ── "Table by table" and "All tables": the tables drawn like the Guests view ──
+// Same look as the zoomed table on screen (dotted cream background, olive table, dark olive
+// seats). The guest's name sits beside each seat number, with the allergies / diet smaller
+// underneath. A seat with allergies or a diet is dark red.
+var TV_C = 42, TV_GAP = 10, TV_NAME_W = 215;
+function tvSeat(u, i, x, y){
+  var cls = guestTags(u, i).length ? ' al' : (guestName(u, i) ? '' : ' empty');
+  return '<span class="tv-seat' + cls + '" style="left:' + Math.round(x - TV_C / 2) + 'px;top:' + Math.round(y - TV_C / 2) + 'px">' + (i + 1) + '</span>';
+}
+// ax / ay: which side of the point the label sits on (-1 left / above, 0 centred, 1 right / below).
+// First name and surname on the same line (the allergy goes under it).
+function tvNameLines(n){ return '<b>' + esc(String(n).trim()) + '</b>'; }
+function tvName(u, i, x, y, ax, ay){
+  var n = guestName(u, i), d = dietText(u, i);
+  if (!n && !d) return '';
+  var tx = ax < 0 ? '-100%' : (ax > 0 ? '0' : '-50%'), ty = ay < 0 ? '-100%' : (ay > 0 ? '0' : '-50%');
+  if (ay === 0 && ax !== 0){ ty = '0'; y -= 11; }          // beside the seat: first line level with the number
+  var al = ax < 0 ? 'right' : (ax > 0 ? 'left' : 'center');
+  return '<span class="tv-name" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;transform:translate(' + tx + ',' + ty + ');text-align:' + al + '">' +
+    (n ? tvNameLines(n) : '') + (d ? '<i>' + esc(d) + '</i>' : '') + '</span>';
+}
+// One table, centred at (0,0). Returns { html, l, t, r, b } (its extent including the names).
+function tvTable(u){
+  var n = u.seats, i, out = '', ext;
+  if (u.shape !== 'rect'){
+    // like the Guests view: seat ring about 1.65 × the table radius
+    // the ring is wide enough that a two-line label (name, allergy) never touches the next seat
+    var ring = Math.max(150, n * 15), R = ring - 52, lab = ring + TV_C / 2 + TV_GAP;
+    out += '<span class="tv-table round" style="left:' + (-R) + 'px;top:' + (-R) + 'px;width:' + 2 * R + 'px;height:' + 2 * R + 'px">' + esc(u.label) + '</span>';
+    for (i = 0; i < n; i++){
+      var a = (u.angles && typeof u.angles[i] === 'number') ? u.angles[i] : (2 * Math.PI * i / n - Math.PI / 2);
+      var c = Math.cos(a), s = Math.sin(a);
+      out += tvSeat(u, i, c * ring, s * ring);
+      if (c > 0.3) out += tvName(u, i, c * ring + TV_C / 2 + TV_GAP, s * ring, 1, 0);
+      else if (c < -0.3) out += tvName(u, i, c * ring - TV_C / 2 - TV_GAP, s * ring, -1, 0);
+      else out += tvName(u, i, c * ring, s * ring + (s > 0 ? 1 : -1) * (TV_C / 2 + TV_GAP), 0, s > 0 ? 1 : -1);
+    }
+    var e = ring + TV_C / 2 + TV_GAP + 54, w = ring + TV_C / 2 + TV_GAP + TV_NAME_W;
+    ext = { l: -w, r: w, t: -e, b: e };
+  } else {
+    var top = Math.ceil(n / 2), bot = n - top, step = TV_NAME_W + 8, tw = Math.max(top, 1) * step, th = 110;
+    out += '<span class="tv-table" style="left:' + (-tw / 2) + 'px;top:' + (-th / 2) + 'px;width:' + tw + 'px;height:' + th + 'px">' + esc(u.label) + '</span>';
+    var yt = -th / 2 - TV_C / 2 - 12, yb = th / 2 + TV_C / 2 + 12;
+    for (i = 0; i < top; i++){
+      var xt = -tw / 2 + (i + 0.5) * tw / top;
+      out += tvSeat(u, i, xt, yt) + tvName(u, i, xt, yt - TV_C / 2 - 6, 0, -1);
+    }
+    for (i = 0; i < bot; i++){
+      var xb = -tw / 2 + (i + 0.5) * tw / bot;
+      out += tvSeat(u, top + i, xb, yb) + tvName(u, top + i, xb, yb + TV_C / 2 + 6, 0, 1);
+    }
+    ext = { l: -tw / 2 - 10, r: tw / 2 + 10, t: yt - TV_C / 2 - 64, b: yb + TV_C / 2 + 64 };
+  }
+  ext.html = out;
+  return ext;
+}
+// Wraps drawn items (already positioned) in a box scaled to fit w × h.
+function tvFit(inner, l, t, r, b, w, h, cap){
+  var W = r - l, H = b - t, k = Math.min(cap, w / W, h / H);
+  return '<div class="tv-box" style="width:' + Math.floor(W * k) + 'px;height:' + Math.floor(H * k) + 'px">' +
+    '<div class="tv-stage" style="width:' + W + 'px;height:' + H + 'px;zoom:' + k.toFixed(4) + '">' +
+    '<div class="tv-origin" style="left:' + (-l) + 'px;top:' + (-t) + 'px">' + inner + '</div></div></div>';
+}
+function tvOneHtml(u){
+  var d = tvTable(u);
+  return tvFit(d.html, d.l, d.t, d.r, d.b, PS_W, PS_BODY_H, 1.5);
+}
+// The whole room: every table where it stands on the floor. The distances between tables are
+// stretched just enough that the drawings (with their names) never overlap. Only the tables are drawn:
+// no wine cellar, no zones, so the names stay as large and readable as possible.
+function tvRoomHtml(units){
+  var items = units.map(function(u){
+    var dim = tableDiameter(u.seats, u.shape, tableSize(u)), pad = 22 + 14;
+    var d = tvTable(u);
+    d.cx = u.x + pad + dim.w / 2; d.cy = u.y + pad + dim.h / 2;
+    return d;
+  });
+  if (!items.length) return '';
+  var S = 1;
+  for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++){
+    var A = items[i], B = items[j], dx = Math.abs(B.cx - A.cx), dy = Math.abs(B.cy - A.cy);
+    var needX = (dx ? ((B.cx > A.cx ? A.r - B.l : B.r - A.l) + 16) / dx : Infinity);
+    var needY = (dy ? ((B.cy > A.cy ? A.b - B.t : B.b - A.t) + 16) / dy : Infinity);
+    S = Math.max(S, Math.min(needX, needY));       // separating along one axis is enough
+  }
+  if (!isFinite(S)) S = 1;
+  var html = '', l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  items.forEach(function(d){
+    var x = d.cx * S, y = d.cy * S;
+    html += '<div class="tv-origin" style="left:' + x + 'px;top:' + y + 'px">' + d.html + '</div>';
+    l = Math.min(l, x + d.l); t = Math.min(t, y + d.t); r = Math.max(r, x + d.r); b = Math.max(b, y + d.b);
+  });
+  return tvFit(html, l - 10, t - 10, r + 10, b + 10, PS_W, PS_BODY_H, 1.2);
+}
+
 // mode 'one': the floor and the guest lists on one sheet (lists continue on more sheets only if needed).
 // mode 'two': sheet 1 is the floor alone (large); the guest lists start on sheet 2.
 var printMode = 'one';
+var printTableIds = null;                        // null = every table; otherwise the ids picked in the table list (Table by table / All tables)
+function printUnits(){
+  var all = state.units.slice().sort(function(a, b){ return naturalCompare(a.label, b.label); });
+  return printTableIds ? all.filter(function(u){ return printTableIds.indexOf(u.id) >= 0; }) : all;
+}
 function buildPrintSheets(mode){
-  mode = (mode === 'one' || mode === 'two') ? mode : printMode;
+  mode = (mode === 'one' || mode === 'two' || mode === 'table1' || mode === 'room') ? mode : printMode;
   var root = document.getElementById('printRoot');
   if (!root) return;
   root.innerHTML = '';
@@ -2398,7 +2551,12 @@ function buildPrintSheets(mode){
   function listSheets(){
     psGridPages(blocks, PS_W).forEach(function(p){ sheets.push({ floor: null, lists: { blocks: p.blocks, fit: p.fit, W: PS_W } }); });
   }
-  if (mode === 'two'){
+  if (mode === 'table1' || mode === 'room'){
+    var tv = printUnits();
+    if (!tv.length) sheets.push({ floor: PS_BIG, lists: null });
+    else if (mode === 'room') sheets.push({ floor: null, lists: null, tv: tvRoomHtml(tv) });
+    else tv.forEach(function(u){ sheets.push({ floor: null, lists: null, tv: tvOneHtml(u) }); });
+  } else if (mode === 'two'){
     sheets.push({ floor: PS_BIG, lists: null });
     if (blocks.length) listSheets();
 
@@ -2436,13 +2594,17 @@ function buildPrintSheets(mode){
       lists.setAttribute('style', psGridStyle(sh.lists.W, sh.lists.fit.cols, sh.lists.fit.d));
       body.appendChild(lists);
     }
-
+    if (sh.tv){
+      body.classList.add('tv-body');
+      page.classList.add('tv-page');
+      body.innerHTML = sh.tv;
+    }
     page.appendChild(body);
     root.appendChild(page);
   });
 }
 function printPlan(mode){
-  if (mode === 'one' || mode === 'two') printMode = mode;
+  if (mode === 'one' || mode === 'two' || mode === 'table1' || mode === 'room') printMode = mode;
   buildPrintSheets(printMode);
   window.petrusAllowPrint = true;                 // authorised print (if anti-capture is ever added here)
   window.print();
@@ -2453,6 +2615,52 @@ window.addEventListener('afterprint', function(){
   var r = document.getElementById('printRoot'); if (r) r.innerHTML = '';
 });
 
+// ── Table picker (Table by table / All tables): choose which tables are printed ──
+var tpMode = '', tpPicked = {};
+function tpOpen(mode){
+  tpMode = mode;
+  tpPicked = {};
+  state.units.forEach(function(u){ tpPicked[u.id] = !printTableIds || printTableIds.indexOf(u.id) >= 0; });
+  document.getElementById('tpSub').textContent = mode === 'room' ? 'All the chosen tables go on one sheet.' : 'One sheet for each chosen table.';
+  var list = state.units.slice().sort(function(a, b){ return naturalCompare(a.label, b.label); });
+  document.getElementById('tpList').innerHTML = list.length ? list.map(function(u){
+    var named = 0; for (var i = 0; i < u.seats; i++) if (guestName(u, i)) named++;
+    return '<label class="tp-item"><input type="checkbox" data-id="' + esc(u.id) + '"' + (tpPicked[u.id] ? ' checked' : '') + '>' +
+      '<span class="tn">Table ' + esc(u.label) + '</span><span class="tm">' + named + ' / ' + u.seats + ' seats named</span></label>';
+  }).join('') : '<div class="gp-empty">There are no tables on the floor yet.</div>';
+  document.getElementById('tpDialog').style.display = 'flex';
+  tpRefresh();
+}
+function tpClose(){ document.getElementById('tpDialog').style.display = 'none'; }
+function tpDialogOpen(){ return document.getElementById('tpDialog').style.display === 'flex'; }
+function tpRefresh(){
+  var ids = Object.keys(tpPicked), n = ids.filter(function(k){ return tpPicked[k]; }).length;
+  var all = document.getElementById('tpAll');
+  all.checked = ids.length > 0 && n === ids.length;
+  all.indeterminate = n > 0 && n < ids.length;
+  document.getElementById('tpCount').textContent = n + ' selected';
+  document.getElementById('tpPrint').disabled = n === 0;
+  Array.prototype.forEach.call(document.querySelectorAll('#tpList input[data-id]'), function(c){ c.checked = !!tpPicked[c.getAttribute('data-id')]; });
+}
+(function wireTablePicker(){
+  var dlg = document.getElementById('tpDialog');
+  document.getElementById('tpClose').addEventListener('click', tpClose);
+  dlg.addEventListener('click', function(e){ if (e.target === dlg) tpClose(); });
+  document.getElementById('tpAll').addEventListener('change', function(){
+    var on = this.checked; Object.keys(tpPicked).forEach(function(k){ tpPicked[k] = on; }); tpRefresh();
+  });
+  document.getElementById('tpList').addEventListener('change', function(e){
+    var id = e.target.getAttribute && e.target.getAttribute('data-id');
+    if (id){ tpPicked[id] = e.target.checked; tpRefresh(); }
+  });
+  document.getElementById('tpPrint').addEventListener('click', function(){
+    var ids = Object.keys(tpPicked).filter(function(k){ return tpPicked[k]; });
+    if (!ids.length) return;
+    printTableIds = ids.length === Object.keys(tpPicked).length ? null : ids;
+    tpClose();
+    printPlan(tpMode);
+  });
+})();
 // Print / PDF menu: pick the layout, then the browser's print window opens.
 function openPrintDialog(){ document.getElementById('printDialog').style.display = 'flex'; }
 function closePrintDialog(){ document.getElementById('printDialog').style.display = 'none'; }
@@ -2465,7 +2673,8 @@ function printDialogOpen(){ return document.getElementById('printDialog').style.
     var b = e.target.closest ? e.target.closest('button[data-mode]') : null;
     if (!b) return;
     closePrintDialog();
-    printPlan(b.getAttribute('data-mode'));
+    var m = b.getAttribute('data-mode');
+    if (m === 'table1' || m === 'room') tpOpen(m); else printPlan(m);
   });
 })();
 
@@ -2477,13 +2686,14 @@ function clearAll(){
 
 document.addEventListener('keydown', function(e){
   if (e.key === 'Escape'){
+    if (tpDialogOpen()) { tpClose(); return; }
     if (menuDialogOpen()) { closeMenuDialog(); return; }
     if (plansDialogOpen()) { closePlansDialog(); return; }
     if (printDialogOpen()) { closePrintDialog(); return; }
     if (focusOpen) { closeFocus(); return; }                      // then the focus view
     if (state.selectedId) { selectUnit(null); return; }          // then the selection
   }
-  if (menuDialogOpen() || plansDialogOpen() || printDialogOpen() || dietPop || focusOpen) return;   // never delete a table while a dialog / list is open
+  if (tpDialogOpen() || menuDialogOpen() || plansDialogOpen() || printDialogOpen() || dietPop || focusOpen) return;   // never delete a table while a dialog / list is open
   if (!document.body.classList.contains('ev-plan')) return;                      // nor from the events list
   // Delete / Backspace remove the selected table, but never while typing or after clicking a button.
   if ((e.key==='Delete'||e.key==='Backspace') && state.selectedId && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(document.activeElement.tagName)) deleteSelected();
