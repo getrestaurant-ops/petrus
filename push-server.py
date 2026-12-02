@@ -9,7 +9,7 @@ que ya existe. Es un proceso INDEPENDIENTE de viniv.
 Qué notifica:
   • notifications (mensaje manual)      → TODOS
   • dishes con notifyTeam == True        → TODOS (nombre del plato)
-  • somm_duties (tarea nueva)            → solo Fiorella, Christian, Milena
+  • somm_duties (tarea nueva)            → solo Fiorella, Milena
   • somm_stock con tag == '86'           → TODOS
 
 Cómo correrlo:
@@ -41,7 +41,6 @@ SITE_URL = "https://fatencioj-rgb.github.io/petrus/"
 # Solo estos tres sommeliers reciben notificaciones de tareas (duties).
 DUTY_RECIPIENTS = [
     "fiorella@petrus.local",
-    "christian@petrus.local",
     "milena@petrus.local",
     "orson@petrus.local",
 ]

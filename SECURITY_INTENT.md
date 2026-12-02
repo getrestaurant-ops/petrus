@@ -102,7 +102,6 @@ Definido en `auth.js` (`PETRUS_ACCESS`) y aplicado en las reglas de Firestore
 | Fiorella | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Milena   | ✅ | ✅ | ✅ | — | ✅ |
 | Orson    | ✅ | ✅ | ✅ | — | ✅ |
-| Christian| ✅ | ✅ | — | — | — |
 | Liza     | ✅ | — | ✅ | — | — |
 | Irena    | ✅ | — | — | — | ✅ solo platos (no producers) |
 | Cain     | ✅ | — | — | — | — |
