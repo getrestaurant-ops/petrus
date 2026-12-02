@@ -330,7 +330,7 @@ function renderAdd(){
   if(TAB==='wine'){
     h+='<select id="stk_location" style="display:'+(selTag==='86'?'inline-block':'none')+'"><option value="">Where...</option><option value="BTG">BTG</option><option value="BTB">BTB</option><option value="BTG + BTB">BTG + BTB</option><option value="Wine Pairing">Wine Pairing</option><option value="Everywhere">Everywhere</option></select>';
     h+='<label style="font-size:8px;color:#888;display:'+(selTag==='86'?'flex':'none')+';align-items:center;gap:3px;cursor:pointer" id="removeLabel"><input type="checkbox" id="stk_remove_list">Remove from list</label>';
-    h+='<select id="stk_assign" style="font-size:9px;padding:2px 5px;border:1px solid #ddd;border-radius:4px;display:'+(selTag==='86'?'inline-block':'none')+'"><option value="">Assign...</option><option value="Fiorella">Fiorella</option><option value="Christian">Christian</option><option value="Milena">Milena</option><option value="First in">First in</option></select>';
+    h+='<select id="stk_assign" style="font-size:9px;padding:2px 5px;border:1px solid #ddd;border-radius:4px;display:'+(selTag==='86'?'inline-block':'none')+'"><option value="">Assign...</option><option value="Fiorella">Fiorella</option><option value="Milena">Milena</option><option value="First in">First in</option></select>';
   }
   h+='</div>';
   h+='<div class="qty-row'+(selTag==='low-stock'?' show':'')+'" id="qtyRow"><input type="number" id="stk_qty" placeholder="Qty" style="flex:0 0 50px" min="0"><select id="stk_unit"><option value="uni">uni</option><option value="btl">btl</option></select></div>';
@@ -341,7 +341,7 @@ function renderAdd(){
     h+='<span class="tag-opt" id="removeYes" onclick="toggleRemoveOpt(true)" style="font-size:8px;padding:3px 8px">Yes</span>';
     h+='<span class="tag-opt" id="removeNo" onclick="toggleRemoveOpt(false)" style="font-size:8px;padding:3px 8px">No</span>';
     h+='<select id="stk_low_location" style="display:none;font-size:9px;padding:2px 5px;border:1px solid #ddd;border-radius:4px"><option value="">In...</option><option value="BTG">BTG</option><option value="BTB">BTB</option><option value="BTG + BTB">BTG + BTB</option><option value="Wine Pairing">Wine Pairing</option><option value="Everywhere">Everywhere</option></select>';
-    h+='<select id="stk_low_assign" style="display:none;font-size:9px;padding:2px 5px;border:1px solid #ddd;border-radius:4px"><option value="">Assign...</option><option value="Fiorella">Fiorella</option><option value="Christian">Christian</option><option value="Milena">Milena</option><option value="First in">First in</option></select>';
+    h+='<select id="stk_low_assign" style="display:none;font-size:9px;padding:2px 5px;border:1px solid #ddd;border-radius:4px"><option value="">Assign...</option><option value="Fiorella">Fiorella</option><option value="Milena">Milena</option><option value="First in">First in</option></select>';
     h+='</div>';
   }
   h+='<button class="btn-add" onclick="addItem()">Add</button>';
