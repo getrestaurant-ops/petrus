@@ -68,6 +68,11 @@ body{font-family:var(--sans);background:var(--cream);color:#2c2c2c;line-height:1
 /* Fixed elements */
 .fixed-el{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-family:var(--serif);font-weight:600;background:var(--fixed);border-radius:50%;box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:grab}
 .fixed-el.rect{border-radius:10px}
+.fixed-el.selected{outline:2px dashed var(--gold);outline-offset:5px}
+/* resize corner, only on the selected zone / cellar (never printed) */
+.fx-rs{display:none;position:absolute;right:-7px;bottom:-7px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--gold);cursor:nwse-resize;touch-action:none;z-index:5}
+.fixed-el.selected .fx-rs{display:block}
+.pf-stage .fx-rs{display:none!important}
 
 /* Per-unit mini controls */
 .unit-ctrl{position:absolute;top:-14px;left:50%;transform:translateX(-50%);display:none;gap:4px;background:var(--white);border:1px solid var(--border);border-radius:20px;padding:3px 6px;box-shadow:0 3px 10px rgba(0,0,0,.12);white-space:nowrap;z-index:50}
@@ -123,6 +128,11 @@ body{font-family:var(--sans);background:var(--cream);color:#2c2c2c;line-height:1
 .gp-pos{flex:0 0 28px;font-size:11px;font-weight:600;color:var(--green)}
 .gp-input{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--border);border-radius:6px;font-family:var(--sans);font-size:13px;outline:none}
 .gp-input:focus{border-color:var(--gold)}
+/* reorder guests: drag the grip to another position */
+.gp-grip{flex:0 0 12px;margin-right:-4px;font-size:13px;letter-spacing:-2px;line-height:1;color:#8f8b5e;cursor:grab;touch-action:none;user-select:none;text-align:center}
+.gp-grip:hover{color:var(--green-dark)}
+.gp-row.dragging{opacity:.55}
+.gp-row.drop{background:var(--soft);box-shadow:0 0 0 2px var(--gold);border-radius:10px}
 /* slim allergies / diet button beside each guest, and the list it opens */
 .gp-diet{flex:0 0 112px;max-width:112px;text-align:left;padding:7px 8px;border:1px solid var(--border);border-radius:6px;background:var(--white);font-family:var(--sans);font-size:11px;color:#a89c85;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gp-diet.has{color:var(--green-dark);border-color:var(--gold);background:#fdf6ea}
@@ -421,7 +431,7 @@ body.ev-plan #eventList,body.ev-plan #btnNewEvent{display:none}
 .evl{max-width:1000px;margin:6px 0 40px}
 .evl-sec{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:600;margin:26px 0 2px}
 .evl-sec:first-child{margin-top:4px}
-.evl-row{display:grid;grid-template-columns:50px minmax(0,1fr) 170px 150px 64px 24px;align-items:center;column-gap:10px;padding:15px 6px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .25s}
+.evl-row{display:grid;grid-template-columns:50px minmax(0,1fr) 170px 150px 110px 24px;align-items:center;column-gap:10px;padding:15px 6px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .25s}
 .evl-row:hover,.evl-row:focus-visible{background:linear-gradient(90deg,var(--soft),rgba(245,243,227,0));outline:none}
 .evl-no{font-family:var(--serif);font-size:15px;color:var(--gold);font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
 .evl-nm{font-family:var(--serif);font-size:28px;line-height:1.1;color:var(--ink);overflow-wrap:anywhere;font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
@@ -430,6 +440,11 @@ body.ev-plan #eventList,body.ev-plan #btnNewEvent{display:none}
 .evl-px{font-size:13px;color:var(--ink)}.evl-px span{color:var(--green-dark)}
 .evl-del{justify-self:end;background:none;border:none;padding:4px 2px;font:500 11px var(--sans);letter-spacing:.4px;color:#a8362b;cursor:pointer;opacity:0;transition:opacity .2s}
 .evl-row:hover .evl-del,.evl-del:focus-visible{opacity:.85}
+.evl-acts{display:flex;justify-content:flex-end;gap:12px}
+.evl-copy{background:none;border:none;padding:4px 2px;font:500 11px var(--sans);letter-spacing:.4px;color:var(--green-dark);cursor:pointer;opacity:0;transition:opacity .2s}
+.evl-copy:hover{text-decoration:underline}
+.evl-row:hover .evl-copy,.evl-copy:focus-visible{opacity:1}
+@media (hover:none){.evl-copy{opacity:.9}}
 .evl-ar{color:var(--gold);font-size:18px;text-align:right;transition:transform .25s}
 .evl-row:hover .evl-ar{transform:translateX(4px)}
 .evl-row.past .evl-nm,.evl-row.past .evl-px{color:#8f8b5e}
@@ -455,11 +470,18 @@ body.ev-plan #eventList,body.ev-plan #btnNewEvent{display:none}
 .ev-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 .ev-bar.off{visibility:hidden}
 .ev-save{display:flex;align-items:center;gap:12px}
+.ev-menu{max-width:190px;font:500 13px var(--sans);color:var(--green-dark);background:transparent;border:none;border-bottom:1.5px solid var(--gold-light);padding:6px 2px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-menu:not(.has){color:#9a966a;font-style:italic}
+.ev-menu:hover,.ev-menu:focus-visible{border-bottom-color:var(--gold);outline:none}
+.menu-sub{font-size:12px;color:var(--green-dark);margin:-2px 0 10px}
+.menu-text{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:14px;padding:12px 14px;font:14px/1.6 var(--sans);color:var(--ink);resize:vertical;outline:none}
+.menu-text:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(157,150,80,.18)}
+.menu-actions{display:flex;justify-content:flex-end;margin-top:12px}
 @media (max-width:600px){
   .evl-row{grid-template-columns:30px minmax(0,1fr) auto;row-gap:4px;padding:14px 2px}
   .evl-no{grid-row:1}.evl-nm{font-size:22px;grid-column:2}
   .evl-dt,.evl-px{grid-column:2}
-  .evl-del{grid-column:3;grid-row:2}
+  .evl-acts{grid-column:3;grid-row:2}
   .evl-ar{grid-column:3;grid-row:1}
   .ev-row{gap:16px}
   .ev-f-name{flex:1 1 100%}
@@ -516,6 +538,7 @@ body.ev-plan #eventList,body.ev-plan #btnNewEvent{display:none}
     </div>
     <div class="ev-f"><label for="evDate">Date</label><input type="date" id="evDate" class="ev-in ev-date"></div>
     <div class="ev-f"><label for="evPax">Guests expected</label><input type="number" id="evPax" class="ev-in ev-pax" min="0" max="999" inputmode="numeric" placeholder="&ndash;"></div>
+    <div class="ev-f"><label for="btnMenu">Menu</label><button type="button" class="ev-menu" id="btnMenu">Add menu</button></div>
     <span class="ev-sp"></span>
     <div class="ev-count" aria-live="polite">
       <span class="lbl">Guests named</span>
@@ -593,6 +616,18 @@ body.ev-plan #eventList,body.ev-plan #btnNewEvent{display:none}
 <!-- Print sheets: filled by buildPrintSheets(), shown only when printing -->
 <div id="printRoot"></div>
 
+<!-- Menu of the open event: free text, saved with the event (Update) -->
+<div class="dlg-overlay" id="menuDialog" role="dialog" aria-modal="true" aria-labelledby="menuHeading">
+  <div class="dlg dlg-sm">
+    <div class="dlg-head">
+      <h2 id="menuHeading">Menu</h2>
+      <button type="button" class="btn" id="menuClose">Close</button>
+    </div>
+    <p class="menu-sub">Type the event&rsquo;s menu. It is kept with this event; press Update to save it.</p>
+    <textarea id="menuText" class="menu-text" rows="14" maxlength="4000" placeholder="Canap&eacute;s&#10;Starter&#10;Main&#10;Dessert&#10;&hellip;"></textarea>
+    <div class="menu-actions"><button type="button" class="btn primary" id="menuDone">Done</button></div>
+  </div>
+</div>
 <!-- Print / PDF: choose the layout -->
 <div class="dlg-overlay" id="printDialog" role="dialog" aria-modal="true" aria-labelledby="printHeading">
   <div class="dlg dlg-sm">
@@ -675,10 +710,15 @@ var canvas = document.getElementById('canvas');
 // meta = link to a named saved plan: { id (Firestore doc id or null), name, baseline (signature when saved/opened) }
 var state = { units: [], fixed: [], nextNum: 1, selectedId: null, isDefault: false, meta: blankMeta() };
 var uid = function(){ return 'u' + Date.now() + Math.floor(Math.random()*1000); };
-function blankMeta(){ return { id: null, name: '', baseline: '', date: '', pax: '' }; }
-// The event details (date, guests expected) count as changes too. Only present when set,
+function blankMeta(){ return { id: null, name: '', baseline: '', date: '', pax: '', menu: '' }; }
+// The event details (date, guests expected, menu) count as changes too. Only present when set,
 // so events saved before these fields existed still compare equal.
-function evSig(m){ m = m || {}; return (m.date || m.pax) ? '#' + (m.date || '') + '|' + (m.pax || '') : ''; }
+function evSig(m){
+  m = m || {};
+  var s = (m.date || m.pax) ? '#' + (m.date || '') + '|' + (m.pax || '') : '';
+  if (m.menu) s += '#m' + m.menu;
+  return s;
+}
 function fullSig(){ return planSignature() + evSig(state.meta); }
 
 // A normalised fingerprint of a plan, used to tell whether it differs from the saved copy.
@@ -741,6 +781,7 @@ function load(){
       if (!state.meta || typeof state.meta !== 'object') state.meta = blankMeta();
       if (state.meta.date == null) state.meta.date = '';
       if (state.meta.pax == null) state.meta.pax = '';
+      if (state.meta.menu == null) state.meta.menu = '';
       return true;
     }
   } catch(e){}
@@ -780,7 +821,7 @@ function applyRemote(remote, meta){
     units: remote.units || [], fixed: remote.fixed || [],
     nextNum: remote.nextNum || 1, selectedId: null, isDefault: false,
     meta: (meta && typeof meta === 'object')
-      ? { id: meta.id || null, name: meta.name || '', baseline: meta.baseline || '', date: meta.date || '', pax: meta.pax || '' }
+      ? { id: meta.id || null, name: meta.name || '', baseline: meta.baseline || '', date: meta.date || '', pax: meta.pax || '', menu: meta.menu || '' }
       : blankMeta()
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -870,6 +911,7 @@ function tableDiameter(seats, shape, size){
 // Make the selected table bigger (+1) or smaller (−1), or back to automatic (0).
 function stepSize(d, u){
   u = u || findSelected();
+  if (u && state.fixed.indexOf(u) >= 0){ stepFixedSize(d, u); return; }
   if (!u || state.units.indexOf(u) < 0) return;
   var s = d === 0 ? 1 : Math.round((tableSize(u) + d * SIZE_STEP) * 10) / 10;
   s = Math.min(SIZE_MAX, Math.max(SIZE_MIN, s));
@@ -890,7 +932,66 @@ function stepSize(d, u){
 }
 function updateSizeUi(){
   var el = document.getElementById('sizeVal'), u = findSelected();
-  if (el) el.textContent = (u && state.units.indexOf(u) >= 0) ? Math.round(tableSize(u) * 100) + '%' : '\u2013';
+  if (!el) return;
+  if (u && state.units.indexOf(u) >= 0) el.textContent = Math.round(tableSize(u) * 100) + '%';
+  else if (u && state.fixed.indexOf(u) >= 0) el.textContent = u.shape === 'circle' ? Math.round(u.w / FIXED_CIRCLE * 100) + '%' : Math.round(u.w) + '\u00d7' + Math.round(u.h);
+  else el.textContent = '\u2013';
+}
+// Wine cellar (circle) and zones (rectangles): Size − / + grows or shrinks by 10 %, kept centred;
+// double-click on the size goes back to the normal size. Zones can also be resized freely by
+// dragging their bottom-right corner.
+var FIXED_CIRCLE = 150, FIXED_MIN = 40, FIXED_MAX = 900;
+function setFixedBox(f, w, h, keepCentre){
+  w = Math.round(Math.min(FIXED_MAX, Math.max(FIXED_MIN, w)));
+  h = Math.round(Math.min(FIXED_MAX, Math.max(f.shape === 'circle' ? FIXED_MIN : 30, h)));
+  if (f.shape === 'circle') h = w;
+  if (keepCentre){
+    f.x = Math.max(0, Math.round(f.x - (w - f.w) / 2));
+    f.y = Math.max(0, Math.round(f.y - (h - f.h) / 2));
+  }
+  f.w = w; f.h = h;
+  var el = canvas.querySelector('[data-id="' + f.id + '"]');
+  if (el){ el.style.left = f.x + 'px'; el.style.top = f.y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; }
+}
+function stepFixedSize(d, f){
+  if (d === 0){
+    if (f.shape === 'circle') setFixedBox(f, FIXED_CIRCLE, FIXED_CIRCLE, true);
+  } else {
+    var k = 1 + d * 0.1;
+    setFixedBox(f, f.w * k, f.h * k, true);
+  }
+  updateSizeUi();
+  save();
+}
+// Drag the corner handle of a zone / cellar to resize it (mouse and touch).
+function makeResizable(handle, el, f){
+  var sx, sy, ow, oh, on = false;
+  function down(e){
+    e.stopPropagation(); e.preventDefault();
+    selectUnit(f.id);
+    var p = point(e); sx = p.x; sy = p.y; ow = f.w; oh = f.h; on = true;
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+    document.addEventListener('touchmove', move, { passive: false });
+    document.addEventListener('touchend', up);
+  }
+  function move(e){
+    if (!on) return; e.preventDefault();
+    var p = point(e), dx = p.x - sx, dy = p.y - sy;
+    if (f.shape === 'circle'){ var dd = Math.max(dx, dy); setFixedBox(f, ow + dd, oh + dd, false); }
+    else setFixedBox(f, ow + dx, oh + dy, false);
+    updateSizeUi();
+  }
+  function up(){
+    if (!on) return; on = false;
+    document.removeEventListener('mousemove', move);
+    document.removeEventListener('mouseup', up);
+    document.removeEventListener('touchmove', move);
+    document.removeEventListener('touchend', up);
+    save();
+  }
+  handle.addEventListener('mousedown', down);
+  handle.addEventListener('touchstart', down, { passive: false });
 }
 
 function renderUnit(u){
@@ -1035,7 +1136,9 @@ function renderFixed(f){
   el.style.width = f.w+'px'; el.style.height = f.h+'px';
   if (f.shape==='rect'){ el.style.background='transparent'; el.style.border='2px solid var(--fixed)'; el.style.color='var(--fixed)'; }
   el.dataset.id = f.id;
-  el.innerHTML = '<span style="pointer-events:none;padding:6px">'+f.label+'</span>';
+  el.innerHTML = '<span style="pointer-events:none;padding:6px">'+f.label+'</span>' +
+    '<span class="fx-rs" title="Drag to resize" aria-hidden="true"></span>';
+  makeResizable(el.querySelector('.fx-rs'), el, f);
   el.addEventListener('dblclick', function(e){
     e.stopPropagation();
     var v = prompt('Label:', f.label);
@@ -1255,7 +1358,8 @@ function renderGuestPanel(){
   var rows = '';
   for (var i = 0; i < u.seats; i++){
     var dt = dietText(u, i);
-    rows += '<div class="gp-row">' +
+    rows += '<div class="gp-row" data-i="' + i + '">' +
+      '<span class="gp-grip" data-i="' + i + '" title="Drag to move this guest to another position" aria-hidden="true">&#8942;&#8942;</span>' +
       '<label class="gp-pos" for="gp-' + i + '">P' + (i + 1) + '</label>' +
       '<input class="gp-input" id="gp-' + i + '" data-i="' + i + '" type="text" maxlength="60" ' +
       'autocomplete="off" placeholder="Guest name" value="' + esc(u.guests[i]) + '">' +
@@ -1490,6 +1594,75 @@ function closeFocus(immediate){
   });
 })();
 
+// Move a guest (name + allergies together) from one position to another; the guests in
+// between shift by one. Used by dragging the ⋮⋮ grip.
+function moveGuest(u, from, to){
+  if (!u || from === to || from < 0 || to < 0 || from >= u.seats || to >= u.seats) return false;
+  if (!Array.isArray(u.guests)) u.guests = [];
+  if (!Array.isArray(u.diets)) u.diets = [];
+  while (u.guests.length < u.seats) u.guests.push('');
+  while (u.diets.length < u.seats) u.diets.push([]);
+  var g = u.guests.splice(from, 1)[0], d = u.diets.splice(from, 1)[0];
+  u.guests.splice(to, 0, g);
+  u.diets.splice(to, 0, d);
+  for (var i = 0; i < u.seats; i++) paintChair(u, i);
+  renderGuestPanel();
+  if (focusOpen){
+    document.querySelectorAll('#focusStage .gp-dot').forEach(function(dEl){
+      dEl.classList.toggle('on', !!guestName(u, parseInt(dEl.getAttribute('data-i'), 10)));
+    });
+  }
+  save();
+  return true;
+}
+(function wireGuestDrag(){
+  var box = document.getElementById('guestPanel'), drag = null;
+  function rowAt(y){
+    var rows = box.querySelectorAll('.gp-row'), best = null;
+    rows.forEach(function(r){ var b = r.getBoundingClientRect(); if (y >= b.top - 3 && y <= b.bottom + 3) best = r; });
+    if (!best && rows.length){
+      var f = rows[0].getBoundingClientRect(), l = rows[rows.length - 1].getBoundingClientRect();
+      best = y < f.top ? rows[0] : (y > l.bottom ? rows[rows.length - 1] : null);
+    }
+    return best;
+  }
+  function down(e){
+    var g = e.target.closest ? e.target.closest('.gp-grip') : null;
+    if (!g) return;
+    e.preventDefault();
+    var row = g.closest('.gp-row');
+    drag = { from: parseInt(g.getAttribute('data-i'), 10), row: row, over: row };
+    row.classList.add('dragging');
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+    document.addEventListener('touchmove', move, { passive: false });
+    document.addEventListener('touchend', up);
+  }
+  function move(e){
+    if (!drag) return; e.preventDefault();
+    var r = rowAt(point(e).y);
+    if (r && r !== drag.over){
+      if (drag.over && drag.over !== drag.row) drag.over.classList.remove('drop');
+      drag.over = r;
+      if (r !== drag.row) r.classList.add('drop');
+    }
+  }
+  function up(){
+    if (!drag) return;
+    var d = drag; drag = null;
+    document.removeEventListener('mousemove', move);
+    document.removeEventListener('mouseup', up);
+    document.removeEventListener('touchmove', move);
+    document.removeEventListener('touchend', up);
+    d.row.classList.remove('dragging');
+    if (d.over) d.over.classList.remove('drop');
+    var to = d.over ? parseInt(d.over.getAttribute('data-i'), 10) : d.from;
+    moveGuest(selectedUnit(), d.from, to);
+  }
+  box.addEventListener('mousedown', down);
+  box.addEventListener('touchstart', down, { passive: false });
+})();
+
 // ── Allergies / dietary requirements: a list to tick from, plus "Other" to type anything ──
 var dietPop = null;                       // the open list: { el, btn, unitId, i }
 function closeDietPop(focusBack){
@@ -1640,6 +1813,13 @@ function updatePlanUi(){
   var dIn = document.getElementById('evDate'), pIn = document.getElementById('evPax');
   if (dIn && document.activeElement !== dIn) dIn.value = m.date || '';
   if (pIn && document.activeElement !== pIn) pIn.value = m.pax || '';
+  var mb = document.getElementById('btnMenu');
+  if (mb){
+    var firstLine = String(m.menu || '').split('\n').map(function(s){ return s.trim(); }).filter(Boolean)[0] || '';
+    mb.textContent = firstLine || 'Add menu';
+    mb.classList.toggle('has', !!firstLine);
+    mb.title = m.menu ? m.menu : 'Write the menu for this event';
+  }
   updateEventCount();
 }
 
@@ -1693,7 +1873,7 @@ function fetchSaved(){
       var v = d.data() || {};
       return {
         id: d.id, name: v.name || '(unnamed)', json: v.json,
-        date: v.date || '', pax: v.pax || '',
+        date: v.date || '', pax: v.pax || '', menu: v.menu || '',
         named: (function(){ try { return countNamed((JSON.parse(v.json) || {}).units); } catch(e){ return 0; } })(),
         updatedMs: (v.updatedAt && v.updatedAt.toMillis) ? v.updatedAt.toMillis() : 0,
         updatedBy: v.updatedBy || ''
@@ -1735,7 +1915,7 @@ function saveNamedPlan(name){
   fetchSaved().then(function(list){
     var same = list.filter(function(p){ return p.name.toLowerCase() === name.toLowerCase(); })[0];
     var m0 = state.meta || blankMeta();
-    var data = { name: name, json: JSON.stringify(planForCloud()), date: m0.date || '', pax: m0.pax || '', updatedAt: nowStamp(), updatedBy: myEmail() };
+    var data = { name: name, json: JSON.stringify(planForCloud()), date: m0.date || '', pax: m0.pax || '', menu: m0.menu || '', updatedAt: nowStamp(), updatedBy: myEmail() };
     var op;
     if (same){
       if (!confirm('A saved plan called "' + same.name + '" already exists.\n\nReplace it with the current plan?')) return null;
@@ -1746,7 +1926,7 @@ function saveNamedPlan(name){
       op = savesCol().add(data).then(function(ref){ return ref.id; });
     }
     return op.then(function(id){
-      state.meta = { id: id, name: data.name, baseline: '', date: data.date, pax: data.pax };
+      state.meta = { id: id, name: data.name, baseline: '', date: data.date, pax: data.pax, menu: data.menu };
       state.meta.baseline = fullSig();
       save();
       refreshSaved();
@@ -1760,7 +1940,7 @@ function updatePlan(){
   if (!isModified()) return;
   if (!confirm('Save the changes to "' + state.meta.name + '"?')) return;
   savesCol().doc(state.meta.id).update({
-    json: JSON.stringify(planForCloud()), date: state.meta.date || '', pax: state.meta.pax || '',
+    json: JSON.stringify(planForCloud()), date: state.meta.date || '', pax: state.meta.pax || '', menu: state.meta.menu || '',
     updatedAt: nowStamp(), updatedBy: myEmail()
   }).then(function(){
     state.meta.baseline = fullSig();
@@ -1865,7 +2045,9 @@ function renderEventList(){
       '<span class="evl-nm">' + esc(e.name) + (e.modified ? '<span class="plan-flag mod">modified</span>' : '') + '</span>' +
       '<span class="evl-dt">' + (e.date ? esc(fmtEventDate(e.date)) : '&ndash;') + '</span>' +
       '<span class="evl-px">' + count + '</span>' +
-      '<button type="button" class="evl-del" data-del="' + esc(e.id) + '" aria-label="Delete ' + esc(e.name) + '">Delete</button>' +
+      '<span class="evl-acts">' +
+      '<button type="button" class="evl-copy" data-copy="' + esc(e.id) + '" aria-label="Copy ' + esc(e.name) + '" title="New event from the last saved version of this one">Copy</button>' +
+      '<button type="button" class="evl-del" data-del="' + esc(e.id) + '" aria-label="Delete ' + esc(e.name) + '">Delete</button></span>' +
       '<span class="evl-ar" aria-hidden="true">&rarr;</span></div>';
   }
   // Work on the floor that was never saved as an event: offer to carry on with it.
@@ -1914,6 +2096,8 @@ function openEventFromList(id){
   box.addEventListener('click', function(e){
     var del = e.target.closest ? e.target.closest('[data-del]') : null;
     if (del){ e.stopPropagation(); deleteSaved(del.getAttribute('data-del')); return; }
+    var cp = e.target.closest ? e.target.closest('[data-copy]') : null;
+    if (cp){ e.stopPropagation(); copySaved(cp.getAttribute('data-copy')); return; }
     var r = e.target.closest ? e.target.closest('.evl-row') : null;
     if (r) openEventFromList(r.getAttribute('data-id'));
   });
@@ -1937,6 +2121,30 @@ function openEventFromList(id){
     save();
   });
 })();
+// Menu of the open event (free text). Saved in state.meta.menu as it is typed; Update stores it in the event.
+function openMenuDialog(){
+  var t = document.getElementById('menuText');
+  t.value = (state.meta && state.meta.menu) || '';
+  document.getElementById('menuDialog').style.display = 'flex';
+  t.focus();
+}
+function closeMenuDialog(){
+  document.getElementById('menuDialog').style.display = 'none';
+  var b = document.getElementById('btnMenu'); if (b) b.focus();
+}
+function menuDialogOpen(){ return document.getElementById('menuDialog').style.display === 'flex'; }
+(function wireMenu(){
+  var dlg = document.getElementById('menuDialog');
+  document.getElementById('btnMenu').addEventListener('click', openMenuDialog);
+  document.getElementById('menuClose').addEventListener('click', closeMenuDialog);
+  document.getElementById('menuDone').addEventListener('click', closeMenuDialog);
+  dlg.addEventListener('click', function(e){ if (e.target === dlg) closeMenuDialog(); });
+  document.getElementById('menuText').addEventListener('input', function(){
+    if (!state.meta) state.meta = blankMeta();
+    state.meta.menu = this.value.replace(/\s+$/, '') ? this.value : '';
+    save();
+  });
+})();
 function openPlansDialog(){
   document.getElementById('plansList').innerHTML = '<div class="gp-empty">Loading&hellip;</div>';
   document.getElementById('plansDialog').style.display = 'flex';
@@ -1955,7 +2163,7 @@ function openSaved(id){
   if (!plan || !plan.units){ alert('This saved plan could not be read.'); return false; }
   state = {
     units: plan.units || [], fixed: plan.fixed || [], nextNum: plan.nextNum || 1,
-    selectedId: null, isDefault: false, meta: { id: item.id, name: item.name, baseline: '', date: item.date || '', pax: item.pax || '' }
+    selectedId: null, isDefault: false, meta: { id: item.id, name: item.name, baseline: '', date: item.date || '', pax: item.pax || '', menu: item.menu || '' }
   };
   render();                                   // render first: it adds bookkeeping the signature ignores
   state.meta.baseline = fullSig();
@@ -1976,6 +2184,24 @@ function renameSaved(id){
     if (state.meta && state.meta.id === id){ state.meta.name = name; save(); }
     return refreshSaved();
   }).catch(function(err){ failMsg('Could not rename the plan.', err); });
+}
+// A new event that is an exact copy of the LAST SAVED version of another one
+// (floor, guests, allergies, date, guests expected, menu). Only the name is new.
+function copySaved(id){
+  var item = savedList.filter(function(p){ return p.id === id; })[0];
+  if (!item) return;
+  var name = prompt('Name for the new event (a copy of "' + item.name + '"):', item.name + ' (copy)');
+  if (name === null) return;
+  name = name.trim();
+  if (!name) return;
+  if (savedList.some(function(p){ return p.name.toLowerCase() === name.toLowerCase(); })){
+    alert('Another event is already called "' + name + '".'); return;
+  }
+  savesCol().add({
+    name: name, json: item.json, date: item.date || '', pax: item.pax || '', menu: item.menu || '',
+    createdAt: nowStamp(), updatedAt: nowStamp(), updatedBy: myEmail()
+  }).then(function(){ return refreshSaved(); })
+    .catch(function(err){ failMsg('Could not copy the event.', err); });
 }
 function deleteSaved(id){
   var item = savedList.filter(function(p){ return p.id === id; })[0];
@@ -2175,6 +2401,7 @@ function buildPrintSheets(mode){
   if (mode === 'two'){
     sheets.push({ floor: PS_BIG, lists: null });
     if (blocks.length) listSheets();
+
   } else if (!blocks.length){
     sheets.push({ floor: PS_BIG, lists: null });                 // nobody named yet: just the floor
   } else {
@@ -2209,6 +2436,7 @@ function buildPrintSheets(mode){
       lists.setAttribute('style', psGridStyle(sh.lists.W, sh.lists.fit.cols, sh.lists.fit.d));
       body.appendChild(lists);
     }
+
     page.appendChild(body);
     root.appendChild(page);
   });
@@ -2249,12 +2477,13 @@ function clearAll(){
 
 document.addEventListener('keydown', function(e){
   if (e.key === 'Escape'){
+    if (menuDialogOpen()) { closeMenuDialog(); return; }
     if (plansDialogOpen()) { closePlansDialog(); return; }
     if (printDialogOpen()) { closePrintDialog(); return; }
     if (focusOpen) { closeFocus(); return; }                      // then the focus view
     if (state.selectedId) { selectUnit(null); return; }          // then the selection
   }
-  if (plansDialogOpen() || printDialogOpen() || dietPop || focusOpen) return;   // never delete a table while a dialog / list is open
+  if (menuDialogOpen() || plansDialogOpen() || printDialogOpen() || dietPop || focusOpen) return;   // never delete a table while a dialog / list is open
   if (!document.body.classList.contains('ev-plan')) return;                      // nor from the events list
   // Delete / Backspace remove the selected table, but never while typing or after clicking a button.
   if ((e.key==='Delete'||e.key==='Backspace') && state.selectedId && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(document.activeElement.tagName)) deleteSelected();
