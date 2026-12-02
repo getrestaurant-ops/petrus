@@ -11,7 +11,7 @@ gratis de Firebase (Spark) + un pequeño servidor Python que corre en tu PC
 |--------|-----------------|------------------|
 | Mensaje manual que tú escribes | Todos | `admin.html` → "Notify the team" |
 | Plato nuevo o editado (botón "Save & Notify team") | Todos | `food-editor.html` |
-| Nueva tarea / duty | Solo Fiorella, Milena | `sommeliers.html`, `somm-duties.html` |
+| Nueva tarea / duty | Solo Fiorella, Milena | `sommeliers.html` |
 | 86 registrado | Todos | `somm-stock.html` |
 
 > Las tareas y los 86 notifican **automáticamente** al crearse. El plato solo

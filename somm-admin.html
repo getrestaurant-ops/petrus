@@ -130,14 +130,6 @@ body{font-family:var(--s);background:var(--crm);color:#2c2c2c;min-height:100vh}
   <div id="catalogInfo" style="font-size:10px;color:#888;padding:8px 0"></div>
 </div>
 <div class="actions">
-  <h3>Team Messages (carousel)</h3>
-  <div id="msgList"></div>
-  <div class="action-row">
-    <input type="text" id="newMsg" placeholder="Write a message for the team..." style="flex:1">
-    <button class="btn btn-export" onclick="addMessage()">Add</button>
-  </div>
-</div>
-<div class="actions">
   <h3>Export data (CSV)</h3>
   <div class="action-row">
     <label>Collection</label>
@@ -201,7 +193,6 @@ auth.onAuthStateChanged(function(u){
   U=u;logAccess(u,'page_view','somm-admin.html');
   loadStats();
   loadActivity();
-  loadMessages();
   loadCatalogInfo();
   // Set default dates
   var today=new Date().toISOString().slice(0,10);
@@ -323,7 +314,7 @@ function hideConfirm(){document.getElementById('confirmOverlay').classList.remov
 
 function msg(t){var el=document.getElementById('sm');el.textContent=t;el.className='sm show';setTimeout(function(){el.className='sm';},2000);}
 
-// === MESSAGES ===
+// === CLEANUP ===
 function clearPendingDuties(){
   if(!confirm('Delete ALL pending duties?'))return;
   db.collection('somm_duties').get().then(function(snap){
@@ -349,31 +340,6 @@ function clearCollection(col){
     snap.forEach(function(doc){batch.delete(doc.ref);});
     return batch.commit();
   }).then(function(){msg(col+' cleared');loadStats();});
-}
-
-function loadMessages(){
-  db.collection('somm_messages').orderBy('createdAt','desc').get().then(function(snap){
-    var h='';
-    snap.forEach(function(doc){
-      var d=doc.data();
-      h+='<div class="action-row"><span style="flex:1;font-size:12px">'+d.text+'</span><button class="btn btn-danger" onclick="deleteMessage(\''+doc.id+'\')" style="padding:3px 8px;font-size:8px">&times;</button></div>';
-    });
-    if(!h)h='<div style="color:#ccc;font-size:11px;padding:8px">No messages</div>';
-    document.getElementById('msgList').innerHTML=h;
-  });
-}
-
-function addMessage(){
-  var text=(document.getElementById('newMsg')||{}).value.trim();
-  if(!text){msg('Write something');return;}
-  db.collection('somm_messages').add({text:text,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){
-    document.getElementById('newMsg').value='';
-    loadMessages();msg('Message added');
-  });
-}
-
-function deleteMessage(id){
-  db.collection('somm_messages').doc(id).delete().then(function(){loadMessages();msg('Removed');});
 }
 
 // === PRODUCT CATALOG ===
