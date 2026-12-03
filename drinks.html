@@ -138,6 +138,19 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
 .dp-btn:hover{border-color:var(--gold)}
 .dp-btn.primary{background:#8f8846;border-color:#8f8846;color:#fff}
 .dp-btn:disabled{opacity:.45;cursor:default}
+.dm-edit{position:absolute;top:12px;right:54px;z-index:5;height:34px;padding:0 16px;border-radius:40px;border:1px solid var(--gold-light,#dcd8b0);background:rgba(255,255,255,.95);color:var(--wine);font:500 12px var(--sans);cursor:pointer}
+.dm-edit:hover{border-color:var(--gold)}
+.ed-box{width:min(640px,100%)}
+.ed-form{padding-bottom:14px}
+.ed-lbl{display:block;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--wine);margin:14px 0 6px}
+.ed-in{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font:400 13.5px/1.45 var(--sans);outline:none;resize:vertical}
+.ed-in:focus{border-color:var(--gold)}
+.ed-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ed-pt{display:grid;grid-template-columns:130px 1fr 32px;gap:8px;align-items:start;margin-bottom:8px}
+.ed-pt .ed-in{resize:vertical}
+.ed-x{height:34px;border:1px solid var(--border);border-radius:50%;background:#fff;color:var(--wine);cursor:pointer;font-size:16px;line-height:1}
+.ed-x:hover{border-color:#b03a2e;color:#b03a2e}
+@media (max-width:560px){.ed-pt{grid-template-columns:1fr 32px}.ed-pt .ed-l{grid-column:1/2}.ed-pt .ed-t{grid-column:1/3;grid-row:2}}
 @media (max-width:1000px){.dr-cats{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:700px){
   .dr-cats{gap:14px}.dr-cat-ph{aspect-ratio:1/1;border-radius:16px}.dr-cat-nm{font-size:24px}.dr-cat-vars{display:none}
@@ -178,9 +191,46 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
 <!-- Drink detail pop-up -->
 <div class="dish-modal-overlay" id="dish-modal-overlay" onclick="if(event.target===this) closeDrink()">
   <div class="dish-modal" id="dish-modal" role="dialog" aria-modal="true">
+    <button class="dm-edit" id="dm-edit" onclick="openEditDrink()" style="display:none">Edit</button>
     <button class="dish-modal-close" onclick="closeDrink()" aria-label="Close">&times;</button>
     <div id="dish-modal-content"></div>
     <div class="dm-foot" id="dish-modal-foot"></div>
+  </div>
+</div>
+
+<!-- Edit a drink (Fiorella and Milena only) -->
+<div class="dp-overlay" id="editDialog" role="dialog" aria-modal="true" aria-labelledby="edHeading" onclick="if(event.target===this) closeEditDrink()">
+  <div class="dp-box ed-box">
+    <div class="dp-head">
+      <div>
+        <h2 id="edHeading">Edit drink</h2>
+        <p class="dp-sub">Changes are saved for the whole team.</p>
+      </div>
+      <button type="button" class="dp-btn" onclick="closeEditDrink()">Close</button>
+    </div>
+    <div class="dp-list ed-form">
+      <label class="ed-lbl" for="ed-name">Name</label>
+      <input class="ed-in" id="ed-name" type="text" maxlength="60">
+      <div class="ed-two">
+        <div><label class="ed-lbl" for="ed-size">Size</label><input class="ed-in" id="ed-size" type="text" maxlength="20" placeholder="125ml"></div>
+        <div><label class="ed-lbl" for="ed-price">Price (&pound;)</label><input class="ed-in" id="ed-price" type="text" maxlength="12" placeholder="17.00"></div>
+      </div>
+      <label class="ed-lbl" for="ed-blend">Blend (separate with commas)</label>
+      <input class="ed-in" id="ed-blend" type="text" maxlength="200">
+      <label class="ed-lbl" for="ed-speech">Short description (card and quote)</label>
+      <textarea class="ed-in" id="ed-speech" rows="3" maxlength="600"></textarea>
+      <label class="ed-lbl" for="ed-about" id="ed-about-lbl">About the company</label>
+      <textarea class="ed-in" id="ed-about" rows="5" maxlength="1500"></textarea>
+      <label class="ed-lbl" for="ed-desc">The tea</label>
+      <textarea class="ed-in" id="ed-desc" rows="3" maxlength="800"></textarea>
+      <div class="ed-lbl">Key points</div>
+      <div id="ed-points"></div>
+      <button type="button" class="dp-btn" onclick="addEdPoint('','')">+ Add a key point</button>
+    </div>
+    <div class="dp-actions">
+      <span class="dp-msg" id="edMsg"></span>
+      <button type="button" class="dp-btn primary" id="edSave" onclick="saveEditDrink()">Save</button>
+    </div>
   </div>
 </div>
 
@@ -365,7 +415,7 @@ function pairHtml(d){
   return `<div class="dm-pair">${line}${edit}</div>`;
 }
 function detailHtml(d){
-  const kp = d.points.map(p => `<div class="dm-kp"><b>${esc(p[0])}</b><span>${esc(p[1])}${p[0]==='Suggest it to' ? pairHtml(d) : ''}</span></div>`).join('');
+  const kp = d.points.map(p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}${p.l==='Suggest it to' ? pairHtml(d) : ''}</span></div>`).join('');
   return `<div class="dm-grid">
     <aside class="dm-side">
       <div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span></div>
@@ -375,7 +425,7 @@ function detailHtml(d){
       <div class="dm-sec"><div class="dm-lbl">Blend</div><div class="chips">${d.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>
     </aside>
     <div class="dm-main">
-      <div class="dm-sec dm-about"><div class="dm-lbl">About ${esc(d.brand)}</div><div class="dm-desc">${esc(ABOUT_CST)}</div></div>
+      ${aboutOf(d) ? `<div class="dm-sec dm-about"><div class="dm-lbl">About ${esc(d.brand)}</div><div class="dm-desc">${esc(aboutOf(d))}</div></div>` : ''}
       <div class="dm-sec dm-descr"><div class="dm-lbl">The tea</div><div class="dm-desc">${esc(d.desc)}</div></div>
       <div class="dm-sec dm-kps"><div class="dm-lbl">Key points</div>${kp}</div>
     </div>
@@ -397,6 +447,7 @@ function showDrink(){
   content.innerHTML = detailHtml(d);
   content.scrollTop = 0;
   updateFoot();
+  document.getElementById('dm-edit').style.display = canEdit ? '' : 'none';
   document.getElementById('dish-modal-overlay').classList.add('open');
   document.body.style.overflow = 'hidden';
 }
@@ -408,8 +459,89 @@ function closeDrink(){
   modalList = []; modalIdx = -1;
   updateFoot();
 }
+/* ── Edited content (Firestore drinks/content overrides the text above) ── */
+const ABOUTS = { 'Copenhagen Sparkling Tea': ABOUT_CST };
+function aboutOf(d){ return ABOUTS[d.brand] || ''; }
+function allDrinks(){ return DRINK_CATEGORIES.reduce((a,c) => a.concat(catDrinks(c)), []); }
+allDrinks().forEach(d => { d.points = d.points.map(p => Array.isArray(p) ? { l:p[0], t:p[1] } : p); });
+
+function loadContent(){
+  if(typeof db === 'undefined') return;
+  db.collection('drinks').doc('content').get().then(doc => {
+    const data = (doc && doc.exists && doc.data()) || {};
+    const items = data.items || {};
+    allDrinks().forEach(d => {
+      const o = items[d.id];
+      if(!o) return;
+      ['name','speech','desc','size','price'].forEach(k => { if(typeof o[k] === 'string' && o[k]) d[k] = o[k]; });
+      if(Array.isArray(o.blend)) d.blend = o.blend.map(String);
+      if(Array.isArray(o.points)) d.points = o.points.map(p => ({ l:String(p.l||''), t:String(p.t||'') }));
+    });
+    if(data.brands) Object.keys(data.brands).forEach(b => { if(typeof data.brands[b] === 'string') ABOUTS[b] = data.brands[b]; });
+    refreshViews();
+  }).catch(err => console.warn('Drink content not loaded:', err && err.message));
+}
+function refreshViews(){
+  if(currentCat) renderCat();
+  if(modalIdx >= 0) showDrink();
+}
+
+/* ── Edit dialog ── */
+function openEditDrink(){
+  const d = modalList[modalIdx];
+  if(!d || !canEdit) return;
+  document.getElementById('edHeading').textContent = 'Edit ' + d.name;
+  document.getElementById('ed-name').value = d.name;
+  document.getElementById('ed-size').value = d.size;
+  document.getElementById('ed-price').value = d.price;
+  document.getElementById('ed-blend').value = d.blend.join(', ');
+  document.getElementById('ed-speech').value = d.speech;
+  document.getElementById('ed-about').value = aboutOf(d);
+  document.getElementById('ed-about-lbl').textContent = 'About ' + d.brand + ' (shared by all its drinks)';
+  document.getElementById('ed-desc').value = d.desc;
+  document.getElementById('ed-points').innerHTML = '';
+  d.points.forEach(p => addEdPoint(p.l, p.t));
+  document.getElementById('edMsg').textContent = '';
+  document.getElementById('editDialog').classList.add('open');
+}
+function addEdPoint(l, t){
+  const row = document.createElement('div');
+  row.className = 'ed-pt';
+  row.innerHTML = '<input class="ed-in ed-l" type="text" maxlength="40" placeholder="Title" aria-label="Key point title">'
+    + '<textarea class="ed-in ed-t" rows="2" maxlength="400" placeholder="Text" aria-label="Key point text"></textarea>'
+    + '<button type="button" class="ed-x" aria-label="Remove key point" onclick="this.parentNode.remove()">&times;</button>';
+  row.querySelector('.ed-l').value = l;
+  row.querySelector('.ed-t').value = t;
+  document.getElementById('ed-points').appendChild(row);
+}
+function closeEditDrink(){ document.getElementById('editDialog').classList.remove('open'); }
+function saveEditDrink(){
+  const d = modalList[modalIdx], msg = document.getElementById('edMsg'), btn = document.getElementById('edSave');
+  if(!d || !canEdit) return;
+  const val = id => document.getElementById(id).value.trim();
+  const name = val('ed-name');
+  if(!name){ msg.textContent = 'The name cannot be empty.'; return; }
+  const item = {
+    name: name, size: val('ed-size'), price: val('ed-price'),
+    blend: val('ed-blend').split(',').map(s => s.trim()).filter(Boolean),
+    speech: val('ed-speech'), desc: val('ed-desc'),
+    points: Array.prototype.map.call(document.querySelectorAll('#ed-points .ed-pt'), r => ({
+      l: r.querySelector('.ed-l').value.trim(), t: r.querySelector('.ed-t').value.trim()
+    })).filter(p => p.l || p.t)
+  };
+  const about = val('ed-about');
+  const payload = { items:{}, brands:{} };
+  payload.items[d.id] = item;
+  payload.brands[d.brand] = about;
+  btn.disabled = true; msg.textContent = '';
+  db.collection('drinks').doc('content').set(payload, { merge:true }).then(() => {
+    Object.assign(d, item); ABOUTS[d.brand] = about;
+    btn.disabled = false; closeEditDrink(); refreshViews();
+  }).catch(err => { btn.disabled = false; msg.textContent = 'Could not save: ' + ((err && err.message) || 'no permission'); });
+}
+
 /* ── Dish pairing (managers pick from the live dish list) ── */
-const PAIR_EDITORS = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local'];
+const PAIR_EDITORS = ['fiorella@petrus.local','milena@petrus.local'];   // Fiorella and Milena only
 const COURSE_ORDER = ['Canapé','Amuse bouche','Starter 1','Starter 2','Main course 1','Main course 2','Pre dessert','Dessert','Petit fours'];
 let canEdit = false;
 let PAIRINGS = {};          // { drinkId: [dish names] }
@@ -480,6 +612,10 @@ function savePairing(){
 }
 
 document.addEventListener('keydown', (e) => {
+  if(document.getElementById('editDialog').classList.contains('open')){
+    if(e.key === 'Escape') closeEditDrink();
+    return;
+  }
   if(document.getElementById('pairDialog').classList.contains('open')){
     if(e.key === 'Escape'){ e.stopPropagation(); closePairPicker(); }
     return;
@@ -495,7 +631,9 @@ renderHome();
 auth.onAuthStateChanged((user) => {
   if(!user){ window.location.href = 'index.html'; return; }
   canEdit = PAIR_EDITORS.indexOf(user.email) >= 0;
+  loadContent();
   loadPairings();
+  if(modalIdx >= 0) showDrink();
   if(typeof logAccess === 'function') logAccess(user, 'page_view', 'drinks.html');
 });
 </script>
