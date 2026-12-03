@@ -72,8 +72,6 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
 .dish-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px}
 .dish-meta .chips{gap:4px;flex:1 1 auto}
 .dish-card .chip,.dm-grid .chip{font-size:10px;font-weight:600;letter-spacing:0;padding:2px 8px;border-radius:30px;background:#eef0dc;border:1px solid #d6dab0;color:#5e6a2a}
-.dr-price{margin-left:auto;font-family:var(--serif);font-size:20px;font-weight:500;color:#6e6830;font-variant-numeric:lining-nums}
-.dr-price small{font-family:var(--sans);font-size:10px;letter-spacing:1px;color:var(--wine-soft);margin-left:6px}
 /* tinted placeholders per tea */
 .dr-ph{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;color:rgba(35,33,15,.30)}
 .dr-ph span{font-size:clamp(54px,9vw,84px);line-height:1}
@@ -212,10 +210,6 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
       <label class="ed-lbl" for="ed-name">Name</label>
       <input class="ed-in" id="ed-name" type="text" maxlength="60">
       <div class="ed-two">
-        <div><label class="ed-lbl" for="ed-size">Size</label><input class="ed-in" id="ed-size" type="text" maxlength="20" placeholder="125ml"></div>
-        <div><label class="ed-lbl" for="ed-price">Price (&pound;)</label><input class="ed-in" id="ed-price" type="text" maxlength="12" placeholder="17.00"></div>
-      </div>
-      <div class="ed-two">
         <div><label class="ed-lbl" for="ed-brand">Producer</label><input class="ed-in" id="ed-brand" type="text" maxlength="80"></div>
         <div><label class="ed-lbl" for="ed-origin">Origin</label><input class="ed-in" id="ed-origin" type="text" maxlength="60"></div>
       </div>
@@ -289,7 +283,6 @@ const DRINK_CATEGORIES = [
             brand: 'Copenhagen Sparkling Tea',
             origin: 'Denmark',
             blend: ['Jasmine', 'White Tea', 'Darjeeling'],
-            size: '125ml', price: '17.00',
             speech: 'Blå is a blend of jasmine, white tea and Darjeeling. It is floral and delicate, with a light, slightly tannic finish.',
             desc: 'A sparkling tea served like a wine, with no alcohol. The jasmine gives the aroma and the white tea keeps it soft. The Darjeeling adds a little structure at the end.',
             points: [
@@ -297,7 +290,6 @@ const DRINK_CATEGORIES = [
               ['Taste', 'Floral and delicate, with the aroma of jasmine. Light, slightly tannic finish from the Darjeeling.'],
               ['Style', 'Dry and aromatic.'],
               ['Suggest it to', 'Guests who like a dry, aromatic white wine.'],
-              ['Serve', '125ml by the glass, £17.00.'],
               ['Alcohol', 'None. Non-alcoholic.']
             ]
           },
@@ -308,7 +300,6 @@ const DRINK_CATEGORIES = [
             brand: 'Copenhagen Sparkling Tea',
             origin: 'Denmark',
             blend: ['Silver Needle', 'Oolong', 'Hibiscus'],
-            size: '125ml', price: '17.00',
             speech: 'Lyserød is a blend of Silver Needle, oolong and hibiscus. It is soft and elegant, with a tart red-berry edge.',
             desc: 'A sparkling tea served like a wine, with no alcohol. Silver Needle is a white tea, soft and slightly sweet. The oolong adds body and the hibiscus gives the pink colour and the tart finish.',
             points: [
@@ -316,7 +307,6 @@ const DRINK_CATEGORIES = [
               ['Taste', 'Soft and elegant, with the gentle sweetness of Silver Needle and a tart red-berry edge from the hibiscus.'],
               ['Style', 'Fresh and fruity, with a pink colour.'],
               ['Suggest it to', 'Guests who like a rosé.'],
-              ['Serve', '125ml by the glass, £17.00.'],
               ['Alcohol', 'None. Non-alcoholic.']
             ]
           },
@@ -327,7 +317,6 @@ const DRINK_CATEGORIES = [
             brand: 'Copenhagen Sparkling Tea',
             origin: 'Denmark',
             blend: ['Sencha', 'Green Tea', 'Citrus'],
-            size: '125ml', price: '17.00',
             speech: 'Lysegrøn is a blend of Sencha, green tea and citrus. It is fresh, green and zesty, with a clean, crisp finish.',
             desc: 'A sparkling tea served like a wine, with no alcohol. Sencha and green tea give a fresh, grassy base and the citrus lifts it and keeps the finish clean.',
             points: [
@@ -335,7 +324,6 @@ const DRINK_CATEGORIES = [
               ['Taste', 'Fresh, grassy and zesty, with a clean, crisp finish.'],
               ['Style', 'Crisp and lively.'],
               ['Suggest it to', 'Guests who like a crisp, lively wine.'],
-              ['Serve', '125ml by the glass, £17.00.'],
               ['Alcohol', 'None. Non-alcoholic.']
             ]
           }
@@ -378,8 +366,7 @@ function drinkCard(d, idx){
     <div class="dish-body">
       <div class="dish-name">${esc(d.name)}</div>
       <div class="dish-speech">${esc(d.speech)}</div>
-      <div class="dish-meta"><div class="chips">${d.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div>
-        <div class="dr-price">&pound;${esc(d.price)}<small>${esc(d.size)}</small></div></div>
+      <div class="dish-meta"><div class="chips">${d.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>
     </div>
   </div>`;
 }
@@ -424,8 +411,9 @@ function detailHtml(d){
     <aside class="dm-side">
       <div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span></div>
       <h2 class="dm-name">${esc(d.name)}</h2>
-      <div class="dm-brand">${[d.brand, d.origin].filter(Boolean).map(esc).join(' &middot; ')}</div>
+      ${d.brand ? `<div class="dm-brand">${esc(d.brand)}</div>` : ''}
       <div class="dm-sec dm-speech"><div class="dm-quote">${esc(d.speech)}</div></div>
+      ${d.origin ? `<div class="dm-sec"><div class="dm-lbl">Origin</div><div class="dm-desc">${esc(d.origin)}</div></div>` : ''}
       ${d.blend.length ? `<div class="dm-sec"><div class="dm-lbl">Made with</div><div class="chips">${d.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>` : ''}
     </aside>
     <div class="dm-main">
@@ -477,7 +465,7 @@ function loadContent(){
     allDrinks().forEach(d => {
       const o = items[d.id];
       if(!o) return;
-      ['name','brand','origin','speech','desc','size','price'].forEach(k => { if(typeof o[k] === 'string' && o[k]) d[k] = o[k]; });
+      ['name','brand','origin','speech','desc'].forEach(k => { if(typeof o[k] === 'string' && o[k]) d[k] = o[k]; });
       if(Array.isArray(o.blend)) d.blend = o.blend.map(String);
       if(Array.isArray(o.points)) d.points = o.points.map(p => ({ l:String(p.l||''), t:String(p.t||'') }));
     });
@@ -496,9 +484,7 @@ function openEditDrink(){
   if(!d || !canEdit) return;
   document.getElementById('edHeading').textContent = 'Edit ' + d.name;
   document.getElementById('ed-name').value = d.name;
-  document.getElementById('ed-size').value = d.size;
-  document.getElementById('ed-price').value = d.price;
-  document.getElementById('ed-brand').value = d.brand;
+    document.getElementById('ed-brand').value = d.brand;
   document.getElementById('ed-origin').value = d.origin;
   document.getElementById('ed-blend').value = d.blend.join(', ');
   document.getElementById('ed-speech').value = d.speech;
@@ -528,7 +514,7 @@ function saveEditDrink(){
   const name = val('ed-name');
   if(!name){ msg.textContent = 'The name cannot be empty.'; return; }
   const item = {
-    name: name, brand: val('ed-brand'), origin: val('ed-origin'), size: val('ed-size'), price: val('ed-price'),
+    name: name, brand: val('ed-brand'), origin: val('ed-origin'),
     blend: val('ed-blend').split(',').map(s => s.trim()).filter(Boolean),
     speech: val('ed-speech'), desc: val('ed-desc'),
     points: Array.prototype.map.call(document.querySelectorAll('#ed-points .ed-pt'), r => ({
