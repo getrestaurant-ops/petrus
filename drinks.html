@@ -215,13 +215,17 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
         <div><label class="ed-lbl" for="ed-size">Size</label><input class="ed-in" id="ed-size" type="text" maxlength="20" placeholder="125ml"></div>
         <div><label class="ed-lbl" for="ed-price">Price (&pound;)</label><input class="ed-in" id="ed-price" type="text" maxlength="12" placeholder="17.00"></div>
       </div>
-      <label class="ed-lbl" for="ed-blend">Blend (separate with commas)</label>
+      <div class="ed-two">
+        <div><label class="ed-lbl" for="ed-brand">Producer</label><input class="ed-in" id="ed-brand" type="text" maxlength="80"></div>
+        <div><label class="ed-lbl" for="ed-origin">Origin</label><input class="ed-in" id="ed-origin" type="text" maxlength="60"></div>
+      </div>
+      <label class="ed-lbl" for="ed-blend">Made with (separate with commas)</label>
       <input class="ed-in" id="ed-blend" type="text" maxlength="200">
       <label class="ed-lbl" for="ed-speech">Short description (card and quote)</label>
       <textarea class="ed-in" id="ed-speech" rows="3" maxlength="600"></textarea>
-      <label class="ed-lbl" for="ed-about" id="ed-about-lbl">About the company</label>
+      <label class="ed-lbl" for="ed-about" id="ed-about-lbl">About the producer</label>
       <textarea class="ed-in" id="ed-about" rows="5" maxlength="1500"></textarea>
-      <label class="ed-lbl" for="ed-desc">The tea</label>
+      <label class="ed-lbl" for="ed-desc">About the drink</label>
       <textarea class="ed-in" id="ed-desc" rows="3" maxlength="800"></textarea>
       <div class="ed-lbl">Key points</div>
       <div id="ed-points"></div>
@@ -420,13 +424,13 @@ function detailHtml(d){
     <aside class="dm-side">
       <div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span></div>
       <h2 class="dm-name">${esc(d.name)}</h2>
-      <div class="dm-brand">${esc(d.brand)} &middot; ${esc(d.origin)}</div>
+      <div class="dm-brand">${[d.brand, d.origin].filter(Boolean).map(esc).join(' &middot; ')}</div>
       <div class="dm-sec dm-speech"><div class="dm-quote">${esc(d.speech)}</div></div>
-      <div class="dm-sec"><div class="dm-lbl">Blend</div><div class="chips">${d.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>
+      ${d.blend.length ? `<div class="dm-sec"><div class="dm-lbl">Made with</div><div class="chips">${d.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>` : ''}
     </aside>
     <div class="dm-main">
       ${aboutOf(d) ? `<div class="dm-sec dm-about"><div class="dm-lbl">About ${esc(d.brand)}</div><div class="dm-desc">${esc(aboutOf(d))}</div></div>` : ''}
-      <div class="dm-sec dm-descr"><div class="dm-lbl">The tea</div><div class="dm-desc">${esc(d.desc)}</div></div>
+      ${d.desc ? `<div class="dm-sec dm-descr"><div class="dm-lbl">About the drink</div><div class="dm-desc">${esc(d.desc)}</div></div>` : ''}
       <div class="dm-sec dm-kps"><div class="dm-lbl">Key points</div>${kp}</div>
     </div>
   </div>`;
@@ -473,7 +477,7 @@ function loadContent(){
     allDrinks().forEach(d => {
       const o = items[d.id];
       if(!o) return;
-      ['name','speech','desc','size','price'].forEach(k => { if(typeof o[k] === 'string' && o[k]) d[k] = o[k]; });
+      ['name','brand','origin','speech','desc','size','price'].forEach(k => { if(typeof o[k] === 'string' && o[k]) d[k] = o[k]; });
       if(Array.isArray(o.blend)) d.blend = o.blend.map(String);
       if(Array.isArray(o.points)) d.points = o.points.map(p => ({ l:String(p.l||''), t:String(p.t||'') }));
     });
@@ -494,10 +498,12 @@ function openEditDrink(){
   document.getElementById('ed-name').value = d.name;
   document.getElementById('ed-size').value = d.size;
   document.getElementById('ed-price').value = d.price;
+  document.getElementById('ed-brand').value = d.brand;
+  document.getElementById('ed-origin').value = d.origin;
   document.getElementById('ed-blend').value = d.blend.join(', ');
   document.getElementById('ed-speech').value = d.speech;
   document.getElementById('ed-about').value = aboutOf(d);
-  document.getElementById('ed-about-lbl').textContent = 'About ' + d.brand + ' (shared by all its drinks)';
+  document.getElementById('ed-about-lbl').textContent = 'About the producer (shared by all drinks from the same producer)';
   document.getElementById('ed-desc').value = d.desc;
   document.getElementById('ed-points').innerHTML = '';
   d.points.forEach(p => addEdPoint(p.l, p.t));
@@ -522,7 +528,7 @@ function saveEditDrink(){
   const name = val('ed-name');
   if(!name){ msg.textContent = 'The name cannot be empty.'; return; }
   const item = {
-    name: name, size: val('ed-size'), price: val('ed-price'),
+    name: name, brand: val('ed-brand'), origin: val('ed-origin'), size: val('ed-size'), price: val('ed-price'),
     blend: val('ed-blend').split(',').map(s => s.trim()).filter(Boolean),
     speech: val('ed-speech'), desc: val('ed-desc'),
     points: Array.prototype.map.call(document.querySelectorAll('#ed-points .ed-pt'), r => ({
@@ -532,10 +538,10 @@ function saveEditDrink(){
   const about = val('ed-about');
   const payload = { items:{}, brands:{} };
   payload.items[d.id] = item;
-  payload.brands[d.brand] = about;
+  if(item.brand) payload.brands[item.brand] = about;
   btn.disabled = true; msg.textContent = '';
   db.collection('drinks').doc('content').set(payload, { merge:true }).then(() => {
-    Object.assign(d, item); ABOUTS[d.brand] = about;
+    Object.assign(d, item); if(item.brand) ABOUTS[item.brand] = about;
     btn.disabled = false; closeEditDrink(); refreshViews();
   }).catch(err => { btn.disabled = false; msg.textContent = 'Could not save: ' + ((err && err.message) || 'no permission'); });
 }
