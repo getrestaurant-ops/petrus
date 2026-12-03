@@ -78,6 +78,11 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
 .dr-ph.blue{background:linear-gradient(150deg,#dbe7f3,#f2f6fb)}
 .dr-ph.pink{background:linear-gradient(150deg,#f6dbe2,#fcf0f3)}
 .dish-media.has-photo{background-size:cover;background-position:center}
+.dish-grid-inner + .dr-lbl{margin-top:44px}
+.dish-media.shot{background-color:#fff;background-size:contain;background-repeat:no-repeat;background-position:center;border:1px solid var(--border)}
+.dr-ph.gold{background:linear-gradient(150deg,#f1e6bd,#faf5e0)}
+.dr-ph.red{background:linear-gradient(150deg,#ead2d3,#f7ecec)}
+.dr-ph.rose{background:linear-gradient(150deg,#f8dcd3,#fcf0ec)}
 .dr-ph.green{background:linear-gradient(150deg,#dfeacb,#f3f7e9)}
 /* detail sheet */
 .dish-modal-overlay{background:rgba(35,33,15,.5);backdrop-filter:blur(3px)}
@@ -339,6 +344,86 @@ const DRINK_CATEGORIES = [
             ]
           }
         ]
+      },
+      {
+        name: 'Wines',
+        drinks: [
+          {
+            id: 'levin-chardonnay',
+            name: 'Levin Chardonnay 2025',
+            tint: 'gold',
+            img: 'drinks-img/levin-chardonnay.jpg',
+            brand: 'Villa Noria',
+            origin: 'France',
+            blend: ['Chardonnay'],
+            speech: 'An organic white wine with no alcohol. It is fermented, not de-alcoholised, so it keeps the character of the grape. Light and refined.',
+            desc: 'Levin 0% is made by Domaine Villa Noria from organic grapes grown on its own land. A culture of native yeasts and bacteria ferments the grape juice without producing alcohol. It is less sweet than grape juice.',
+            points: [
+              ['Grape', 'Chardonnay, from organic vineyards.'],
+              ['Method', 'Fermented without producing alcohol. It is not a de-alcoholised wine.'],
+              ['Style', 'Light and refined, less sweet than grape juice.'],
+              ['Good to know', 'Organic, vegan and sulfite-free.'],
+              ['Pairing', ''],
+              ['Alcohol', 'None. Non-alcoholic.']
+            ]
+          },
+          {
+            id: 'levin-pinot-noir',
+            name: 'Levin Pinot Noir 2025',
+            tint: 'red',
+            img: 'drinks-img/levin-pinot-noir.jpg',
+            brand: 'Villa Noria',
+            origin: 'France',
+            blend: ['Pinot Noir'],
+            speech: 'An organic red wine with no alcohol. It is fermented, not de-alcoholised, so it keeps the identity of the Pinot Noir grape.',
+            desc: 'Levin 0% is made by Domaine Villa Noria from organic grapes grown on its own land. A culture of native yeasts and bacteria ferments the grape juice without producing alcohol. It is less sweet than grape juice.',
+            points: [
+              ['Grape', 'Pinot Noir, from organic vineyards.'],
+              ['Method', 'Fermented without producing alcohol. It is not a de-alcoholised wine.'],
+              ['Style', 'Light and refined, less sweet than grape juice.'],
+              ['Good to know', 'Organic, vegan and sulfite-free.'],
+              ['Pairing', ''],
+              ['Alcohol', 'None. Non-alcoholic.']
+            ]
+          },
+          {
+            id: 'nooh-still',
+            name: 'Nooh Still',
+            tint: 'rose',
+            img: 'drinks-img/nooh-still.jpg',
+            brand: 'Château La Coste',
+            origin: 'Provence, France',
+            blend: ['Rosé d\u2019une Nuit cuvée'],
+            speech: 'The alcohol-free wine from Château La Coste in Provence. Citrus and red berries, with a round, fruity palate.',
+            desc: 'Nooh is made from the estate\u2019s organic Rosé d\u2019une Nuit cuvée. The alcohol is taken out by vacuum distillation, at a maximum of 35 to 40°C, so the aromas are not damaged.',
+            points: [
+              ['Style', 'Still rosé.'],
+              ['Method', 'De-alcoholised by vacuum distillation at a low temperature.'],
+              ['Taste', 'Grapefruit and strawberry, with aromas of lemon, strawberry and jasmine. Round and fruity.'],
+              ['Sugar', 'Light: only 3.5 g of residual sugar.'],
+              ['Pairing', ''],
+              ['Alcohol', 'None. Alcohol-free.']
+            ]
+          },
+          {
+            id: 'noughty-shiraz',
+            name: 'Noughty Shiraz',
+            tint: 'red',
+            img: 'drinks-img/noughty-shiraz.jpg',
+            brand: 'Thomson & Scott',
+            origin: 'Darling, South Africa',
+            blend: ['Syrah'],
+            speech: 'A de-alcoholised red made from 100% Syrah. Red fruit, pepper and floral notes, with oak ageing behind it.',
+            desc: 'Noughty Rouge is made from Syrah grown in dryland vineyards in Darling, where the Atlantic cools the grapes. The wine is matured in oak, then the alcohol is gently removed under vacuum.',
+            points: [
+              ['Grape', '100% Syrah (Shiraz).'],
+              ['Method', 'Matured in oak, then de-alcoholised under vacuum.'],
+              ['Taste', 'Red fruit, pepper and floral notes.'],
+              ['Pairing', ''],
+              ['Alcohol', 'No more than 0.5% ABV.']
+            ]
+          }
+        ]
       }
     ]
   }
@@ -417,7 +502,7 @@ function pairHtml(d){
   return `<div class="dm-pair">${line}${edit}</div>`;
 }
 function detailHtml(d){
-  const kp = d.points.map(p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}${p.l==='Suggest it to' ? pairHtml(d) : ''}</span></div>`).join('');
+  const kp = d.points.filter(p => p.l !== 'Pairing' || p.t || pairHtml(d)).map(p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}${(p.l==='Suggest it to' || p.l==='Pairing') ? pairHtml(d) : ''}</span></div>`).join('');
   return `<div class="dm-grid">
     <aside class="dm-side">
       ${mediaHtml(d, '')}
@@ -463,9 +548,15 @@ function closeDrink(){
   updateFoot();
 }
 /* ── Edited content (Firestore drinks/content overrides the text above) ── */
-const ABOUTS = { 'Copenhagen Sparkling Tea': ABOUT_CST };
+const ABOUTS = {
+  'Copenhagen Sparkling Tea': ABOUT_CST,
+  'Villa Noria': 'Domaine Villa Noria is a French estate that makes the Levin 0% range. The wines are fermented from organic grapes grown on its own land, with a culture of native yeasts and bacteria that does not produce alcohol. The bottles are reusable and have no cork.',
+  'Château La Coste': 'Château La Coste is an organic wine estate near Aix-en-Provence. It is also known for its art and architecture park. Nooh is its alcohol-free range, and the name joins \u201cNo\u201d with OH, the chemical symbol for the alcohol molecule.',
+  'Thomson & Scott': 'Thomson & Scott is a British company founded by Amanda Thomson. It makes Noughty, a range of alcohol-free wines. The still wines are grown and made in Darling, South Africa.'
+};
 function aboutOf(d){ return ABOUTS[d.brand] || ''; }
 function mediaHtml(d, inner){
+  if(!d.photo && d.img) return `<div class="dish-media has-photo shot" style="background-image:url('${esc(d.img)}')" role="img" aria-label="${esc(d.name)}">${inner}</div>`;
   if(d.photo) return `<div class="dish-media has-photo" style="background-image:url('${d.photo}')" role="img" aria-label="${esc(d.name)}">${inner}</div>`;
   return `<div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span>${inner}</div>`;
 }
@@ -537,12 +628,12 @@ function pickPhoto(inp){
   img.onerror = () => { URL.revokeObjectURL(url); msg.textContent = 'Could not read that photo.'; };
   img.src = url;
 }
-function removePhoto(){ edPhoto = ''; setThumb(''); }
+function removePhoto(){ const d = modalList[modalIdx]; edPhoto = ''; setThumb((d && d.img) || ''); }
 function openEditDrink(){
   const d = modalList[modalIdx];
   if(!d || !canEdit) return;
   document.getElementById('edHeading').textContent = 'Edit ' + d.name;
-  edPhoto = undefined; setThumb(d.photo || '');
+  edPhoto = undefined; setThumb(d.photo || d.img || '');
   document.getElementById('ed-name').value = d.name;
     document.getElementById('ed-brand').value = d.brand;
   document.getElementById('ed-origin').value = d.origin;
