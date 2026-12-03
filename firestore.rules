@@ -54,10 +54,10 @@ service cloud.firestore {
     }
 
     // Drinks training (drinks.html): edited texts and dish pairings. Any
-    // signed-in user can read; only Fiorella and Milena can write.
+    // signed-in user can read; managers (Fiorella, Milena, Orson) can write.
     match /drinks/{drinkId} {
       allow read: if signedIn();
-      allow write: if isFiorella() || (signedIn() && request.auth.token.email == 'milena@petrus.local');
+      allow write: if isManager();
     }
     // Wines: any signed-in user can read; managers can write.
     match /wines/{wineId} {

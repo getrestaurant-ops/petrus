@@ -541,7 +541,7 @@ function saveEditDrink(){
 }
 
 /* ── Dish pairing (managers pick from the live dish list) ── */
-const PAIR_EDITORS = ['fiorella@petrus.local','milena@petrus.local'];   // Fiorella and Milena only
+const PAIR_EDITORS = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local'];   // managers (matches isManager() in firestore.rules)
 const COURSE_ORDER = ['Canapé','Amuse bouche','Starter 1','Starter 2','Main course 1','Main course 2','Pre dessert','Dessert','Petit fours'];
 let canEdit = false;
 let PAIRINGS = {};          // { drinkId: [dish names] }
