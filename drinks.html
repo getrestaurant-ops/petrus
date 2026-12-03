@@ -86,6 +86,34 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
 .ed-del{color:#b03a2e;border-color:#e6c4bf}
 .ed-del:hover{border-color:#b03a2e}
 .dr-ph.soft{background:linear-gradient(150deg,#eceadb,#f8f7ee)}
+.dish-media.fam-media{display:flex;gap:6px;padding:8px 10px;background:#fff;border:1px solid var(--border)}
+.fam-i{flex:1;min-width:0;background-size:contain;background-repeat:no-repeat;background-position:center}
+.dish-modal.fam{max-width:1040px}
+.dish-modal.fam #dish-modal-content{overflow-y:auto;display:block}
+.dm-fam{padding:26px 30px 24px}
+.fam-head{display:grid;grid-template-columns:minmax(200px,30%) 1fr;gap:30px;align-items:start;padding:0 96px 16px 0;border-bottom:1px solid var(--border)}
+.fam-brand{margin-top:6px;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600;color:#8a8450}
+.fam-about .dm-desc{font-size:13px;margin:0}
+.fam-origin{margin-top:10px;font-size:13.5px;color:var(--ink)}
+.fam-origin .dm-lbl{display:inline;margin:0 10px 0 0}
+.fam-quote{margin-top:16px;font-size:19px}
+.fam-desc{margin-top:10px}
+.fam-shared{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;margin-top:10px}
+.fam-shared .dm-kp:first-of-type{border-top:1px solid var(--border)}
+.fam-cols{display:flex;margin-top:18px;border-top:1px solid var(--border);padding-top:16px;overflow-x:auto;scroll-snap-type:x mandatory}
+.fam-col{flex:1 1 0;min-width:250px;padding:0 20px;border-left:1px solid var(--border);scroll-snap-align:start}
+.fam-head + .fam-cols{border-top:none;padding-top:0;margin-top:16px}
+.fam-col:first-child{border-left:none;padding-left:0}
+.fam-col:last-child{padding-right:0}
+.fam-col .dish-media{height:190px}
+.fam-vname{font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.05;color:var(--ink);margin:8px 0 6px}
+.fam-vspeech{font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.35;color:#3d3a17;margin:8px 0 4px}
+.fam-col .chip{font-size:10px;font-weight:600;padding:2px 9px;border-radius:30px;background:#eef0dc;border:1px solid #d6dab0;color:#5e6a2a}
+.fam-col .dm-kp{padding:9px 0}
+.fam-col .dm-kp b{flex-basis:84px}
+.ed-var{border:1px solid var(--border);border-radius:14px;padding:4px 14px 14px;margin-bottom:12px;background:#fcfcf7}
+.ed-var-h{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.ed-fam-start{margin-top:10px}
 .dish-grid-inner + .dr-lbl{margin-top:44px}
 .dish-media.shot{background-color:#fff;background-size:contain;background-repeat:no-repeat;background-position:center;border:1px solid var(--border)}
 .dr-ph.gold{background:linear-gradient(150deg,#f1e6bd,#faf5e0)}
@@ -184,6 +212,11 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
   .dm-name{font-size:30px}
   .dm-kp b{flex-basis:96px}
   .dish-card .dish-name{font-size:26px}
+  .dm-fam{padding:56px 18px 22px}
+  .fam-head{grid-template-columns:1fr;gap:12px;padding-right:0}
+  .fam-shared{grid-template-columns:1fr}
+  .fam-col{flex:0 0 84%;min-width:0;padding:0 14px}
+  .fam-col:first-child{padding-left:0}
 }
 }
 </style>
@@ -231,6 +264,7 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
         </div>
         <datalist id="ed-cat-list"></datalist><datalist id="ed-group-list"></datalist>
       </div>
+      <div id="ed-single-photo">
       <div class="ed-lbl">Photo</div>
       <div class="ed-photo">
         <div class="ed-thumb" id="ed-thumb"></div>
@@ -238,23 +272,32 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
         <input type="file" id="ed-file" accept="image/*" onchange="pickPhoto(this)">
         <button type="button" class="dp-btn" id="ed-photo-rm" onclick="removePhoto()">Remove photo</button>
       </div>
+      </div>
       <label class="ed-lbl" for="ed-name">Name</label>
       <input class="ed-in" id="ed-name" type="text" maxlength="60">
       <div class="ed-two">
         <div><label class="ed-lbl" for="ed-brand">Producer</label><input class="ed-in" id="ed-brand" type="text" maxlength="80"></div>
         <div><label class="ed-lbl" for="ed-origin">Origin</label><input class="ed-in" id="ed-origin" type="text" maxlength="60"></div>
       </div>
-      <label class="ed-lbl" for="ed-blend">Made with (separate with commas)</label>
-      <input class="ed-in" id="ed-blend" type="text" maxlength="200">
+      <div id="ed-single-blend">
+        <label class="ed-lbl" for="ed-blend">Made with (separate with commas)</label>
+        <input class="ed-in" id="ed-blend" type="text" maxlength="200">
+        <button type="button" class="dp-btn ed-fam-start" id="ed-fam-start" onclick="startFam()" style="display:none">Several wines from this producer (grapes, vintages)? Add them one by one</button>
+      </div>
       <label class="ed-lbl" for="ed-speech">Short description (card and quote)</label>
       <textarea class="ed-in" id="ed-speech" rows="3" maxlength="600"></textarea>
       <label class="ed-lbl" for="ed-about" id="ed-about-lbl">About the producer</label>
       <textarea class="ed-in" id="ed-about" rows="5" maxlength="1500"></textarea>
       <label class="ed-lbl" for="ed-desc">About the drink</label>
       <textarea class="ed-in" id="ed-desc" rows="3" maxlength="800"></textarea>
-      <div class="ed-lbl">Key points</div>
+      <div class="ed-lbl" id="ed-kp-lbl">Key points</div>
       <div id="ed-points"></div>
       <button type="button" class="dp-btn" onclick="addEdPoint('','')">+ Add a key point</button>
+      <div id="ed-fam" style="display:none">
+        <div class="ed-lbl">Wines</div>
+        <div id="ed-vars"></div>
+        <button type="button" class="dp-btn" onclick="addVar()">+ Add wine</button>
+      </div>
     </div>
     <div class="dp-actions">
       <button type="button" class="dp-btn ed-del" id="edDelete" onclick="deleteDrink()" style="display:none">Delete drink</button>
@@ -365,41 +408,21 @@ const DRINK_CATEGORIES = [
         name: 'Wines',
         drinks: [
           {
-            id: 'levin-chardonnay',
-            name: 'Levin Chardonnay 2025',
+            id: 'levin',
+            name: 'Levin',
             tint: 'gold',
-            img: 'drinks-img/levin-chardonnay.jpg',
             brand: 'Villa Noria',
             origin: 'France',
-            blend: ['Chardonnay'],
-            speech: 'An organic white wine with no alcohol. It is fermented, not de-alcoholised, so it keeps the character of the grape. Light and refined.',
-            desc: 'Levin 0% is made by Domaine Villa Noria from organic grapes grown on its own land. A culture of native yeasts and bacteria ferments the grape juice without producing alcohol. It is less sweet than grape juice.',
+            blend: [],
+            speech: 'Fermented, not de-alcoholised, so each wine keeps the character of its grape.',
+            desc: '',
             points: [
-              ['Grape', 'Chardonnay, from organic vineyards.'],
-              ['Method', 'Fermented without producing alcohol. It is not a de-alcoholised wine.'],
-              ['Style', 'Light and refined, less sweet than grape juice.'],
-              ['Good to know', 'Organic, vegan and sulfite-free.'],
-              ['Pairing', ''],
+              ['Style', 'Organic, vegan and sulfite-free. Light and refined, less sweet than grape juice.'],
               ['Alcohol', 'None. Non-alcoholic.']
-            ]
-          },
-          {
-            id: 'levin-pinot-noir',
-            name: 'Levin Pinot Noir 2025',
-            tint: 'red',
-            img: 'drinks-img/levin-pinot-noir.jpg',
-            brand: 'Villa Noria',
-            origin: 'France',
-            blend: ['Pinot Noir'],
-            speech: 'An organic red wine with no alcohol. It is fermented, not de-alcoholised, so it keeps the identity of the Pinot Noir grape.',
-            desc: 'Levin 0% is made by Domaine Villa Noria from organic grapes grown on its own land. A culture of native yeasts and bacteria ferments the grape juice without producing alcohol. It is less sweet than grape juice.',
-            points: [
-              ['Grape', 'Pinot Noir, from organic vineyards.'],
-              ['Method', 'Fermented without producing alcohol. It is not a de-alcoholised wine.'],
-              ['Style', 'Light and refined, less sweet than grape juice.'],
-              ['Good to know', 'Organic, vegan and sulfite-free.'],
-              ['Pairing', ''],
-              ['Alcohol', 'None. Non-alcoholic.']
+            ],
+            variants: [
+              { id: 'levin-chardonnay', name: 'Chardonnay 2025', img: 'drinks-img/levin-chardonnay.jpg', blend: ['Chardonnay'], speech: '', points: [['Pairing', '']] },
+              { id: 'levin-pinot-noir', name: 'Pinot Noir 2025', img: 'drinks-img/levin-pinot-noir.jpg', blend: ['Pinot Noir'], speech: '', points: [['Pairing', '']] }
             ]
           },
           {
@@ -479,7 +502,7 @@ function drinkCard(d, idx){
     <div class="dish-body">
       <div class="dish-name">${esc(d.name)}</div>
       <div class="dish-speech">${esc(d.speech)}</div>
-      <div class="dish-meta"><div class="chips">${d.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>
+      <div class="dish-meta"><div class="chips">${(d.variants && d.variants.length ? d.variants.map(v => v.name) : d.blend).map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>
     </div>
   </div>`;
 }
@@ -519,7 +542,36 @@ function pairHtml(d){
   const line = names.length ? `<span class="dm-pair-txt">Pairs with <b>${names.map(esc).join(', ')}</b></span>` : '';
   return `<div class="dm-pair">${line}${edit}</div>`;
 }
+function famDetailHtml(d){
+  const row = p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}</span></div>`;
+  const shared = d.points.filter(p => p.t).map(row).join('');
+  const cols = d.variants.map(v => {
+    const kp = v.points.filter(p => p.l === 'Pairing' ? (p.t || pairHtml(v)) : p.t)
+      .map(p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}${p.l === 'Pairing' ? pairHtml(v) : ''}</span></div>`).join('');
+    return `<div class="fam-col">
+      ${mediaHtml(v, '')}
+      <div class="fam-vname">${esc(v.name)}</div>
+      ${v.blend.length ? `<div class="chips">${v.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div>` : ''}
+      ${v.speech ? `<div class="fam-vspeech">${esc(v.speech)}</div>` : ''}
+      ${kp}
+    </div>`;
+  }).join('');
+  return `<div class="dm-fam">
+    <div class="fam-head">
+      <div><h2 class="dm-name">${esc(d.name)}</h2>${d.brand ? `<div class="fam-brand">${esc(d.brand)}</div>` : ''}</div>
+      <div class="fam-about">
+        ${aboutOf(d) ? `<div class="dm-desc">${esc(aboutOf(d))}</div>` : ''}
+        ${d.origin ? `<div class="fam-origin"><span class="dm-lbl">Origin</span>${esc(d.origin)}</div>` : ''}
+      </div>
+    </div>
+    ${d.speech ? `<div class="dm-quote fam-quote">${esc(d.speech)}</div>` : ''}
+    ${d.desc ? `<div class="dm-desc fam-desc">${esc(d.desc)}</div>` : ''}
+    ${shared ? `<div class="fam-shared">${shared}</div>` : ''}
+    <div class="fam-cols">${cols}</div>
+  </div>`;
+}
 function detailHtml(d){
+  if(d.variants && d.variants.length) return famDetailHtml(d);
   const kp = d.points.filter(p => p.l === 'Pairing' ? (p.t || pairHtml(d)) : p.t).map(p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}${(p.l==='Suggest it to' || p.l==='Pairing') ? pairHtml(d) : ''}</span></div>`).join('');
   return `<div class="dm-grid">
     <aside class="dm-side">
@@ -551,6 +603,7 @@ function showDrink(){
   if(!d) return;
   const content = document.getElementById('dish-modal-content');
   content.innerHTML = detailHtml(d);
+  document.getElementById('dish-modal').classList.toggle('fam', !!(d.variants && d.variants.length));
   content.scrollTop = 0;
   updateFoot();
   document.getElementById('dm-edit').style.display = canEdit ? '' : 'none';
@@ -574,12 +627,22 @@ const ABOUTS = {
 };
 function aboutOf(d){ return ABOUTS[d.brand] || ''; }
 function mediaHtml(d, inner){
+  if(d.variants && d.variants.length){
+    const imgs = d.variants.map(v => v.photo || v.img).filter(Boolean).slice(0, 4);
+    if(imgs.length) return `<div class="dish-media fam-media">${inner}${imgs.map(u => `<div class="fam-i" style="background-image:url('${esc(u)}')"></div>`).join('')}</div>`;
+  }
   if(!d.photo && d.img) return `<div class="dish-media has-photo shot" style="background-image:url('${esc(d.img)}')" role="img" aria-label="${esc(d.name)}">${inner}</div>`;
   if(d.photo) return `<div class="dish-media has-photo" style="background-image:url('${d.photo}')" role="img" aria-label="${esc(d.name)}">${inner}</div>`;
-  return `<div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span>${inner}</div>`;
+  return `<div class="dish-media dr-ph ${esc(d.tint || 'soft')}"><span>${esc(d.name.charAt(0))}</span>${inner}</div>`;
 }
-function allDrinks(){ return DRINK_CATEGORIES.reduce((a,c) => a.concat(catDrinks(c)), []); }
-allDrinks().forEach(d => { d.points = d.points.map(p => Array.isArray(p) ? { l:p[0], t:p[1] } : p); });
+function allDrinks(){
+  const out = [];
+  DRINK_CATEGORIES.forEach(c => catDrinks(c).forEach(d => { out.push(d); (d.variants || []).forEach(v => out.push(v)); }));
+  return out;
+}
+function normPoints(a){ return (a || []).map(p => Array.isArray(p) ? { l:p[0], t:p[1] } : { l:String(p.l||''), t:String(p.t||'') }); }
+function normVariant(v){ return { id:v.id, name:v.name||'', img:v.img||'', blend:Array.isArray(v.blend) ? v.blend.map(String) : [], speech:v.speech||'', points:normPoints(v.points) }; }
+DRINK_CATEGORIES.forEach(c => catDrinks(c).forEach(d => { d.points = normPoints(d.points); if(d.variants) d.variants = d.variants.map(normVariant); }));
 
 function loadContent(){
   if(typeof db === 'undefined') return;
@@ -592,6 +655,9 @@ function loadContent(){
       ['name','brand','origin','speech','desc'].forEach(k => { if(typeof o[k] === 'string' && o[k]) d[k] = o[k]; });
       if(Array.isArray(o.blend)) d.blend = o.blend.map(String);
       if(Array.isArray(o.points)) d.points = o.points.map(p => ({ l:String(p.l||''), t:String(p.t||'') }));
+      if(Array.isArray(o.variants) && d.variants){
+        d.variants = o.variants.map(v => { const old = d.variants.find(x => x.id === v.id) || {}; return Object.assign(normVariant(v), { img: old.img || '', photo: old.photo }); });
+      }
     });
     if(data.brands) Object.keys(data.brands).forEach(b => { if(typeof data.brands[b] === 'string') ABOUTS[b] = data.brands[b]; });
     refreshViews();
@@ -621,31 +687,89 @@ function setThumb(src){
   document.getElementById('ed-thumb').style.backgroundImage = src ? 'url("' + src + '")' : '';
   document.getElementById('ed-photo-rm').style.display = src ? '' : 'none';
 }
+function compressFile(file){
+  return new Promise((resolve, reject) => {
+    if(!/^image\//.test(file.type)){ reject(new Error('Please choose an image file.')); return; }
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      let max = 1400, q = 0.82, out = '';
+      for(let i = 0; i < 6; i++){
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if(out.length < 700000) break;
+        max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.05);
+      }
+      URL.revokeObjectURL(url);
+      if(out.length >= 900000) reject(new Error('This photo is too large. Try a smaller one.')); else resolve(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that photo.')); };
+    img.src = url;
+  });
+}
 function pickPhoto(inp){
   const file = inp.files && inp.files[0];
   inp.value = '';
   if(!file) return;
   const msg = document.getElementById('edMsg');
-  if(!/^image\//.test(file.type)){ msg.textContent = 'Please choose an image file.'; return; }
-  const img = new Image(), url = URL.createObjectURL(file);
-  img.onload = () => {
-    let max = 1400, q = 0.82, out = '';
-    for(let i = 0; i < 6; i++){
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      out = c.toDataURL('image/jpeg', q);
-      if(out.length < 700000) break;
-      max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.05);
-    }
-    URL.revokeObjectURL(url);
-    if(out.length >= 900000){ msg.textContent = 'This photo is too large. Try a smaller one.'; return; }
-    edPhoto = out; msg.textContent = ''; setThumb(out);
-  };
-  img.onerror = () => { URL.revokeObjectURL(url); msg.textContent = 'Could not read that photo.'; };
-  img.src = url;
+  compressFile(file).then(out => { edPhoto = out; msg.textContent = ''; setThumb(out); }).catch(e => { msg.textContent = e.message; });
 }
+/* ── Several wines from one producer ── */
+let edFam = false;     // the form is editing a producer with several wines
+let edVars = [];       // [{id,name,blend,speech,points,img,photo,pend}]  pend: undefined = unchanged, '' = remove, data URL = new
+function blankVar(){ return { id:'', name:'', blend:[], speech:'', points:[{ l:'Pairing', t:'' }], img:'', photo:'', pend:undefined }; }
+function setFamUi(on){
+  edFam = on;
+  document.getElementById('ed-fam').style.display = on ? '' : 'none';
+  document.getElementById('ed-single-blend').style.display = on ? 'none' : '';
+  document.getElementById('ed-single-photo').style.display = on ? 'none' : '';
+  document.getElementById('ed-fam-start').style.display = (!on && edMode === 'new') ? '' : 'none';
+  document.getElementById('ed-kp-lbl').textContent = on ? 'Key points shared by every wine' : 'Key points';
+}
+function varPointHtml(l, t){
+  return '<div class="ed-pt"><input class="ed-in ed-l" type="text" maxlength="40" placeholder="Title" aria-label="Key point title" value="' + esc(l) + '">'
+    + '<textarea class="ed-in ed-t" rows="2" maxlength="400" placeholder="Text" aria-label="Key point text">' + esc(t) + '</textarea>'
+    + '<button type="button" class="ed-x" aria-label="Remove key point" onclick="this.parentNode.remove()">&times;</button></div>';
+}
+function varBlockHtml(v, i){
+  const src = v.pend === undefined ? (v.photo || v.img || '') : (v.pend || v.img || '');
+  return '<div class="ed-var" data-i="' + i + '">'
+    + '<div class="ed-var-h"><span class="ed-lbl" style="margin:0">Wine ' + (i + 1) + '</span><button type="button" class="dp-btn" onclick="removeVar(' + i + ')">Remove wine</button></div>'
+    + '<label class="ed-lbl">Name (for example Chardonnay 2025)</label><input class="ed-in ev-name" type="text" maxlength="60" value="' + esc(v.name) + '">'
+    + '<label class="ed-lbl">Made with (separate with commas)</label><input class="ed-in ev-blend" type="text" maxlength="200" value="' + esc(v.blend.join(', ')) + '">'
+    + '<label class="ed-lbl">Short description (optional)</label><textarea class="ed-in ev-speech" rows="2" maxlength="400">' + esc(v.speech) + '</textarea>'
+    + '<div class="ed-lbl">Photo</div><div class="ed-photo"><div class="ed-thumb"' + (src ? ' style="background-image:url(\'' + esc(src) + '\')"' : '') + '></div>'
+    + '<label class="dp-btn">Choose photo<input type="file" accept="image/*" onchange="pickVarPhoto(this,' + i + ')"></label>'
+    + '<button type="button" class="dp-btn" onclick="removeVarPhoto(' + i + ')"' + (src ? '' : ' style="display:none"') + '>Remove photo</button></div>'
+    + '<div class="ed-lbl">Key points (only what is different for this wine)</div><div class="ev-points">' + v.points.map(p => varPointHtml(p.l, p.t)).join('') + '</div>'
+    + '<button type="button" class="dp-btn" onclick="addVarPoint(' + i + ')">+ Add a key point</button></div>';
+}
+function renderVars(){ document.getElementById('ed-vars').innerHTML = edVars.map(varBlockHtml).join(''); }
+function syncVars(){
+  document.querySelectorAll('#ed-vars .ed-var').forEach(el => {
+    const v = edVars[+el.getAttribute('data-i')];
+    if(!v) return;
+    v.name = el.querySelector('.ev-name').value;
+    v.blend = el.querySelector('.ev-blend').value.split(',').map(s => s.trim()).filter(Boolean);
+    v.speech = el.querySelector('.ev-speech').value;
+    v.points = Array.prototype.map.call(el.querySelectorAll('.ev-points .ed-pt'), r => ({ l:r.querySelector('.ed-l').value, t:r.querySelector('.ed-t').value }));
+  });
+}
+function addVar(){ syncVars(); edVars.push(blankVar()); renderVars(); }
+function removeVar(i){ syncVars(); edVars.splice(i, 1); renderVars(); }
+function addVarPoint(i){ syncVars(); edVars[i].points.push({ l:'', t:'' }); renderVars(); }
+function removeVarPhoto(i){ syncVars(); edVars[i].pend = ''; renderVars(); }
+function pickVarPhoto(inp, i){
+  const f = inp.files && inp.files[0];
+  inp.value = '';
+  if(!f) return;
+  syncVars();
+  compressFile(f).then(u => { edVars[i].pend = u; renderVars(); document.getElementById('edMsg').textContent = ''; })
+    .catch(e => { document.getElementById('edMsg').textContent = e.message; });
+}
+function startFam(){ syncVars(); edVars = [blankVar(), blankVar()]; renderVars(); setFamUi(true); }
 function removePhoto(){ const d = edMode === 'edit' ? modalList[modalIdx] : null; edPhoto = ''; setThumb((d && d.img) || ''); }
 
 /* ── Add a new drink (any category / group) ── */
@@ -660,6 +784,7 @@ function fillGroupList(){
 function openAddDrink(fromCat){
   if(!canEdit) return;
   edMode = 'new';
+  edVars = []; renderVars(); setFamUi(false);
   document.getElementById('edHeading').textContent = 'New drink';
   document.getElementById('ed-new').style.display = '';
   document.getElementById('edDelete').style.display = 'none';
@@ -686,6 +811,7 @@ function addToModel(o){
   if(g.drinks.some(x => x.id === o.id)) return null;
   const d = { id:o.id, name:o.name, tint:'soft', brand:o.brand||'', origin:o.origin||'', blend:o.blend||[], speech:o.speech||'', desc:o.desc||'',
               points:(o.points||[]).map(p => ({ l:String(p.l||''), t:String(p.t||'') })), custom:true };
+  if(Array.isArray(o.variants) && o.variants.length) d.variants = o.variants.map(normVariant);
   g.drinks.push(d);
   return { c:c, d:d };
 }
@@ -708,7 +834,12 @@ function saveNewDrink(item, about, cat, group){
     created = addToModel(rec);
     if(item.brand && about){ ABOUTS[item.brand] = about; const b = {}; b[item.brand] = about; return db.collection('drinks').doc('content').set({ brands: b }, { merge:true }); }
   }).then(() => {
-    if(!edPhoto || !created) return;
+    if(!created) return;
+    if(edFam){
+      return Promise.all(edVars.filter(ev => ev.pend).map(ev => db.collection('drinks').doc('photo_' + ev.id).set({ data: ev.pend })
+        .then(() => { const nv = created.d.variants.find(x => x.id === ev.id); if(nv) nv.photo = ev.pend; })));
+    }
+    if(!edPhoto) return;
     return db.collection('drinks').doc('photo_' + id).set({ data: edPhoto }).then(() => { created.d.photo = edPhoto; });
   }).then(() => {
     btn.disabled = false; closeEditDrink();
@@ -725,7 +856,7 @@ function deleteDrink(){
     DRINK_CATEGORIES.forEach(c => c.groups.forEach(g => { g.drinks = g.drinks.filter(x => x.id !== d.id); }));
     DRINK_CATEGORIES.forEach(c => { c.groups = c.groups.filter(g => g.drinks.length); });
     for(let i = DRINK_CATEGORIES.length - 1; i >= 0; i--) if(!DRINK_CATEGORIES[i].groups.length) DRINK_CATEGORIES.splice(i, 1);
-    return db.collection('drinks').doc('photo_' + d.id).delete().catch(() => {});
+    return Promise.all([d.id].concat((d.variants || []).map(v => v.id)).map(pid => db.collection('drinks').doc('photo_' + pid).delete().catch(() => {})));
   }).then(() => {
     closeEditDrink(); closeDrink();
     if(currentCat && DRINK_CATEGORIES.indexOf(currentCat) < 0){ history.back(); renderHome(); } else refreshViews();
@@ -736,6 +867,8 @@ function openEditDrink(){
   const d = modalList[modalIdx];
   if(!d || !canEdit) return;
   edMode = 'edit';
+  edVars = (d.variants || []).map(v => ({ id:v.id, name:v.name, blend:v.blend.slice(), speech:v.speech, points:v.points.map(p => ({ l:p.l, t:p.t })), img:v.img || '', photo:v.photo || '', pend:undefined }));
+  renderVars(); setFamUi(edVars.length > 0);
   document.getElementById('ed-new').style.display = 'none';
   document.getElementById('edDelete').style.display = d.custom ? '' : 'none';
   document.getElementById('edHeading').textContent = 'Edit ' + d.name;
@@ -773,12 +906,21 @@ function saveEditDrink(){
   if(edMode === 'new' && (!val('ed-cat') || !val('ed-group'))){ msg.textContent = 'Please choose a category and a group.'; return; }
   const item = {
     name: name, brand: val('ed-brand'), origin: val('ed-origin'),
-    blend: val('ed-blend').split(',').map(s => s.trim()).filter(Boolean),
+    blend: edFam ? [] : val('ed-blend').split(',').map(s => s.trim()).filter(Boolean),
     speech: val('ed-speech'), desc: val('ed-desc'),
     points: Array.prototype.map.call(document.querySelectorAll('#ed-points .ed-pt'), r => ({
       l: r.querySelector('.ed-l').value.trim(), t: r.querySelector('.ed-t').value.trim()
     })).filter(p => p.l || p.t)
   };
+  if(edFam){
+    syncVars();
+    if(!edVars.length){ msg.textContent = 'Add at least one wine.'; return; }
+    if(edVars.some(v => !v.name.trim())){ msg.textContent = 'Every wine needs a name.'; return; }
+    const stamp = Date.now().toString(36);
+    edVars.forEach((v, i) => { if(!v.id) v.id = slug(name + ' ' + v.name) + '-' + stamp + i; });
+    item.variants = edVars.map(v => ({ id:v.id, name:v.name.trim(), blend:v.blend, speech:v.speech.trim(),
+      points:v.points.map(p => ({ l:p.l.trim(), t:p.t.trim() })).filter(p => p.l || p.t) }));
+  }
   const about = val('ed-about');
   if(edMode === 'new'){ saveNewDrink(item, about, val('ed-cat'), val('ed-group')); return; }
   const payload = { items:{}, brands:{} };
@@ -786,7 +928,15 @@ function saveEditDrink(){
   if(item.brand) payload.brands[item.brand] = about;
   btn.disabled = true; msg.textContent = '';
   db.collection('drinks').doc('content').set(payload, { merge:true }).then(() => {
+    const prev = d.variants || [];
     Object.assign(d, item); if(item.brand) ABOUTS[item.brand] = about;
+    if(item.variants){
+      d.variants = item.variants.map(nv => { const old = prev.find(x => x.id === nv.id) || {}; return Object.assign(normVariant(nv), { img: old.img || '', photo: old.photo }); });
+      return Promise.all(edVars.filter(ev => ev.pend !== undefined).map(ev => {
+        const ref = db.collection('drinks').doc('photo_' + ev.id), nv = d.variants.find(x => x.id === ev.id);
+        return (ev.pend ? ref.set({ data: ev.pend }) : ref.delete()).then(() => { if(nv) nv.photo = ev.pend || ''; });
+      }));
+    }
     if(edPhoto === undefined) return;
     const ref = db.collection('drinks').doc('photo_' + d.id);
     return (edPhoto ? ref.set({ data: edPhoto }) : ref.delete()).then(() => { d.photo = edPhoto || ''; });
@@ -824,7 +974,7 @@ function loadDishList(){
 }
 function courseRank(c){ const i = COURSE_ORDER.indexOf(c); return i < 0 ? 99 : i; }
 function openPairPicker(id){
-  const d = currentList.find(x => x.id === id);
+  const d = allDrinks().find(x => x.id === id);
   if(!d || !canEdit) return;
   pairDrinkId = id; pairSel = new Set(PAIRINGS[id] || []);
   document.getElementById('pairHeading').textContent = d.name + ' pairs with';
