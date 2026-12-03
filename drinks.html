@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drinks — Petrus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --wine:#5c1a1a; --wine-soft:#7d3030; --bg:#fdf6f8; --bg-soft:#fbeef1; --surface:#ffffff;
+  --text:#3a2226; --border:rgba(92,26,26,0.18);
+  --serif:'Cormorant Garamond','Georgia',serif; --sans:'Inter','Segoe UI',sans-serif;
+}
+body { font-family:var(--sans); background:var(--bg); color:var(--text); min-height:100vh; }
+.back-link { display:inline-block; color:var(--wine-soft); text-decoration:none; font-size:12px; letter-spacing:1px; text-transform:uppercase; opacity:0.7; }
+.back-link:hover { opacity:1; }
+.container { max-width:1000px; margin:0 auto; padding:32px 24px 80px; }
+.section-title { font-family:var(--serif); font-size:34px; color:var(--wine); margin-bottom:6px; }
+.section-sub { color:var(--wine-soft); opacity:0.85; font-size:14px; margin-bottom:24px; }
+.dish-grid-inner { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; }
+.dish-card { cursor:pointer; display:flex; flex-direction:column; }
+.dish-media { width:100%; height:180px; background:var(--bg-soft) center/cover no-repeat; position:relative; }
+.dish-course { position:absolute; top:10px; left:10px; background:rgba(255,255,255,0.92); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; padding:4px 10px; border-radius:30px; }
+.dish-body { padding:18px; display:flex; flex-direction:column; gap:10px; }
+.dish-name { font-family:var(--serif); font-size:22px; color:var(--wine); }
+.chips { display:flex; gap:6px; flex-wrap:wrap; }
+.chip { font-size:11px; padding:4px 10px; border-radius:12px; background:var(--bg-soft); border:1px solid var(--border); color:var(--wine-soft); }
+/* pop-up shell */
+.dish-modal-overlay { position:fixed; inset:0; z-index:1000; background:rgba(58,34,38,0.55); display:none; align-items:center; justify-content:center; padding:24px 16px; overflow-y:auto; }
+.dish-modal-overlay.open { display:flex; }
+.dish-modal { background:var(--surface); width:100%; position:relative; overflow:hidden; }
+.dish-modal-close { position:absolute; top:12px; right:12px; z-index:5; width:34px; height:34px; border-radius:50%; border:1px solid var(--border); background:rgba(255,255,255,0.92); color:var(--wine); font-size:18px; line-height:1; cursor:pointer; }
+.dish-modal-close:hover { background:#fff; border-color:var(--wine); }
+.dish-media.empty { display:flex; align-items:center; justify-content:center; }
+.dish-media.empty::after { content:'PETRUS'; font-family:var(--serif); letter-spacing:4px; color:rgba(92,26,26,0.28); font-size:18px; }
+.lbl { color:var(--wine); }
+</style>
+<link rel="stylesheet" href="modern.css">
+<style id="dr-gallery">
+@media screen {
+.container{max-width:1240px}
+.dr-eyebrow{font-size:12px;font-weight:500;letter-spacing:3px;text-transform:uppercase;color:#a29b5d;margin:clamp(22px,5vh,48px) 0 0}
+.dr-eyebrow + .section-title{margin-top:8px}
+.dr-back{background:none;border:none;border-bottom:1px solid var(--gold-light);padding:2px 0;margin:0 0 14px;font:500 11px var(--sans);letter-spacing:1.5px;text-transform:uppercase;color:var(--green-dark);cursor:pointer}
+.dr-back:hover{color:var(--gold);border-color:var(--gold)}
+.dr-lbl{font-size:10px;font-weight:600;letter-spacing:2.4px;text-transform:uppercase;color:var(--green-dark);margin:6px 0 14px;display:flex;align-items:center;gap:12px}
+.dr-lbl::after{content:"";flex:1;height:1px;background:var(--border)}
+/* category tile (landing) */
+.dr-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-bottom:34px}
+.dr-cat{cursor:pointer}
+.dr-cat-ph{aspect-ratio:4/5;border-radius:20px;position:relative;overflow:hidden;background:linear-gradient(160deg,#eef0dc 0%,#f5f3e3 55%,#e3ecd0 100%);transition:transform .25s ease,box-shadow .25s ease}
+.dr-cat-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(35,33,15,0) 45%,rgba(35,33,15,.5) 100%)}
+.dr-cat:hover .dr-cat-ph{transform:translateY(-3px);box-shadow:0 14px 34px rgba(60,55,20,.18)}
+.dr-cat-ph .cnt{position:absolute;left:16px;bottom:14px;z-index:2;color:#fff;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:500}
+.dr-cat-ph .arr{position:absolute;right:14px;bottom:10px;z-index:2;color:#fff;font-size:24px;transition:transform .25s ease}
+.dr-cat:hover .arr{transform:translateX(4px)}
+.dr-cat-ph .mono{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;font-size:64px;color:rgba(94,88,41,.28)}
+.dr-cat-nm{font-family:var(--serif);font-weight:500;font-size:32px;line-height:1.05;letter-spacing:-.4px;color:var(--ink);margin:12px 0 6px}
+.pill{font-size:10px;font-weight:500;padding:3px 9px;border-radius:30px;background:var(--bg-soft);color:var(--green-dark);border:1px solid var(--border)}
+.dr-cat-vars{display:flex;flex-wrap:wrap;gap:4px}
+/* drink cards (same photo-first look as the dish cards) */
+.dish-grid-inner{grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:34px 28px}
+.dish-card{background:transparent;border:none;box-shadow:none;border-radius:0;overflow:visible}
+.dish-card .dish-media{height:auto;aspect-ratio:4/3;border-radius:18px;transition:transform .25s ease,box-shadow .25s ease}
+.dish-card:hover .dish-media{transform:translateY(-3px);box-shadow:0 14px 34px rgba(60,55,20,.16)}
+.dish-card .dish-course{background:#fff;border:none;color:var(--wine);font-weight:600;box-shadow:0 2px 8px rgba(60,55,20,.12);border-radius:30px}
+.dish-card .dish-body{padding:12px 0 0;gap:6px}
+.dish-card .dish-name{font-size:28px;line-height:1.05;letter-spacing:-.3px;color:var(--ink)}
+.dish-speech{font-family:var(--serif);font-style:italic;font-size:17px;line-height:1.35;color:#5f5b2c;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dish-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px}
+.dish-meta .chips{gap:4px;flex:1 1 auto}
+.dish-card .chip,.dm-grid .chip{font-size:10px;font-weight:600;letter-spacing:0;padding:2px 8px;border-radius:30px;background:#eef0dc;border:1px solid #d6dab0;color:#5e6a2a}
+.dr-price{margin-left:auto;font-family:var(--serif);font-size:20px;font-weight:500;color:#6e6830;font-variant-numeric:lining-nums}
+.dr-price small{font-family:var(--sans);font-size:10px;letter-spacing:1px;color:var(--wine-soft);margin-left:6px}
+/* tinted placeholders per tea */
+.dr-ph{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;color:rgba(35,33,15,.30)}
+.dr-ph span{font-size:clamp(54px,9vw,84px);line-height:1}
+.dr-ph.blue{background:linear-gradient(150deg,#dbe7f3,#f2f6fb)}
+.dr-ph.pink{background:linear-gradient(150deg,#f6dbe2,#fcf0f3)}
+.dr-ph.green{background:linear-gradient(150deg,#dfeacb,#f3f7e9)}
+/* detail sheet */
+.dish-modal-overlay{background:rgba(35,33,15,.5);backdrop-filter:blur(3px)}
+.dish-modal{max-width:1020px;max-height:min(100%,760px);display:flex;flex-direction:column;border:none;border-radius:24px;box-shadow:0 24px 70px rgba(35,33,15,.35);background:#fff}
+#dish-modal-content{flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.dm-grid{display:grid;grid-template-columns:minmax(300px,41%) 1fr;grid-template-rows:minmax(0,1fr);flex:1 1 auto;min-height:min(430px,60vh)}
+.dm-side{overflow-y:auto;background:#faf9f1;border-right:1px solid var(--border);padding-bottom:22px}
+.dm-side .dish-media{height:clamp(190px,30vh,280px)}
+.dm-side .dm-name{padding:18px 24px 0;margin:0 0 4px}
+.dm-side .dm-sec{padding:0 24px}
+.dm-main{overflow-y:auto;padding:28px 32px;display:flex;flex-direction:column}
+.dm-main>:first-child{margin-top:auto}
+.dm-main>:last-child{margin-bottom:auto}
+.dm-main .dm-kp{padding:11px 0;font-size:14.5px}
+.dm-name{font-family:var(--serif);font-weight:500;font-size:36px;line-height:1.05;letter-spacing:-.5px;color:var(--ink)}
+.dm-brand{padding:0 24px;margin:0 0 14px;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600;color:#8a8450}
+.dm-quote{border-left:3px solid var(--gold,#b1aa6c);padding:2px 0 2px 16px;font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.38;color:#3d3a17}
+.dm-desc{margin-bottom:6px;font-size:14px;line-height:1.55;color:var(--text)}
+.dm-lbl{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--wine);margin:22px 0 8px}
+.dm-lbl:first-child{margin-top:16px}
+.dm-kp{display:flex;gap:14px;padding:9px 0;border-top:1px solid var(--border);font-size:13.5px;line-height:1.45}
+.dm-kp:first-of-type{border-top:none}
+.dm-kp b{flex:0 0 130px;font-weight:600;color:var(--wine)}
+.dm-kp span{flex:1;min-width:0;color:var(--text)}
+.dm-foot{display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px 16px;border-top:1px solid var(--border);background:#fff}
+.dm-btn{border:1px solid var(--gold-light,#dcd8b0);border-radius:40px;padding:9px 20px;font:500 12px var(--sans);color:var(--wine);background:#fff;cursor:pointer}
+.dm-btn.pri{background:#8f8846;border-color:#8f8846;color:#fff}
+.dm-btn:disabled{opacity:.35;cursor:default}
+.dm-count{font-size:11px;letter-spacing:2px;font-weight:500;color:var(--wine)}
+.dm-pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.dm-pair-txt{color:var(--text)}
+.dm-pair-txt b{font-weight:600;color:var(--ink)}
+.dm-pair-btn{border:1px solid var(--gold-light,#dcd8b0);border-radius:40px;padding:3px 12px;font:500 11px var(--sans);color:var(--wine);background:#fff;cursor:pointer}
+.dm-pair-btn:hover{border-color:var(--gold)}
+/* dish pick-list */
+.dp-overlay{position:fixed;inset:0;z-index:1200;background:rgba(35,33,15,.5);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
+.dp-overlay.open{display:flex}
+.dp-box{background:#fff;border:1px solid var(--border);border-radius:14px;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(35,33,15,.4);overflow:hidden}
+.dp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 10px}
+.dp-head h2{font-family:var(--serif);font-size:26px;font-weight:500;color:var(--ink)}
+.dp-sub{font-size:12px;color:var(--wine-soft);opacity:.85;margin-top:2px}
+.dp-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:0 18px 10px;border-bottom:1px solid var(--border)}
+.dp-search{flex:1;min-width:150px;padding:8px 12px;border:1px solid var(--border);border-radius:20px;background:#fff;color:var(--text);font-family:var(--sans);font-size:13px;outline:none}
+.dp-search:focus{border-color:var(--gold)}
+.dp-count{font-size:11px;color:var(--wine-soft);white-space:nowrap}
+.dp-list{overflow:auto;padding:6px 18px;min-height:120px}
+.dp-group{font-family:var(--serif);font-size:16px;color:var(--ink);margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--border)}
+.dp-group:first-child{margin-top:4px}
+.dp-item{display:flex;align-items:center;gap:10px;padding:6px 4px;border-radius:6px;cursor:pointer}
+.dp-item:hover{background:var(--soft,#f5f3e3)}
+.dp-item input{accent-color:#8f8846;margin:0}
+.dp-item .dn{font-size:13.5px;color:var(--text)}
+.dp-empty{font-size:13px;color:var(--wine-soft);padding:18px 0}
+.dp-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-top:1px solid var(--border)}
+.dp-msg{font-size:12px;color:#b03a2e;flex:1}
+.dp-btn{padding:9px 18px;border:1px solid var(--gold-light,#dcd8b0);border-radius:40px;background:#fff;color:var(--wine);font:500 12px var(--sans);cursor:pointer}
+.dp-btn:hover{border-color:var(--gold)}
+.dp-btn.primary{background:#8f8846;border-color:#8f8846;color:#fff}
+.dp-btn:disabled{opacity:.45;cursor:default}
+@media (max-width:1000px){.dr-cats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:700px){
+  .dr-cats{gap:14px}.dr-cat-ph{aspect-ratio:1/1;border-radius:16px}.dr-cat-nm{font-size:24px}.dr-cat-vars{display:none}
+  .dish-modal-overlay{align-items:flex-end;padding:max(14px,env(safe-area-inset-top)) 0 0;overscroll-behavior:contain}
+  .dish-modal{max-width:none;max-height:100%;border-radius:24px 24px 0 0}
+  #dish-modal-content{overflow-y:auto}
+  .dm-grid{display:flex;flex-direction:column;height:auto;min-height:0;flex:0 0 auto}
+  .dm-grid > *{flex-shrink:0}
+  .dm-side,.dm-main{display:contents}
+  .dm-grid .dish-media{order:1;height:clamp(170px,30vh,260px)}
+  .dm-grid .dm-name{order:2;padding:16px 18px 0;margin:0 0 4px}
+  .dm-grid .dm-brand{order:3;padding:0 18px}
+  .dm-grid .dm-about{order:4}.dm-grid .dm-speech{order:5}.dm-grid .dm-descr{order:6}.dm-grid .dm-kps{order:7}
+  .dm-grid .dm-sec{padding:0 18px}
+  .dm-grid .dm-sec:last-child{padding-bottom:22px}
+  .dm-name{font-size:30px}
+  .dm-kp b{flex-basis:96px}
+  .dish-card .dish-name{font-size:26px}
+}
+}
+</style>
+<script src="platform.js"></script><script src="brand.js"></script>
+</head>
+<body>
+<div class="container">
+  <div class="m-top"><a class="m-logo" href="index.html"><img src="petrus-logo.png" alt="Petrus"></a>
+    <a class="back-link" href="training.html">&larr; Back</a>
+  </div>
+
+  <section class="section">
+    <div class="dr-eyebrow" id="dr-eyebrow"></div>
+    <h2 class="section-title" id="dr-title">Drinks</h2>
+    <p class="section-sub" id="dr-sub"></p>
+    <div id="dr-view"></div>
+  </section>
+</div>
+
+<!-- Drink detail pop-up -->
+<div class="dish-modal-overlay" id="dish-modal-overlay" onclick="if(event.target===this) closeDrink()">
+  <div class="dish-modal" id="dish-modal" role="dialog" aria-modal="true">
+    <button class="dish-modal-close" onclick="closeDrink()" aria-label="Close">&times;</button>
+    <div id="dish-modal-content"></div>
+    <div class="dm-foot" id="dish-modal-foot"></div>
+  </div>
+</div>
+
+<!-- Dish pick-list for the pairing (managers only) -->
+<div class="dp-overlay" id="pairDialog" role="dialog" aria-modal="true" aria-labelledby="pairHeading" onclick="if(event.target===this) closePairPicker()">
+  <div class="dp-box">
+    <div class="dp-head">
+      <div>
+        <h2 id="pairHeading">Pairs with</h2>
+        <p class="dp-sub" id="pairSub">Tick the dishes this drink goes with.</p>
+      </div>
+      <button type="button" class="dp-btn" onclick="closePairPicker()">Close</button>
+    </div>
+    <div class="dp-tools">
+      <input type="search" id="pairSearch" class="dp-search" placeholder="Search a dish&hellip;" aria-label="Search dishes" oninput="renderPairList()">
+      <span class="dp-count" id="pairCount">0 selected</span>
+    </div>
+    <div class="dp-list" id="pairList"></div>
+    <div class="dp-actions">
+      <span class="dp-msg" id="pairMsg"></span>
+      <button type="button" class="dp-btn primary" id="pairSave" onclick="savePairing()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="watermark.js"></script>
+<script src="anti-capture.js"></script>
+<script>
+/* ============================================================
+   Drinks training. Categories > groups > drinks.
+   To add a drink, add an object to DRINK_CATEGORIES below.
+   ============================================================ */
+const ABOUT_CST = 'Copenhagen Sparkling Tea is a Danish company that created the sparkling tea category in 2010. It was started by the sommelier Jacob Kocemba while he worked in a Michelin-starred restaurant in Copenhagen. He could not find a wine to match a dessert, even with a cellar of more than 1,700 wines, so he made a blend of fine teas instead. The guests loved it.';
+
+const DRINK_CATEGORIES = [
+  {
+    id: 'non-alcoholic',
+    name: 'Non-alcoholic',
+    sub: 'Tap a drink to learn it.',
+    groups: [
+      {
+        name: 'Sparkling Teas',
+        drinks: [
+          {
+            id: 'bla',
+            name: 'Blå',
+            tint: 'blue',
+            brand: 'Copenhagen Sparkling Tea',
+            origin: 'Denmark',
+            blend: ['Jasmine', 'White Tea', 'Darjeeling'],
+            size: '125ml', price: '17.00',
+            speech: 'Blå is a blend of jasmine, white tea and Darjeeling. It is floral and delicate, with a light, slightly tannic finish.',
+            desc: 'A sparkling tea served like a wine, with no alcohol. The jasmine gives the aroma and the white tea keeps it soft. The Darjeeling adds a little structure at the end.',
+            points: [
+              ['Blend', 'Jasmine, White Tea and Darjeeling.'],
+              ['Taste', 'Floral and delicate, with the aroma of jasmine. Light, slightly tannic finish from the Darjeeling.'],
+              ['Style', 'Dry and aromatic.'],
+              ['Suggest it to', 'Guests who like a dry, aromatic white wine.'],
+              ['Serve', '125ml by the glass, £17.00.'],
+              ['Alcohol', 'None. Non-alcoholic.']
+            ]
+          },
+          {
+            id: 'lyserod',
+            name: 'Lyserød',
+            tint: 'pink',
+            brand: 'Copenhagen Sparkling Tea',
+            origin: 'Denmark',
+            blend: ['Silver Needle', 'Oolong', 'Hibiscus'],
+            size: '125ml', price: '17.00',
+            speech: 'Lyserød is a blend of Silver Needle, oolong and hibiscus. It is soft and elegant, with a tart red-berry edge.',
+            desc: 'A sparkling tea served like a wine, with no alcohol. Silver Needle is a white tea, soft and slightly sweet. The oolong adds body and the hibiscus gives the pink colour and the tart finish.',
+            points: [
+              ['Blend', 'Silver Needle, Oolong and Hibiscus.'],
+              ['Taste', 'Soft and elegant, with the gentle sweetness of Silver Needle and a tart red-berry edge from the hibiscus.'],
+              ['Style', 'Fresh and fruity, with a pink colour.'],
+              ['Suggest it to', 'Guests who like a rosé.'],
+              ['Serve', '125ml by the glass, £17.00.'],
+              ['Alcohol', 'None. Non-alcoholic.']
+            ]
+          },
+          {
+            id: 'lysegron',
+            name: 'Lysegrøn',
+            tint: 'green',
+            brand: 'Copenhagen Sparkling Tea',
+            origin: 'Denmark',
+            blend: ['Sencha', 'Green Tea', 'Citrus'],
+            size: '125ml', price: '17.00',
+            speech: 'Lysegrøn is a blend of Sencha, green tea and citrus. It is fresh, green and zesty, with a clean, crisp finish.',
+            desc: 'A sparkling tea served like a wine, with no alcohol. Sencha and green tea give a fresh, grassy base and the citrus lifts it and keeps the finish clean.',
+            points: [
+              ['Blend', 'Sencha Tea, Green Tea and Citrus.'],
+              ['Taste', 'Fresh, grassy and zesty, with a clean, crisp finish.'],
+              ['Style', 'Crisp and lively.'],
+              ['Suggest it to', 'Guests who like a crisp, lively wine.'],
+              ['Serve', '125ml by the glass, £17.00.'],
+              ['Alcohol', 'None. Non-alcoholic.']
+            ]
+          }
+        ]
+      }
+    ]
+  }
+];
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function catDrinks(c){ return c.groups.reduce((a,g) => a.concat(g.drinks), []); }
+function countText(n){ return n + (n === 1 ? ' drink' : ' drinks'); }
+
+let currentCat = null;      // null = Drinks home
+let modalList = [], modalIdx = -1;
+
+function setHead(eyebrow, title, sub){
+  document.getElementById('dr-eyebrow').textContent = eyebrow;
+  document.getElementById('dr-title').textContent = title;
+  document.getElementById('dr-sub').textContent = sub;
+}
+
+function renderHome(){
+  currentCat = null;
+  setHead('Front of House \u00b7 Training', 'Drinks', 'Choose a category to learn it.');
+  const html = DRINK_CATEGORIES.map(c => {
+    const list = catDrinks(c);
+    return `<div class="dr-cat" role="button" tabindex="0" onclick="openCat('${esc(c.id)}')" onkeydown="if(event.key==='Enter')openCat('${esc(c.id)}')">
+      <div class="dr-cat-ph"><span class="mono">${esc(c.name.charAt(0))}</span><span class="cnt">${countText(list.length)}</span><span class="arr">&rarr;</span></div>
+      <div class="dr-cat-nm">${esc(c.name)}</div>
+      <div class="dr-cat-vars">${c.groups.map(g => `<span class="pill">${esc(g.name)}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('dr-view').innerHTML = `<div class="dr-lbl">Categories</div><div class="dr-cats">${html}</div>`;
+}
+
+function drinkCard(d, idx){
+  return `<div class="dish-card" role="button" tabindex="0" onclick="openDrink(${idx})" onkeydown="if(event.key==='Enter')openDrink(${idx})">
+    <div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span><div class="dish-course">${esc(d.groupName)}</div></div>
+    <div class="dish-body">
+      <div class="dish-name">${esc(d.name)}</div>
+      <div class="dish-speech">${esc(d.speech)}</div>
+      <div class="dish-meta"><div class="chips">${d.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div>
+        <div class="dr-price">&pound;${esc(d.price)}<small>${esc(d.size)}</small></div></div>
+    </div>
+  </div>`;
+}
+
+function openCat(id){
+  const c = DRINK_CATEGORIES.find(x => x.id === id);
+  if(!c) return;
+  currentCat = c;
+  history.pushState({cat:id}, '');
+  renderCat();
+  window.scrollTo(0, 0);
+}
+function renderCat(){
+  const c = currentCat;
+  setHead('Drinks', c.name, c.sub);
+  let idx = 0;
+  currentList = [];
+  const body = c.groups.map(g => {
+    const cards = g.drinks.map(d => { d.groupName = g.name; currentList.push(d); return drinkCard(d, idx++); }).join('');
+    return `<div class="dr-lbl">${esc(g.name)}</div><div class="dish-grid-inner">${cards}</div>`;
+  }).join('');
+  document.getElementById('dr-view').innerHTML = `<button type="button" class="dr-back" onclick="history.back()">&larr; All drinks</button>${body}`;
+}
+let currentList = [];
+
+window.addEventListener('popstate', () => {
+  closeDrink();
+  if(currentCat && !(history.state && history.state.cat)) renderHome();
+});
+
+/* ── Detail sheet ── */
+function pairHtml(d){
+  const names = PAIRINGS[d.id] || [];
+  const edit = canEdit ? `<button type="button" class="dm-pair-btn" onclick="openPairPicker('${esc(d.id)}')">${names.length ? 'Change' : '+ Add a dish pairing'}</button>` : '';
+  if(!names.length && !edit) return '';
+  const line = names.length ? `<span class="dm-pair-txt">Pairs with <b>${names.map(esc).join(', ')}</b></span>` : '';
+  return `<div class="dm-pair">${line}${edit}</div>`;
+}
+function detailHtml(d){
+  const kp = d.points.map(p => `<div class="dm-kp"><b>${esc(p[0])}</b><span>${esc(p[1])}${p[0]==='Suggest it to' ? pairHtml(d) : ''}</span></div>`).join('');
+  return `<div class="dm-grid">
+    <aside class="dm-side">
+      <div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span></div>
+      <h2 class="dm-name">${esc(d.name)}</h2>
+      <div class="dm-brand">${esc(d.brand)} &middot; ${esc(d.origin)}</div>
+      <div class="dm-sec dm-speech"><div class="dm-quote">${esc(d.speech)}</div></div>
+      <div class="dm-sec"><div class="dm-lbl">Blend</div><div class="chips">${d.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>
+    </aside>
+    <div class="dm-main">
+      <div class="dm-sec dm-about"><div class="dm-lbl">About ${esc(d.brand)}</div><div class="dm-desc">${esc(ABOUT_CST)}</div></div>
+      <div class="dm-sec dm-descr"><div class="dm-lbl">The tea</div><div class="dm-desc">${esc(d.desc)}</div></div>
+      <div class="dm-sec dm-kps"><div class="dm-lbl">Key points</div>${kp}</div>
+    </div>
+  </div>`;
+}
+function updateFoot(){
+  const f = document.getElementById('dish-modal-foot');
+  if(modalList.length > 1 && modalIdx >= 0){
+    f.style.display = 'flex';
+    f.innerHTML = `<button type="button" class="dm-btn" onclick="drinkGo(-1)" ${modalIdx===0?'disabled':''}>&lsaquo; Prev</button>`
+      + `<span class="dm-count">${modalIdx+1} / ${modalList.length}</span>`
+      + `<button type="button" class="dm-btn pri" onclick="drinkGo(1)" ${modalIdx===modalList.length-1?'disabled':''}>Next &rsaquo;</button>`;
+  } else { f.style.display = 'none'; f.innerHTML = ''; }
+}
+function showDrink(){
+  const d = modalList[modalIdx];
+  if(!d) return;
+  const content = document.getElementById('dish-modal-content');
+  content.innerHTML = detailHtml(d);
+  content.scrollTop = 0;
+  updateFoot();
+  document.getElementById('dish-modal-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function openDrink(i){ if(!currentList[i]) return; modalList = currentList; modalIdx = i; showDrink(); }
+function drinkGo(n){ const k = modalIdx + n; if(k < 0 || k >= modalList.length) return; modalIdx = k; showDrink(); }
+function closeDrink(){
+  document.getElementById('dish-modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  modalList = []; modalIdx = -1;
+  updateFoot();
+}
+/* ── Dish pairing (managers pick from the live dish list) ── */
+const PAIR_EDITORS = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local'];
+const COURSE_ORDER = ['Canapé','Amuse bouche','Starter 1','Starter 2','Main course 1','Main course 2','Pre dessert','Dessert','Petit fours'];
+let canEdit = false;
+let PAIRINGS = {};          // { drinkId: [dish names] }
+let ALL_DISHES = null;      // [{name, course}] loaded once from Firestore
+let pairDrinkId = null, pairSel = new Set();
+
+function loadPairings(){
+  if(typeof db === 'undefined') return;
+  db.collection('drinks').doc('pairings').get().then(doc => {
+    PAIRINGS = (doc && doc.exists && doc.data().pairs) || {};
+    if(modalIdx >= 0) showDrink();
+  }).catch(err => console.warn('Pairings not loaded:', err && err.message));
+}
+function loadDishList(){
+  if(ALL_DISHES) return Promise.resolve(ALL_DISHES);
+  return db.collection('dishes').get().then(snap => {
+    const seen = new Set(), out = [];
+    snap.docs.map(x => x.data()).sort((a,b) => (a.order||0) - (b.order||0)).forEach(x => {
+      const n = String(x.name || '').trim();
+      if(!n || x.hidden || seen.has(n)) return;
+      seen.add(n); out.push({ name:n, course:String(x.course || 'Other') });
+    });
+    ALL_DISHES = out; return out;
+  });
+}
+function courseRank(c){ const i = COURSE_ORDER.indexOf(c); return i < 0 ? 99 : i; }
+function openPairPicker(id){
+  const d = currentList.find(x => x.id === id);
+  if(!d || !canEdit) return;
+  pairDrinkId = id; pairSel = new Set(PAIRINGS[id] || []);
+  document.getElementById('pairHeading').textContent = d.name + ' pairs with';
+  document.getElementById('pairSearch').value = '';
+  document.getElementById('pairMsg').textContent = '';
+  document.getElementById('pairList').innerHTML = '<div class="dp-empty">Loading dishes&hellip;</div>';
+  document.getElementById('pairDialog').classList.add('open');
+  loadDishList().then(renderPairList).catch(() => {
+    document.getElementById('pairList').innerHTML = '<div class="dp-empty">Could not load the dishes.</div>';
+  });
+}
+function renderPairList(){
+  const list = document.getElementById('pairList');
+  if(!ALL_DISHES) return;
+  const q = document.getElementById('pairSearch').value.trim().toLowerCase();
+  const shown = ALL_DISHES.filter(x => !q || x.name.toLowerCase().indexOf(q) >= 0);
+  const courses = [...new Set(shown.map(x => x.course))].sort((a,b) => courseRank(a) - courseRank(b));
+  list.innerHTML = shown.length ? courses.map(c =>
+    `<div class="dp-group">${esc(c)}</div>` + shown.filter(x => x.course === c).map(x =>
+      `<label class="dp-item"><input type="checkbox" data-n="${esc(x.name)}" ${pairSel.has(x.name)?'checked':''} onchange="togglePair(this)"><span class="dn">${esc(x.name)}</span></label>`).join('')
+  ).join('') : `<div class="dp-empty">${ALL_DISHES.length ? 'No dish matches.' : 'No dishes found.'}</div>`;
+  document.getElementById('pairCount').textContent = pairSel.size + ' selected';
+}
+function togglePair(el){
+  const n = el.getAttribute('data-n');
+  if(el.checked) pairSel.add(n); else pairSel.delete(n);
+  document.getElementById('pairCount').textContent = pairSel.size + ' selected';
+}
+function closePairPicker(){ document.getElementById('pairDialog').classList.remove('open'); pairDrinkId = null; }
+function savePairing(){
+  if(!pairDrinkId || !canEdit) return;
+  const id = pairDrinkId, names = ALL_DISHES.map(x => x.name).filter(n => pairSel.has(n));
+  const btn = document.getElementById('pairSave'), msg = document.getElementById('pairMsg');
+  btn.disabled = true; msg.textContent = '';
+  const pairs = {}; pairs[id] = names;
+  db.collection('drinks').doc('pairings').set({ pairs: pairs }, { merge: true }).then(() => {
+    PAIRINGS[id] = names; closePairPicker(); btn.disabled = false;
+    if(modalIdx >= 0) showDrink();
+  }).catch(err => { btn.disabled = false; msg.textContent = 'Could not save: ' + ((err && err.message) || 'no permission'); });
+}
+
+document.addEventListener('keydown', (e) => {
+  if(document.getElementById('pairDialog').classList.contains('open')){
+    if(e.key === 'Escape'){ e.stopPropagation(); closePairPicker(); }
+    return;
+  }
+  const open = document.getElementById('dish-modal-overlay').classList.contains('open');
+  if(!open) return;
+  if(e.key === 'Escape') closeDrink();
+  else if(e.key === 'ArrowRight') drinkGo(1);
+  else if(e.key === 'ArrowLeft') drinkGo(-1);
+});
+
+renderHome();
+auth.onAuthStateChanged((user) => {
+  if(!user){ window.location.href = 'index.html'; return; }
+  canEdit = PAIR_EDITORS.indexOf(user.email) >= 0;
+  loadPairings();
+  if(typeof logAccess === 'function') logAccess(user, 'page_view', 'drinks.html');
+});
+</script>
+</body>
+</html>

@@ -53,6 +53,12 @@ service cloud.firestore {
       allow write: if isManager();
     }
 
+    // Drinks training (drinks.html): dish pairings per drink. Any signed-in
+    // user can read; managers can write.
+    match /drinks/{drinkId} {
+      allow read: if signedIn();
+      allow write: if isManager();
+    }
     // Wines: any signed-in user can read; managers can write.
     match /wines/{wineId} {
       allow read: if signedIn();
