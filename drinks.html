@@ -77,6 +77,7 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
 .dr-ph span{font-size:clamp(54px,9vw,84px);line-height:1}
 .dr-ph.blue{background:linear-gradient(150deg,#dbe7f3,#f2f6fb)}
 .dr-ph.pink{background:linear-gradient(150deg,#f6dbe2,#fcf0f3)}
+.dish-media.has-photo{background-size:cover;background-position:center}
 .dr-ph.green{background:linear-gradient(150deg,#dfeacb,#f3f7e9)}
 /* detail sheet */
 .dish-modal-overlay{background:rgba(35,33,15,.5);backdrop-filter:blur(3px)}
@@ -143,6 +144,9 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
 .ed-lbl{display:block;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--wine);margin:14px 0 6px}
 .ed-in{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font:400 13.5px/1.45 var(--sans);outline:none;resize:vertical}
 .ed-in:focus{border-color:var(--gold)}
+.ed-photo{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ed-thumb{width:96px;height:72px;border-radius:10px;border:1px solid var(--border);background:var(--soft,#f5f3e3) center/cover no-repeat;flex:0 0 auto}
+.ed-photo input[type=file]{display:none}
 .ed-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ed-pt{display:grid;grid-template-columns:130px 1fr 32px;gap:8px;align-items:start;margin-bottom:8px}
 .ed-pt .ed-in{resize:vertical}
@@ -207,6 +211,13 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
       <button type="button" class="dp-btn" onclick="closeEditDrink()">Close</button>
     </div>
     <div class="dp-list ed-form">
+      <div class="ed-lbl">Photo</div>
+      <div class="ed-photo">
+        <div class="ed-thumb" id="ed-thumb"></div>
+        <label class="dp-btn" for="ed-file">Choose photo</label>
+        <input type="file" id="ed-file" accept="image/*" onchange="pickPhoto(this)">
+        <button type="button" class="dp-btn" id="ed-photo-rm" onclick="removePhoto()">Remove photo</button>
+      </div>
       <label class="ed-lbl" for="ed-name">Name</label>
       <input class="ed-in" id="ed-name" type="text" maxlength="60">
       <div class="ed-two">
@@ -362,7 +373,7 @@ function renderHome(){
 
 function drinkCard(d, idx){
   return `<div class="dish-card" role="button" tabindex="0" onclick="openDrink(${idx})" onkeydown="if(event.key==='Enter')openDrink(${idx})">
-    <div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span><div class="dish-course">${esc(d.groupName)}</div></div>
+    ${mediaHtml(d, `<div class="dish-course">${esc(d.groupName)}</div>`)}
     <div class="dish-body">
       <div class="dish-name">${esc(d.name)}</div>
       <div class="dish-speech">${esc(d.speech)}</div>
@@ -409,7 +420,7 @@ function detailHtml(d){
   const kp = d.points.map(p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}${p.l==='Suggest it to' ? pairHtml(d) : ''}</span></div>`).join('');
   return `<div class="dm-grid">
     <aside class="dm-side">
-      <div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span></div>
+      ${mediaHtml(d, '')}
       <h2 class="dm-name">${esc(d.name)}</h2>
       ${d.brand ? `<div class="dm-brand">${esc(d.brand)}</div>` : ''}
       <div class="dm-sec dm-speech"><div class="dm-quote">${esc(d.speech)}</div></div>
@@ -454,6 +465,10 @@ function closeDrink(){
 /* ── Edited content (Firestore drinks/content overrides the text above) ── */
 const ABOUTS = { 'Copenhagen Sparkling Tea': ABOUT_CST };
 function aboutOf(d){ return ABOUTS[d.brand] || ''; }
+function mediaHtml(d, inner){
+  if(d.photo) return `<div class="dish-media has-photo" style="background-image:url('${d.photo}')" role="img" aria-label="${esc(d.name)}">${inner}</div>`;
+  return `<div class="dish-media dr-ph ${esc(d.tint)}"><span>${esc(d.name.charAt(0))}</span>${inner}</div>`;
+}
 function allDrinks(){ return DRINK_CATEGORIES.reduce((a,c) => a.concat(catDrinks(c)), []); }
 allDrinks().forEach(d => { d.points = d.points.map(p => Array.isArray(p) ? { l:p[0], t:p[1] } : p); });
 
@@ -473,16 +488,61 @@ function loadContent(){
     refreshViews();
   }).catch(err => console.warn('Drink content not loaded:', err && err.message));
 }
+function loadPhotos(){
+  if(typeof db === 'undefined') return;
+  db.collection('drinks').get().then(snap => {
+    snap.docs.forEach(doc => {
+      const m = /^photo_(.+)$/.exec(doc.id);
+      const data = doc.data && doc.data();
+      if(!m || !data || typeof data.data !== 'string') return;
+      const d = allDrinks().find(x => x.id === m[1]);
+      if(d) d.photo = data.data;
+    });
+    refreshViews();
+  }).catch(err => console.warn('Photos not loaded:', err && err.message));
+}
 function refreshViews(){
   if(currentCat) renderCat();
   if(modalIdx >= 0) showDrink();
 }
 
 /* ── Edit dialog ── */
+let edPhoto;   // undefined = unchanged, '' = remove, data URL = new photo
+function setThumb(src){
+  document.getElementById('ed-thumb').style.backgroundImage = src ? 'url("' + src + '")' : '';
+  document.getElementById('ed-photo-rm').style.display = src ? '' : 'none';
+}
+function pickPhoto(inp){
+  const file = inp.files && inp.files[0];
+  inp.value = '';
+  if(!file) return;
+  const msg = document.getElementById('edMsg');
+  if(!/^image\//.test(file.type)){ msg.textContent = 'Please choose an image file.'; return; }
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    let max = 1400, q = 0.82, out = '';
+    for(let i = 0; i < 6; i++){
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/jpeg', q);
+      if(out.length < 700000) break;
+      max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.05);
+    }
+    URL.revokeObjectURL(url);
+    if(out.length >= 900000){ msg.textContent = 'This photo is too large. Try a smaller one.'; return; }
+    edPhoto = out; msg.textContent = ''; setThumb(out);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); msg.textContent = 'Could not read that photo.'; };
+  img.src = url;
+}
+function removePhoto(){ edPhoto = ''; setThumb(''); }
 function openEditDrink(){
   const d = modalList[modalIdx];
   if(!d || !canEdit) return;
   document.getElementById('edHeading').textContent = 'Edit ' + d.name;
+  edPhoto = undefined; setThumb(d.photo || '');
   document.getElementById('ed-name').value = d.name;
     document.getElementById('ed-brand').value = d.brand;
   document.getElementById('ed-origin').value = d.origin;
@@ -528,6 +588,10 @@ function saveEditDrink(){
   btn.disabled = true; msg.textContent = '';
   db.collection('drinks').doc('content').set(payload, { merge:true }).then(() => {
     Object.assign(d, item); if(item.brand) ABOUTS[item.brand] = about;
+    if(edPhoto === undefined) return;
+    const ref = db.collection('drinks').doc('photo_' + d.id);
+    return (edPhoto ? ref.set({ data: edPhoto }) : ref.delete()).then(() => { d.photo = edPhoto || ''; });
+  }).then(() => {
     btn.disabled = false; closeEditDrink(); refreshViews();
   }).catch(err => { btn.disabled = false; msg.textContent = 'Could not save: ' + ((err && err.message) || 'no permission'); });
 }
@@ -625,6 +689,7 @@ auth.onAuthStateChanged((user) => {
   canEdit = PAIR_EDITORS.indexOf(user.email) >= 0;
   loadContent();
   loadPairings();
+  loadPhotos();
   if(modalIdx >= 0) showDrink();
   if(typeof logAccess === 'function') logAccess(user, 'page_view', 'drinks.html');
 });
