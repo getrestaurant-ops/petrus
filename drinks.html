@@ -78,6 +78,14 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
 .dr-ph.blue{background:linear-gradient(150deg,#dbe7f3,#f2f6fb)}
 .dr-ph.pink{background:linear-gradient(150deg,#f6dbe2,#fcf0f3)}
 .dish-media.has-photo{background-size:cover;background-position:center}
+.dr-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.dr-bar .dr-back{margin:0}
+.dr-add{border:1px solid var(--gold-light,#dcd8b0);border-radius:40px;padding:8px 18px;font:500 12px var(--sans);color:var(--wine);background:#fff;cursor:pointer}
+.dr-add:hover{border-color:var(--gold);background:var(--soft,#f5f3e3)}
+.dr-home-add{margin-top:6px}
+.ed-del{color:#b03a2e;border-color:#e6c4bf}
+.ed-del:hover{border-color:#b03a2e}
+.dr-ph.soft{background:linear-gradient(150deg,#eceadb,#f8f7ee)}
 .dish-grid-inner + .dr-lbl{margin-top:44px}
 .dish-media.shot{background-color:#fff;background-size:contain;background-repeat:no-repeat;background-position:center;border:1px solid var(--border)}
 .dr-ph.gold{background:linear-gradient(150deg,#f1e6bd,#faf5e0)}
@@ -216,6 +224,13 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
       <button type="button" class="dp-btn" onclick="closeEditDrink()">Close</button>
     </div>
     <div class="dp-list ed-form">
+      <div id="ed-new" style="display:none">
+        <div class="ed-two">
+          <div><label class="ed-lbl" for="ed-cat">Category</label><input class="ed-in" id="ed-cat" type="text" maxlength="40" list="ed-cat-list" placeholder="e.g. Non-alcoholic, Spirits" oninput="fillGroupList()" autocomplete="off"></div>
+          <div><label class="ed-lbl" for="ed-group">Group</label><input class="ed-in" id="ed-group" type="text" maxlength="40" list="ed-group-list" placeholder="e.g. Wines, Whisky" autocomplete="off"></div>
+        </div>
+        <datalist id="ed-cat-list"></datalist><datalist id="ed-group-list"></datalist>
+      </div>
       <div class="ed-lbl">Photo</div>
       <div class="ed-photo">
         <div class="ed-thumb" id="ed-thumb"></div>
@@ -242,6 +257,7 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
       <button type="button" class="dp-btn" onclick="addEdPoint('','')">+ Add a key point</button>
     </div>
     <div class="dp-actions">
+      <button type="button" class="dp-btn ed-del" id="edDelete" onclick="deleteDrink()" style="display:none">Delete drink</button>
       <span class="dp-msg" id="edMsg"></span>
       <button type="button" class="dp-btn primary" id="edSave" onclick="saveEditDrink()">Save</button>
     </div>
@@ -453,7 +469,8 @@ function renderHome(){
       <div class="dr-cat-vars">${c.groups.map(g => `<span class="pill">${esc(g.name)}</span>`).join('')}</div>
     </div>`;
   }).join('');
-  document.getElementById('dr-view').innerHTML = `<div class="dr-lbl">Categories</div><div class="dr-cats">${html}</div>`;
+  const add = canEdit ? `<button type="button" class="dr-add dr-home-add" onclick="openAddDrink()">+ Add drink</button>` : '';
+  document.getElementById('dr-view').innerHTML = `<div class="dr-lbl">Categories</div><div class="dr-cats">${html}</div>${add}`;
 }
 
 function drinkCard(d, idx){
@@ -484,7 +501,8 @@ function renderCat(){
     const cards = g.drinks.map(d => { d.groupName = g.name; currentList.push(d); return drinkCard(d, idx++); }).join('');
     return `<div class="dr-lbl">${esc(g.name)}</div><div class="dish-grid-inner">${cards}</div>`;
   }).join('');
-  document.getElementById('dr-view').innerHTML = `<button type="button" class="dr-back" onclick="history.back()">&larr; All drinks</button>${body}`;
+  const add = canEdit ? `<button type="button" class="dr-add" onclick="openAddDrink(true)">+ Add drink</button>` : '';
+  document.getElementById('dr-view').innerHTML = `<div class="dr-bar"><button type="button" class="dr-back" onclick="history.back()">&larr; All drinks</button>${add}</div>${body}`;
 }
 let currentList = [];
 
@@ -502,7 +520,7 @@ function pairHtml(d){
   return `<div class="dm-pair">${line}${edit}</div>`;
 }
 function detailHtml(d){
-  const kp = d.points.filter(p => p.l !== 'Pairing' || p.t || pairHtml(d)).map(p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}${(p.l==='Suggest it to' || p.l==='Pairing') ? pairHtml(d) : ''}</span></div>`).join('');
+  const kp = d.points.filter(p => p.l === 'Pairing' ? (p.t || pairHtml(d)) : p.t).map(p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}${(p.l==='Suggest it to' || p.l==='Pairing') ? pairHtml(d) : ''}</span></div>`).join('');
   return `<div class="dm-grid">
     <aside class="dm-side">
       ${mediaHtml(d, '')}
@@ -628,10 +646,98 @@ function pickPhoto(inp){
   img.onerror = () => { URL.revokeObjectURL(url); msg.textContent = 'Could not read that photo.'; };
   img.src = url;
 }
-function removePhoto(){ const d = modalList[modalIdx]; edPhoto = ''; setThumb((d && d.img) || ''); }
+function removePhoto(){ const d = edMode === 'edit' ? modalList[modalIdx] : null; edPhoto = ''; setThumb((d && d.img) || ''); }
+
+/* ── Add a new drink (any category / group) ── */
+let edMode = 'edit';        // 'edit' | 'new'
+let CUSTOM = [];            // drinks created from the page, stored in Firestore drinks/custom
+function slug(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') || 'drink'; }
+function fillGroupList(){
+  const name = document.getElementById('ed-cat').value.trim().toLowerCase();
+  const c = DRINK_CATEGORIES.find(x => x.name.toLowerCase() === name);
+  document.getElementById('ed-group-list').innerHTML = c ? c.groups.map(g => `<option value="${esc(g.name)}">`).join('') : '';
+}
+function openAddDrink(fromCat){
+  if(!canEdit) return;
+  edMode = 'new';
+  document.getElementById('edHeading').textContent = 'New drink';
+  document.getElementById('ed-new').style.display = '';
+  document.getElementById('edDelete').style.display = 'none';
+  document.getElementById('ed-cat-list').innerHTML = DRINK_CATEGORIES.map(c => `<option value="${esc(c.name)}">`).join('');
+  const c = fromCat && currentCat;
+  document.getElementById('ed-cat').value = c ? c.name : '';
+  document.getElementById('ed-group').value = c && c.groups.length ? c.groups[c.groups.length-1].name : '';
+  fillGroupList();
+  edPhoto = undefined; setThumb('');
+  ['ed-name','ed-brand','ed-origin','ed-blend','ed-speech','ed-about','ed-desc'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('ed-about-lbl').textContent = 'About the producer (shared by all drinks from the same producer)';
+  document.getElementById('ed-points').innerHTML = '';
+  ['Taste','Style','Pairing','Alcohol'].forEach(l => addEdPoint(l, ''));
+  document.getElementById('edMsg').textContent = '';
+  document.getElementById('editDialog').classList.add('open');
+  document.getElementById('ed-name').focus();
+}
+function addToModel(o){
+  const catName = o.cat || 'Other', groupName = o.group || 'Drinks';
+  let c = DRINK_CATEGORIES.find(x => x.name.toLowerCase() === catName.toLowerCase());
+  if(!c){ c = { id: slug(catName), name: catName, sub: 'Tap a drink to learn it.', groups: [] }; DRINK_CATEGORIES.push(c); }
+  let g = c.groups.find(x => x.name.toLowerCase() === groupName.toLowerCase());
+  if(!g){ g = { name: groupName, drinks: [] }; c.groups.push(g); }
+  if(g.drinks.some(x => x.id === o.id)) return null;
+  const d = { id:o.id, name:o.name, tint:'soft', brand:o.brand||'', origin:o.origin||'', blend:o.blend||[], speech:o.speech||'', desc:o.desc||'',
+              points:(o.points||[]).map(p => ({ l:String(p.l||''), t:String(p.t||'') })), custom:true };
+  g.drinks.push(d);
+  return { c:c, d:d };
+}
+function loadCustom(){
+  if(typeof db === 'undefined') return Promise.resolve();
+  return db.collection('drinks').doc('custom').get().then(doc => {
+    CUSTOM = (doc && doc.exists && Array.isArray(doc.data().list)) ? doc.data().list : [];
+    CUSTOM.forEach(addToModel);
+  }).catch(err => console.warn('Custom drinks not loaded:', err && err.message));
+}
+function saveNewDrink(item, about, cat, group){
+  const msg = document.getElementById('edMsg'), btn = document.getElementById('edSave');
+  const id = slug(item.name) + '-' + Date.now().toString(36);
+  const rec = Object.assign({ id:id, cat:cat, group:group }, item);
+  const next = CUSTOM.concat([rec]);
+  btn.disabled = true; msg.textContent = '';
+  let created = null;
+  db.collection('drinks').doc('custom').set({ list: next }).then(() => {
+    CUSTOM = next;
+    created = addToModel(rec);
+    if(item.brand && about){ ABOUTS[item.brand] = about; const b = {}; b[item.brand] = about; return db.collection('drinks').doc('content').set({ brands: b }, { merge:true }); }
+  }).then(() => {
+    if(!edPhoto || !created) return;
+    return db.collection('drinks').doc('photo_' + id).set({ data: edPhoto }).then(() => { created.d.photo = edPhoto; });
+  }).then(() => {
+    btn.disabled = false; closeEditDrink();
+    if(created){ currentCat = created.c; history.pushState({cat:created.c.id}, ''); renderCat(); window.scrollTo(0, 0); }
+  }).catch(err => { btn.disabled = false; msg.textContent = 'Could not save: ' + ((err && err.message) || 'no permission'); });
+}
+function deleteDrink(){
+  const d = modalList[modalIdx];
+  if(!d || !d.custom || !canEdit) return;
+  if(!window.confirm('Delete ' + d.name + '? This removes it for the whole team.')) return;
+  const next = CUSTOM.filter(x => x.id !== d.id), msg = document.getElementById('edMsg');
+  db.collection('drinks').doc('custom').set({ list: next }).then(() => {
+    CUSTOM = next;
+    DRINK_CATEGORIES.forEach(c => c.groups.forEach(g => { g.drinks = g.drinks.filter(x => x.id !== d.id); }));
+    DRINK_CATEGORIES.forEach(c => { c.groups = c.groups.filter(g => g.drinks.length); });
+    for(let i = DRINK_CATEGORIES.length - 1; i >= 0; i--) if(!DRINK_CATEGORIES[i].groups.length) DRINK_CATEGORIES.splice(i, 1);
+    return db.collection('drinks').doc('photo_' + d.id).delete().catch(() => {});
+  }).then(() => {
+    closeEditDrink(); closeDrink();
+    if(currentCat && DRINK_CATEGORIES.indexOf(currentCat) < 0){ history.back(); renderHome(); } else refreshViews();
+  }).catch(err => { msg.textContent = 'Could not delete: ' + ((err && err.message) || 'no permission'); });
+}
+
 function openEditDrink(){
   const d = modalList[modalIdx];
   if(!d || !canEdit) return;
+  edMode = 'edit';
+  document.getElementById('ed-new').style.display = 'none';
+  document.getElementById('edDelete').style.display = d.custom ? '' : 'none';
   document.getElementById('edHeading').textContent = 'Edit ' + d.name;
   edPhoto = undefined; setThumb(d.photo || d.img || '');
   document.getElementById('ed-name').value = d.name;
@@ -659,11 +765,12 @@ function addEdPoint(l, t){
 }
 function closeEditDrink(){ document.getElementById('editDialog').classList.remove('open'); }
 function saveEditDrink(){
-  const d = modalList[modalIdx], msg = document.getElementById('edMsg'), btn = document.getElementById('edSave');
-  if(!d || !canEdit) return;
+  const d = edMode === 'edit' ? modalList[modalIdx] : null, msg = document.getElementById('edMsg'), btn = document.getElementById('edSave');
+  if(!canEdit || (edMode === 'edit' && !d)) return;
   const val = id => document.getElementById(id).value.trim();
   const name = val('ed-name');
   if(!name){ msg.textContent = 'The name cannot be empty.'; return; }
+  if(edMode === 'new' && (!val('ed-cat') || !val('ed-group'))){ msg.textContent = 'Please choose a category and a group.'; return; }
   const item = {
     name: name, brand: val('ed-brand'), origin: val('ed-origin'),
     blend: val('ed-blend').split(',').map(s => s.trim()).filter(Boolean),
@@ -673,6 +780,7 @@ function saveEditDrink(){
     })).filter(p => p.l || p.t)
   };
   const about = val('ed-about');
+  if(edMode === 'new'){ saveNewDrink(item, about, val('ed-cat'), val('ed-group')); return; }
   const payload = { items:{}, brands:{} };
   payload.items[d.id] = item;
   if(item.brand) payload.brands[item.brand] = about;
@@ -778,9 +886,9 @@ renderHome();
 auth.onAuthStateChanged((user) => {
   if(!user){ window.location.href = 'index.html'; return; }
   canEdit = PAIR_EDITORS.indexOf(user.email) >= 0;
-  loadContent();
+  if(currentCat) renderCat(); else renderHome();
+  loadCustom().then(() => { loadContent(); loadPhotos(); });
   loadPairings();
-  loadPhotos();
   if(modalIdx >= 0) showDrink();
   if(typeof logAccess === 'function') logAccess(user, 'page_view', 'drinks.html');
 });
