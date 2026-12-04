@@ -31,6 +31,9 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .btn.pri:hover { background:#7f783d; }
 .btn:disabled { opacity:.45; cursor:default; }
 .state { font-size:12px; color:#8a8450; }
+.shift { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--gold-dark); }
+.shift input { width:58px; border:1px solid var(--line); border-radius:10px; padding:7px 8px; font:500 12px var(--sans); color:var(--ink); background:#fff; outline:none; }
+.shift input:focus { border-color:var(--gold); }
 .psel { border:1px solid var(--gold-light); border-radius:40px; padding:8px 14px; font:500 12px var(--sans); color:var(--gold-dark); background:#fff; cursor:pointer; outline:none; }
 .psel:hover { border-color:var(--gold); }
 .state.dirty { color:#b03a2e; }
@@ -223,7 +226,8 @@ function sheetHtml(m, forPrint){
     }
   });
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
-  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px"><div class="mn-inner" style="height:${avail / k}px;zoom:${k}">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div>`;
+  const open = forPrint ? `<div style="transform:translateX(${shiftOf(m.paper in PAPERS ? m.paper : 'card')}mm)">` : '', close = forPrint ? '</div>' : '';
+  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px">${open}<div class="mn-inner" style="height:${avail / k}px;zoom:${k}">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div>${close}</div>`;
 }
 
 /* ── Preview ── */
@@ -345,6 +349,7 @@ function renderEditor(){
   back.textContent = '\u2190 All menus'; back.setAttribute('href', '#');
   back.onclick = ev => { ev.preventDefault(); history.back(); };
   document.getElementById('acts').innerHTML = (canEdit ? `<span class="state" id="state">${dirty ? 'Unsaved changes' : 'Saved'}</span><button type="button" class="btn pri" id="btnSave" onclick="saveMenu()">Save</button>` : '')
+    + `<label class="shift" title="Moves the print sideways. Negative moves it to the left. Saved on this computer.">Print shift <input type="number" id="shiftIn" step="1" value="${shiftOf(M.paper)}" onchange="setShift(this.value)" aria-label="Print shift in millimetres"> mm</label>`
     + `<select class="psel" id="paperSel" onchange="setPaper(this.value)" aria-label="Paper size">${Object.keys(PAPERS).map(k => `<option value="${k}"${M.paper === k ? ' selected' : ''}>${esc(PAPERS[k].label)}</option>`).join('')}</select>`
     + `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>`;
   document.getElementById('view').innerHTML = `<div class="ed${canEdit ? '' : ' ro'}"><div class="pl" id="pl"></div><div class="pr"><div class="pvbar"><span id="pvtxt"></span><button type="button" class="mini" id="pvb1" onclick="setPv('page')">Whole page</button><button type="button" class="mini" id="pvb2" onclick="setPv('width')">Full size</button></div><div class="pvs"><div class="pv-page" id="pv"></div></div></div></div>`;
@@ -398,7 +403,7 @@ function renderForm(){
   pl.scrollTop = top;
 }
 function edited(){ setDirty(true); drawPreview(); }
-function setPaper(k){ if(!PAPERS[k]) return; M.paper = k; if(canEdit) setDirty(true); drawPreviewNow(); }
+function setPaper(k){ if(!PAPERS[k]) return; M.paper = k; if(canEdit) setDirty(true); const si = document.getElementById('shiftIn'); if(si) si.value = shiftOf(k); drawPreviewNow(); }
 function structural(){ setDirty(true); renderForm(); drawPreview(); }
 function setName(v){ M.name = v; document.getElementById('title').innerHTML = esc(v || 'Menu') + '<em>.</em>'; edited(); }
 function moveSec(i, d){ const j = i + d; if(j < 0 || j >= M.sections.length) return; const t = M.sections[i]; M.sections[i] = M.sections[j]; M.sections[j] = t; structural(); }
@@ -431,6 +436,19 @@ function saveMenu(){
     history.replaceState({ menu:MENU_ID }, '');
     return loadList();
   }).catch(err => { btn.disabled = false; alert('Could not save: ' + ((err && err.message) || 'no permission')); });
+}
+
+/* ── Print position: a printer often prints a little to one side. The shift (mm) moves everything
+      sideways in the print only. It is kept on this computer, per paper size. A negative value moves it left. ── */
+function shiftOf(k){
+  let v = NaN;
+  try { v = parseFloat(localStorage.getItem('mnShift_' + k)); } catch(e) {}
+  return isNaN(v) ? (k === 'card' ? -23 : 0) : v;
+}
+function setShift(v){
+  const n = parseFloat(v);
+  if(isNaN(n)) return;
+  try { localStorage.setItem('mnShift_' + (M && M.paper || 'card'), String(Math.max(-60, Math.min(60, n)))); } catch(e) {}
 }
 
 /* ── Print / PDF (on the chosen paper) ── */
