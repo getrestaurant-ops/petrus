@@ -53,6 +53,9 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .vtabs { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
 .vtabs { align-items:flex-start; }
 .vcol { display:flex; flex-direction:column; gap:6px; }
+.vgrid { display:grid; grid-template-columns:max-content max-content; column-gap:28px; row-gap:6px; align-items:center; }
+.vh2 { font:600 9px var(--sans); letter-spacing:1.6px; text-transform:uppercase; color:#8a8450; }
+.vc { display:flex; gap:6px; }
 .vrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .vsub { color:var(--gold-dark); font-size:14px; margin-left:8px; }
 .vtabs .vl { padding-top:9px; }
@@ -784,12 +787,18 @@ function renderTabs(){
   if(!vs.length && !canEdit){ el.style.display = 'none'; return; }
   el.style.display = '';
   const tab = (id, label, cls) => `<button type="button" class="vt${cls || ''}${ACTIVE === id ? ' on' : ''}" onclick="setActive(${id ? `'${esc(id)}'` : 'null'})">${label}</button>`;
-  const guestAdd = id => (canEdit && kindOf(M) === 'tasting') ? `<button type="button" class="vt add" onclick="addKeepsake('${id}')" title="A guest keepsake copied from this version">+ Guest</button>` : '';
+  const tast = canEdit && kindOf(M) === 'tasting';
   const ids = vs.map(v => v.id);
   const keepsOf = id => vs.filter(v => isKeep(v) && ((v.from === id) || (id === 'base' && !ids.includes(v.from))));
-  const row = (id, label, v) => `<div class="vrow">${tab(v ? v.id : null, esc(label))}${keepsOf(id).map(k => `<span class="vsub">&#8627;</span>${tab(k.id, esc(k.name || 'Guest'))}`).join('')}${guestAdd(id)}</div>`;
-  el.innerHTML = `<span class="vl">Version</span><div class="vcol">${row('base', 'Base', null)}${vs.filter(v => !isKeep(v)).map(v => row(v.id, v.name || 'Variant', v)).join('')}`
-    + (canEdit && kindOf(M) !== 'lunch' ? `<div class="vrow"><button type="button" class="vt add" onclick="addVariant()">+ Add variant</button></div>` : '') + '</div>';
+  const row = (id, label, v) => {
+    const ks = keepsOf(id);
+    const g = ks.length ? ks.map(k => tab(k.id, esc(k.name || 'Guest'))).join('') : (tast ? `<button type="button" class="vt add" onclick="addKeepsake('${id}')" title="Make the guest version of this menu, copied from it">+ Guest</button>` : '');
+    return `<div class="vc">${tab(v ? v.id : null, esc(label))}</div><div class="vc">${g}</div>`;
+  };
+  const rows = [row('base', 'Base', null)].concat(vs.filter(v => !isKeep(v)).map(v => row(v.id, v.name || 'Variant', v)));
+  const missing = tast ? ['base'].concat(vs.filter(v => !isKeep(v)).map(v => v.id)).filter(id => !keepsOf(id).length).length : 0;
+  el.innerHTML = `<span class="vl">Version</span><div class="vgrid"><div class="vh2">Menu</div><div class="vh2">Guest version</div>${rows.join('')}</div>`
+    + `<div class="vcol" style="flex-direction:row;flex-wrap:wrap;flex-basis:100%;margin-left:70px">${canEdit && kindOf(M) !== 'lunch' ? `<button type="button" class="vt add" onclick="addVariant()">+ Add variant</button>` : ''}${missing > 1 ? `<button type="button" class="vt add" onclick="addAllKeepsakes()">+ Guest for every version</button>` : ''}</div>`;
   document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>';
 }
 function syncHeader(){
@@ -822,7 +831,13 @@ function addVariant(){
   if(!withBase) Object.keys(v.secs).forEach(k => { v.secs[k].list = []; });
   M.variants.push(v); setDirty(true); setActive(v.id);
 }
-function addKeepsake(src){
+function addAllKeepsakes(){
+  const ids = ['base'].concat((M.variants || []).filter(v => !isKeep(v)).map(v => v.id));
+  const last = ACTIVE;
+  ids.forEach(id => { if(!(M.variants || []).some(v => isKeep(v) && (v.from || 'base') === id)) addKeepsake(id, true); });
+  setActive(last);
+}
+function addKeepsake(src, quiet){
   if(!canEdit || !src) return;
   const from = src === 'base' ? null : (M.variants || []).find(x => x.id === src);
   if(src !== 'base' && !from) return;
@@ -832,7 +847,7 @@ function addKeepsake(src){
   const hideP = {};
   M.sections.forEach(x => { if(x.type === 'pairings') x.items.forEach(it => { hideP[it.id] = true; }); });
   const v = { id:uid(), name:'Guest', from:(from ? from.id : 'base'), secs:secs, opt:{ keepsake:true, paper:'statement', layout:'balanced', wineLines:true, hideP:hideP, hideNotes:true, showLogo:true, logoH:90, sigOn:true, sigName:'Fiorella Atencio', sigTitle:'Senior Sommelier' } };
-  M.variants.push(v); setDirty(true); setActive(v.id);
+  M.variants.push(v); setDirty(true); if(!quiet) setActive(v.id);
 }
 function vHideP(id, hidden){
   const v = activeVariant(M); if(!v) return;
