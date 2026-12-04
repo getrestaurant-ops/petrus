@@ -53,6 +53,12 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .vtabs { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
 .vtabs { align-items:flex-start; }
 .vcol { display:flex; flex-direction:column; gap:6px; }
+select.vsel { border:1px solid var(--line); border-radius:10px; padding:8px 14px; background:#fff; font:500 13px var(--sans); color:var(--ink); min-width:170px; cursor:pointer; }
+.vseg { display:inline-flex; border:1px solid var(--line); border-radius:40px; overflow:hidden; }
+.vseg button { border:0; background:#fff; padding:7px 18px; font:500 12px var(--sans); color:var(--gold-dark); cursor:pointer; }
+.vseg button.on { background:var(--gold); color:#fff; font-weight:600; }
+.vseg button:disabled { opacity:.4; cursor:default; }
+.vtabs { align-items:center !important; }
 .vgrid { display:grid; grid-template-columns:max-content max-content; column-gap:28px; row-gap:6px; align-items:center; }
 .vh2 { font:600 9px var(--sans); letter-spacing:1.6px; text-transform:uppercase; color:#8a8450; }
 .vc { display:flex; gap:6px; }
@@ -786,20 +792,37 @@ function renderTabs(){
   const vs = M.variants || [];
   if(!vs.length && !canEdit){ el.style.display = 'none'; return; }
   el.style.display = '';
-  const tab = (id, label, cls) => `<button type="button" class="vt${cls || ''}${ACTIVE === id ? ' on' : ''}" onclick="setActive(${id ? `'${esc(id)}'` : 'null'})">${label}</button>`;
-  const tast = canEdit && kindOf(M) === 'tasting';
-  const ids = vs.map(v => v.id);
-  const keepsOf = id => vs.filter(v => isKeep(v) && ((v.from === id) || (id === 'base' && !ids.includes(v.from))));
-  const row = (id, label, v) => {
-    const ks = keepsOf(id);
-    const g = ks.length ? ks.map(k => tab(k.id, esc(k.name || 'Guest'))).join('') : (tast ? `<button type="button" class="vt add" onclick="addKeepsake('${id}')" title="Make the guest version of this menu, copied from it">+ Guest</button>` : '');
-    return `<div class="vc">${tab(v ? v.id : null, esc(label))}</div><div class="vc">${g}</div>`;
-  };
-  const rows = [row('base', 'Base', null)].concat(vs.filter(v => !isKeep(v)).map(v => row(v.id, v.name || 'Variant', v)));
-  const missing = tast ? ['base'].concat(vs.filter(v => !isKeep(v)).map(v => v.id)).filter(id => !keepsOf(id).length).length : 0;
-  el.innerHTML = `<span class="vl">Version</span><div class="vgrid"><div class="vh2">Menu</div><div class="vh2">Guest version</div>${rows.join('')}</div>`
-    + `<div class="vcol" style="flex-direction:row;flex-wrap:wrap;flex-basis:100%;margin-left:70px">${canEdit && kindOf(M) !== 'lunch' ? `<button type="button" class="vt add" onclick="addVariant()">+ Add variant</button>` : ''}${missing > 1 ? `<button type="button" class="vt add" onclick="addAllKeepsakes()">+ Guest for every version</button>` : ''}</div>`;
+  const tast = kindOf(M) === 'tasting', src = curSrc(), g = guestOf(src);
+  const srcs = [{ id:'base', name:'Base' }].concat(vs.filter(v => !isKeep(v)).map(v => ({ id:v.id, name:v.name || 'Variant' })));
+  const opts = srcs.map(x => `<option value="${esc(x.id)}"${x.id === src ? ' selected' : ''}>${esc(x.name)}${tast && guestOf(x.id) ? ' \u00b7 Guest' : ''}</option>`).join('')
+    + (canEdit && kindOf(M) !== 'lunch' ? '<option value="__add">+ Add variant\u2026</option>' : '');
+  const inGuest = !!(activeVariant(M) && isKeep(activeVariant(M)));
+  const missing = tast && canEdit ? srcs.filter(x => !guestOf(x.id)).length : 0;
+  el.innerHTML = `<span class="vl">Version</span><select class="vsel" onchange="pickVersion(this.value)" aria-label="Version of the menu">${opts}</select>`
+    + (tast ? `<span class="vseg"><button type="button" class="${inGuest ? '' : 'on'}" onclick="goMode('menu')">Menu</button><button type="button" class="${inGuest ? 'on' : ''}" onclick="goMode('guest')"${(!g && !canEdit) ? ' disabled' : ''}>${g || !canEdit ? 'Guest' : '+ Guest'}</button></span>` : '')
+    + (missing > 1 ? `<button type="button" class="vt add" onclick="addAllKeepsakes()">+ Guest for every version</button>` : '');
   document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>';
+}
+function curSrc(){
+  const v = activeVariant(M);
+  if(!v) return 'base';
+  if(!isKeep(v)) return v.id;
+  return v.from && (M.variants || []).some(x => x.id === v.from && !isKeep(x)) ? v.from : 'base';
+}
+function guestOf(id){
+  const vs = M.variants || [], ids = vs.map(v => v.id);
+  return vs.find(v => isKeep(v) && (v.from === id || (id === 'base' && !ids.includes(v.from)))) || null;
+}
+function pickVersion(val){
+  if(val === '__add'){ renderTabs(); addVariant(); return; }
+  const wasGuest = !!(activeVariant(M) && isKeep(activeVariant(M))), g = guestOf(val);
+  if(wasGuest && g) setActive(g.id); else setActive(val === 'base' ? null : val);
+}
+function goMode(mode){
+  const src = curSrc(), g = guestOf(src);
+  if(mode === 'menu') setActive(src === 'base' ? null : src);
+  else if(g) setActive(g.id);
+  else if(canEdit) addKeepsake(src);
 }
 function syncHeader(){
   const rp = resolveMenu(M).paper, ps = document.getElementById('paperSel'), si = document.getElementById('shiftIn');
