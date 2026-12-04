@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wine — Petrus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --wine:#5c1a1a; --wine-soft:#7d3030; --bg:#fdf6f8; --bg-soft:#fbeef1; --surface:#ffffff;
+  --text:#3a2226; --border:rgba(92,26,26,0.18);
+  --serif:'Cormorant Garamond','Georgia',serif; --sans:'Inter','Segoe UI',sans-serif;
+}
+body { font-family:var(--sans); background:var(--bg); color:var(--text); min-height:100vh; }
+.back-link { display:inline-block; color:var(--wine-soft); text-decoration:none; font-size:12px; letter-spacing:1px; text-transform:uppercase; opacity:0.7; }
+.back-link:hover { opacity:1; }
+.container { max-width:1000px; margin:0 auto; padding:32px 24px 80px; }
+.section-title { font-family:var(--serif); font-size:34px; color:var(--wine); margin-bottom:6px; }
+.dish-modal-overlay { position:fixed; inset:0; z-index:1000; background:rgba(58,34,38,0.55); display:none; align-items:center; justify-content:center; padding:24px 16px; overflow-y:auto; }
+.dish-modal-overlay.open { display:flex; }
+.dish-modal { background:var(--surface); width:100%; position:relative; overflow:hidden; }
+.dish-modal-close { position:absolute; top:12px; right:12px; z-index:5; width:34px; height:34px; border-radius:50%; border:1px solid var(--border); background:rgba(255,255,255,0.92); color:var(--wine); font-size:18px; line-height:1; cursor:pointer; }
+.dish-modal-close:hover { background:#fff; border-color:var(--wine); }
+.dish-media { width:100%; height:180px; background:var(--bg-soft) center/cover no-repeat; position:relative; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; }
+.chip { font-size:11px; padding:4px 10px; border-radius:12px; background:var(--bg-soft); border:1px solid var(--border); color:var(--wine-soft); }
+.dish-course { position:absolute; top:10px; left:10px; background:rgba(255,255,255,0.92); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; padding:4px 10px; border-radius:30px; }
+.dish-body { padding:18px; display:flex; flex-direction:column; gap:10px; }
+.dish-name { font-family:var(--serif); font-size:22px; color:var(--wine); }
+.dish-grid-inner { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; }
+.dish-card { cursor:pointer; display:flex; flex-direction:column; }
+</style>
+<link rel="stylesheet" href="modern.css">
+<style id="wn-gallery">
+@media screen {
+.container{max-width:1240px}
+.wn-eyebrow{font-size:12px;font-weight:500;letter-spacing:3px;text-transform:uppercase;color:#a29b5d;margin:clamp(22px,5vh,48px) 0 0}
+.wn-eyebrow + .section-title{margin-top:8px}
+.wn-back{background:none;border:none;border-bottom:1px solid var(--gold-light);padding:2px 0;margin:0;font:500 11px var(--sans);letter-spacing:1.5px;text-transform:uppercase;color:var(--green-dark);cursor:pointer}
+.wn-back:hover{color:var(--gold);border-color:var(--gold)}
+.wn-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 14px}
+.wn-search{width:100%;max-width:340px;padding:10px 16px;border:1px solid var(--border);border-radius:40px;background:#fff;color:var(--text);font:400 13px var(--sans);outline:none}
+.wn-search:focus{border-color:var(--gold)}
+.wn-lbl{font-size:10px;font-weight:600;letter-spacing:2.4px;text-transform:uppercase;color:var(--green-dark);margin:6px 0 14px;display:flex;align-items:center;gap:12px}
+.wn-lbl::after{content:"";flex:1;height:1px;background:var(--border)}
+.dish-grid-inner + .wn-lbl{margin-top:44px}
+/* section tiles (entry screen) */
+.wn-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-bottom:26px}
+.wn-tile{cursor:pointer}
+.wn-tile-ph{aspect-ratio:4/5;border-radius:20px;position:relative;overflow:hidden;background:#fff center/contain no-repeat;border:1px solid var(--border);transition:transform .25s ease,box-shadow .25s ease}
+.wn-tile-ph.empty{background:linear-gradient(160deg,#eef0dc 0%,#f5f3e3 55%,#e3ecd0 100%);border:none}
+.wn-tile-ph.empty::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(35,33,15,0) 45%,rgba(35,33,15,.5) 100%)}
+.wn-tile:hover .wn-tile-ph{transform:translateY(-3px);box-shadow:0 14px 34px rgba(60,55,20,.18)}
+.wn-tile-ph .cnt{position:absolute;left:14px;bottom:14px;z-index:2;color:var(--green-dark);background:#fff;border-radius:30px;padding:5px 12px;box-shadow:0 2px 8px rgba(60,55,20,.12);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600}
+.wn-tile-ph .arr{position:absolute;right:16px;bottom:10px;z-index:2;color:var(--gold);font-size:24px;transition:transform .25s ease}
+.wn-tile:hover .arr{transform:translateX(4px)}
+.wn-tile-nm{font-family:var(--serif);font-weight:500;font-size:32px;line-height:1.05;letter-spacing:-.4px;color:var(--ink);margin:12px 0 6px}
+.wn-links{display:flex;gap:10px;flex-wrap:wrap}
+.wn-lk{font:500 12px var(--sans);color:var(--green-dark);border:1px solid var(--gold-light);border-radius:40px;padding:8px 16px;background:#fff;cursor:pointer;transition:background .2s,border-color .2s}
+.wn-lk:hover{background:var(--soft,#f5f3e3);border-color:var(--gold)}
+.wn-edit-link{font:500 11px var(--sans);letter-spacing:1px;text-transform:uppercase;color:var(--green-dark);text-decoration:none;border:1px solid var(--gold-light);border-radius:40px;padding:7px 14px;background:#fff}
+.wn-edit-link:hover{border-color:var(--gold)}
+/* wine cards */
+.dish-grid-inner{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:34px 26px}
+.dish-card{background:transparent;border:none;box-shadow:none;border-radius:0;overflow:visible}
+.dish-card .dish-media{height:auto;aspect-ratio:4/5;border-radius:18px;background:#fff center/contain no-repeat;border:1px solid var(--border);transition:transform .25s ease,box-shadow .25s ease}
+.dish-card:hover .dish-media{transform:translateY(-3px);box-shadow:0 14px 34px rgba(60,55,20,.16)}
+.dish-card .dish-body{padding:12px 0 0;gap:5px}
+.dish-card .dish-name{font-size:25px;line-height:1.08;letter-spacing:-.3px;color:var(--ink)}
+.wn-meta{font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.3;color:#5f5b2c}
+.wn-pair{font-size:11px;font-weight:500;color:var(--wine);border:1px solid var(--gold-light);border-radius:30px;padding:3px 10px;align-self:flex-start;background:#fff}
+.dish-card .chip,.dm-grid .chip{font-size:10px;font-weight:600;letter-spacing:0;padding:2px 9px;border-radius:30px;background:#eef0dc;border:1px solid #d6dab0;color:#5e6a2a}
+.wn-ph{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;color:rgba(35,33,15,.28)}
+.wn-ph span{font-size:clamp(54px,9vw,84px);line-height:1}
+.wn-ph.t-white,.wn-ph.t-champagne,.wn-ph.t-sparkling{background:linear-gradient(150deg,#f1e6bd,#faf5e0)}
+.wn-ph.t-red{background:linear-gradient(150deg,#ead2d3,#f7ecec)}
+.wn-ph.t-rose{background:linear-gradient(150deg,#f8dcd3,#fcf0ec)}
+.wn-ph.t-orange{background:linear-gradient(150deg,#f3dcc0,#fbf0e2)}
+.wn-ph.t-other{background:linear-gradient(150deg,#eceadb,#f8f7ee)}
+/* detail sheet */
+.dish-modal-overlay{background:rgba(35,33,15,.5);backdrop-filter:blur(3px)}
+.dish-modal{max-width:1020px;max-height:min(100%,760px);display:flex;flex-direction:column;border:none;border-radius:24px;box-shadow:0 24px 70px rgba(35,33,15,.35);background:#fff}
+#wine-modal-content{flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.dm-grid{display:grid;grid-template-columns:minmax(300px,38%) 1fr;grid-template-rows:minmax(0,1fr);flex:1 1 auto;min-height:min(430px,60vh)}
+.dm-side{overflow-y:auto;background:#faf9f1;border-right:1px solid var(--border);padding-bottom:22px}
+.dm-side .dish-media{height:clamp(220px,38vh,330px);border-radius:0;border:0;border-bottom:1px solid var(--border);background:#fff center/contain no-repeat}
+.dm-side .dm-name{padding:18px 24px 0;margin:0 0 4px}
+.dm-side .dm-sec{padding:0 24px}
+.dm-main{overflow-y:auto;padding:58px 32px 28px;display:flex;flex-direction:column}
+.dm-facts{margin-bottom:6px}
+.dm-prose .dm-lbl{margin-top:20px}
+.dm-name{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.05;letter-spacing:-.5px;color:var(--ink)}
+.dm-brand{padding:0 24px;margin:0 0 12px;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600;color:#8a8450}
+.dm-desc{margin-bottom:6px;font-size:14px;line-height:1.6;color:var(--text);white-space:pre-line}
+.dm-lbl{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--wine);margin:22px 0 8px}
+.dm-lbl:first-child{margin-top:0}
+.dm-kp{display:flex;gap:14px;padding:9px 0;border-top:1px solid var(--border);font-size:13.5px;line-height:1.45}
+.dm-kp:first-of-type{border-top:none}
+.dm-kp b{flex:0 0 130px;font-weight:600;color:var(--wine)}
+.dm-kp span{flex:1;min-width:0;color:var(--text)}
+.dm-paired{margin-top:14px;padding:12px 14px;border:1px solid var(--gold-light);border-radius:14px;background:#fff;font-size:13px;line-height:1.45}
+.dm-paired small{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600;color:var(--wine);margin-bottom:3px}
+.dm-paired b{font-family:var(--serif);font-size:19px;font-weight:500;color:var(--ink)}
+.dm-edit{position:absolute;top:12px;right:54px;z-index:5;height:34px;padding:0 16px;border-radius:40px;border:1px solid var(--gold-light,#dcd8b0);background:rgba(255,255,255,.95);color:var(--wine);font:500 12px/32px var(--sans);text-decoration:none}
+.dm-edit:hover{border-color:var(--gold)}
+.dm-foot{display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px 16px;border-top:1px solid var(--border);background:#fff}
+.dm-btn{border:1px solid var(--gold-light,#dcd8b0);border-radius:40px;padding:9px 20px;font:500 12px var(--sans);color:var(--wine);background:#fff;cursor:pointer}
+.dm-btn.pri{background:#8f8846;border-color:#8f8846;color:#fff}
+.dm-btn:disabled{opacity:.35;cursor:default}
+.dm-count{font-size:11px;letter-spacing:2px;font-weight:500;color:var(--wine)}
+@media (max-width:1000px){.wn-tiles{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:700px){
+  .wn-tiles{gap:14px}.wn-tile-ph{aspect-ratio:1/1;border-radius:16px}.wn-tile-nm{font-size:24px}
+  .dish-grid-inner{grid-template-columns:repeat(2,1fr);gap:26px 14px}
+  .dish-card .dish-name{font-size:21px}.wn-meta{font-size:14px}
+  .dish-modal-overlay{align-items:flex-end;padding:max(14px,env(safe-area-inset-top)) 0 0;overscroll-behavior:contain}
+  .dish-modal{max-width:none;max-height:100%;border-radius:24px 24px 0 0}
+  #wine-modal-content{overflow-y:auto}
+  .dm-grid{display:flex;flex-direction:column;height:auto;min-height:0;flex:0 0 auto}
+  .dm-grid > *{flex-shrink:0}
+  .dm-side,.dm-main{display:contents}
+  .dm-grid .dish-media{order:1;height:clamp(200px,36vh,300px)}
+  .dm-grid .dm-name{order:2;padding:16px 18px 0;margin:0 0 4px;font-size:30px}
+  .dm-grid .dm-brand{order:3;padding:0 18px}
+  .dm-grid .dm-chips{order:4}.dm-grid .dm-paired-wrap{order:5}.dm-grid .dm-facts{order:6}.dm-grid .dm-prose{order:7}
+  .dm-main{padding:0}
+  .dm-grid .dm-sec{padding:0 18px}
+  .dm-grid .dm-sec:last-child{padding-bottom:22px}
+  .dm-kp b{flex-basis:96px}
+}
+}
+</style>
+<script src="platform.js"></script><script src="brand.js"></script>
+</head>
+<body>
+<div class="container">
+  <div class="m-top"><a class="m-logo" href="index.html"><img src="petrus-logo.png" alt="Petrus"></a>
+    <a class="back-link" href="training.html">&larr; Back</a>
+  </div>
+
+  <section class="section">
+    <div class="wn-eyebrow" id="wn-eyebrow"></div>
+    <h2 class="section-title" id="wn-title">Wine</h2>
+    <div class="wn-bar">
+      <div id="wn-barleft"></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1;justify-content:flex-end">
+        <a href="wine-editor.html" class="wn-edit-link" id="editorLink" style="display:none">Edit wines</a>
+        <input type="search" id="wn-search" class="wn-search" placeholder="Search a wine&hellip;" oninput="onSearch()" aria-label="Search a wine">
+      </div>
+    </div>
+    <div id="wn-view"></div>
+  </section>
+</div>
+
+<!-- Wine detail pop-up -->
+<div class="dish-modal-overlay" id="wine-modal-overlay" onclick="if(event.target===this) closeWine()">
+  <div class="dish-modal" id="wine-modal" role="dialog" aria-modal="true">
+    <a class="dm-edit" id="dm-edit" href="wine-editor.html" style="display:none">Edit</a>
+    <button class="dish-modal-close" onclick="closeWine()" aria-label="Close">&times;</button>
+    <div id="wine-modal-content"></div>
+    <div class="dm-foot" id="wine-modal-foot"></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="watermark.js"></script>
+<script src="anti-capture.js"></script>
+<script>
+/* ============================================================
+   Wine training, same layout as Food and Drinks.
+   Data: Firestore `wines` (edited in wine-editor.html).
+   ============================================================ */
+const SECTIONS = [
+  { id:'byglass',  label:'By the Glass' },
+  { id:'pairings', label:'Pairings' }
+];
+const TYPE_ORDER = ['Champagne','Sparkling','White','Rosé','Orange','Red','Sweet / Dessert','Fortified'];
+const WN_EDITORS = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local'];
+
+let WINES = [];
+let canEdit = false;
+let currentSec = null;      // null = Wine home; 'byglass' | 'pairings' | 'all'
+let currentList = [], modalList = [], modalIdx = -1;
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function typeRank(t){ const i = TYPE_ORDER.indexOf((t||'').trim()); return i < 0 ? TYPE_ORDER.length : i; }
+function fixImg(path){
+  if(!path) return '';
+  if(/^data:/i.test(path) || /^https?:\/\//i.test(path)) return path;
+  return path.replace(/^\.?\//,'');
+}
+function imgOf(w){ return (w && Array.isArray(w.images) && w.images.length) ? fixImg(w.images[0]) : ''; }
+function cssUrl(u){ return /^data:/i.test(u) ? u : encodeURI(u).replace(/'/g, '%27'); }
+function visibleWines(){ return WINES.filter(w => !w.hidden); }
+function sortWines(a){ return a.sort((x, y) => typeRank(x.type) - typeRank(y.type) || (x.order||0) - (y.order||0)); }
+function winesFor(id){
+  const v = visibleWines();
+  return sortWines(id === 'all' ? v : v.filter(w => Array.isArray(w.sections) && w.sections.indexOf(id) >= 0));
+}
+function searchList(q){
+  q = q.toLowerCase();
+  return sortWines(visibleWines().filter(w =>
+    (w.name||'').toLowerCase().includes(q) || (w.producer||'').toLowerCase().includes(q) ||
+    (w.region||'').toLowerCase().includes(q) || (w.grapes||'').toLowerCase().includes(q)));
+}
+function countText(n){ return n + (n === 1 ? ' wine' : ' wines'); }
+function typeClass(t){
+  const s = (t||'').toLowerCase();
+  if(/champagne|sparkling/.test(s)) return 't-sparkling';
+  if(/white|sweet|dessert/.test(s)) return 't-white';
+  if(/ros/.test(s)) return 't-rose';
+  if(/orange/.test(s)) return 't-orange';
+  if(/red|fortified/.test(s)) return 't-red';
+  return 't-other';
+}
+function setHead(eyebrow, title){
+  document.getElementById('wn-eyebrow').textContent = eyebrow;
+  document.getElementById('wn-title').textContent = title;
+}
+function sectionLabel(id){ const s = SECTIONS.find(x => x.id === id); return s ? s.label : 'All wines'; }
+
+/* ── Entry screen ── */
+function renderHome(){
+  currentSec = null;
+  setHead('Front of House \u00b7 Training', 'Wine');
+  document.getElementById('wn-barleft').innerHTML = '';
+  const tiles = SECTIONS.map(s => {
+    const list = winesFor(s.id), hero = list.map(imgOf).find(Boolean);
+    return `<div class="wn-tile" role="button" tabindex="0" onclick="openSection('${s.id}')" onkeydown="if(event.key==='Enter')openSection('${s.id}')">
+      <div class="wn-tile-ph${hero ? '' : ' empty'}"${hero ? ` style="background-image:url('${cssUrl(hero)}')"` : ''}><span class="cnt">${countText(list.length)}</span><span class="arr">&rarr;</span></div>
+      <div class="wn-tile-nm">${esc(s.label)}</div></div>`;
+  }).join('');
+  document.getElementById('wn-view').innerHTML =
+    `<div class="wn-lbl">Sections</div><div class="wn-tiles">${tiles}</div>`
+    + `<div class="wn-links"><button type="button" class="wn-lk" onclick="openSection('all')">All wines &middot; ${visibleWines().length}</button></div>`;
+}
+
+function openSection(id){
+  currentSec = id;
+  history.pushState({ sec:id }, '');
+  document.getElementById('wn-search').value = '';
+  renderList();
+  window.scrollTo(0, 0);
+}
+
+/* ── Wine cards ── */
+function mediaHtml(w, inner){
+  const u = imgOf(w);
+  if(u) return `<div class="dish-media" style="background-image:url('${cssUrl(u)}')" role="img" aria-label="${esc(w.name)}">${inner||''}</div>`;
+  return `<div class="dish-media wn-ph ${typeClass(w.type)}"><span>${esc((w.name||'?').charAt(0))}</span>${inner||''}</div>`;
+}
+function metaOf(w){ return [w.region, w.vintage].filter(Boolean).map(esc).join(' \u00b7 '); }
+function winePairing(w){ return (Array.isArray(w.sections) && w.sections.indexOf('pairings') >= 0 && w.pairDishName) ? w.pairDishName : ''; }
+function wineCard(w, i){
+  const meta = metaOf(w), pair = winePairing(w);
+  const grapes = String(w.grapes || '').split(/[,;\/]/).map(s => s.trim()).filter(Boolean).slice(0, 3);
+  return `<div class="dish-card" role="button" tabindex="0" onclick="openWine(${i})" onkeydown="if(event.key==='Enter')openWine(${i})">
+    ${mediaHtml(w, '')}
+    <div class="dish-body">
+      <div class="dish-name">${esc(w.name)}</div>
+      ${meta ? `<div class="wn-meta">${meta}</div>` : ''}
+      ${grapes.length ? `<div class="chips">${grapes.map(g => `<span class="chip">${esc(g)}</span>`).join('')}</div>` : ''}
+      ${currentSec === 'pairings' && pair ? `<div class="wn-pair">Paired with ${esc(pair)}</div>` : ''}
+    </div>
+  </div>`;
+}
+function renderList(){
+  const q = document.getElementById('wn-search').value.trim();
+  const list = q ? searchList(q) : winesFor(currentSec || 'all');
+  currentList = [];
+  const title = q ? 'Search' : sectionLabel(currentSec);
+  setHead(q ? 'Wine' : 'Wine', title);
+  document.getElementById('wn-barleft').innerHTML = `<button type="button" class="wn-back" onclick="goHome()">&larr; All wine</button>`;
+  if(!list.length){
+    document.getElementById('wn-view').innerHTML = `<p style="opacity:.6;margin-top:10px">${q ? 'No wines match \u201c' + esc(q) + '\u201d.' : 'No wines in this section yet.'}</p>`;
+    return;
+  }
+  const block = arr => `<div class="dish-grid-inner">${arr.map(w => { currentList.push(w); return wineCard(w, currentList.length - 1); }).join('')}</div>`;
+  let html = '';
+  if(q) html = block(list);
+  else [...new Set(list.map(w => (w.type||'').trim()))].sort((a, b) => typeRank(a) - typeRank(b)).forEach(t => {
+    html += `<div class="wn-lbl">${esc(t || 'Other')}</div>` + block(list.filter(w => (w.type||'').trim() === t));
+  });
+  document.getElementById('wn-view').innerHTML = html;
+}
+function goHome(){
+  if(history.state && history.state.sec) history.back(); else { document.getElementById('wn-search').value = ''; renderHome(); }
+}
+function onSearch(){
+  const q = document.getElementById('wn-search').value.trim();
+  if(q){ renderList(); } else if(currentSec) { renderList(); } else { renderHome(); }
+}
+window.addEventListener('popstate', () => {
+  closeWine();
+  if(!(history.state && history.state.sec)){ currentSec = null; document.getElementById('wn-search').value = ''; renderHome(); }
+});
+
+/* ── Detail sheet ── */
+function wineDetailHtml(w){
+  const facts = [['Appellation', w.appellation], ['Region, Country', w.region], ['Vintage', w.vintage], ['Alcohol', w.alcohol], ['Style', w.style], ['Grape varieties', w.grapes]]
+    .filter(r => r[1] && String(r[1]).trim())
+    .map(r => `<div class="dm-kp"><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join('');
+  const prose = (t, s) => (s && String(s).trim()) ? `<div class="dm-lbl">${esc(t)}</div><div class="dm-desc">${esc(s)}</div>` : '';
+  const pair = winePairing(w);
+  const chips = [w.type, w.vintage].filter(Boolean);
+  const proseAll = prose('Tasting notes', w.tasting) + prose('The producer', w.producerText) + prose('Viticulture', w.viticulture) + prose('Winemaking', w.winemaking) + prose('Vintage', w.vintageNote);
+  return `<div class="dm-grid">
+    <aside class="dm-side">
+      ${mediaHtml(w, '')}
+      <h2 class="dm-name">${esc(w.name)}</h2>
+      ${w.producer ? `<div class="dm-brand">${esc(w.producer)}</div>` : ''}
+      ${chips.length ? `<div class="dm-sec dm-chips"><div class="chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div></div>` : ''}
+      ${pair ? `<div class="dm-sec dm-paired-wrap"><div class="dm-paired"><small>Paired with</small><b>${esc(pair)}</b>${w.pairNote ? `<div style="margin-top:4px">${esc(w.pairNote)}</div>` : ''}</div></div>` : ''}
+    </aside>
+    <div class="dm-main">
+      ${facts ? `<div class="dm-sec dm-facts"><div class="dm-lbl">Key facts</div>${facts}</div>` : ''}
+      ${proseAll ? `<div class="dm-sec dm-prose">${proseAll}</div>` : ''}
+    </div>
+  </div>`;
+}
+function updateFoot(){
+  const f = document.getElementById('wine-modal-foot');
+  if(modalList.length > 1 && modalIdx >= 0){
+    f.style.display = 'flex';
+    f.innerHTML = `<button type="button" class="dm-btn" onclick="wineGo(-1)" ${modalIdx===0?'disabled':''}>&lsaquo; Prev</button>`
+      + `<span class="dm-count">${modalIdx+1} / ${modalList.length}</span>`
+      + `<button type="button" class="dm-btn pri" onclick="wineGo(1)" ${modalIdx===modalList.length-1?'disabled':''}>Next &rsaquo;</button>`;
+  } else { f.style.display = 'none'; f.innerHTML = ''; }
+}
+function showWine(){
+  const w = modalList[modalIdx];
+  if(!w) return;
+  const content = document.getElementById('wine-modal-content');
+  content.innerHTML = wineDetailHtml(w);
+  content.scrollTop = 0;
+  updateFoot();
+  const ed = document.getElementById('dm-edit');
+  ed.style.display = canEdit ? '' : 'none';
+  ed.href = 'wine-editor.html' + (w.id ? '?edit=' + encodeURIComponent(w.id) : '');
+  document.getElementById('wine-modal-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function openWine(i){ if(!currentList[i]) return; modalList = currentList; modalIdx = i; showWine(); }
+function wineGo(n){ const k = modalIdx + n; if(k < 0 || k >= modalList.length) return; modalIdx = k; showWine(); }
+function closeWine(){
+  document.getElementById('wine-modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  modalList = []; modalIdx = -1;
+  updateFoot();
+}
+document.addEventListener('keydown', (e) => {
+  if(!document.getElementById('wine-modal-overlay').classList.contains('open')) return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+  if(e.key === 'Escape') closeWine();
+  else if(e.key === 'ArrowRight') wineGo(1);
+  else if(e.key === 'ArrowLeft') wineGo(-1);
+});
+
+/* ── Data ── */
+function refresh(){ if(currentSec || document.getElementById('wn-search').value.trim()) renderList(); else renderHome(); }
+function loadWines(){
+  return db.collection('wines').get().then(snap => {
+    WINES = snap.docs.map(doc => Object.assign({ id: doc.id }, doc.data())).sort((a, b) => (a.order||0) - (b.order||0));
+    refresh();
+  }).catch(err => {
+    document.getElementById('wn-view').innerHTML = '<p style="opacity:.6">Could not load wines: ' + esc(err && err.message) + '</p>';
+  });
+}
+renderHome();
+auth.onAuthStateChanged((user) => {
+  if(!user){ window.location.href = 'index.html'; return; }
+  if(typeof logAccess === 'function') logAccess(user, 'page_view', 'wine-gallery.html');
+  canEdit = WN_EDITORS.indexOf(user.email) >= 0;
+  document.getElementById('editorLink').style.display = canEdit ? '' : 'none';
+  loadWines();
+});
+</script>
+</body>
+</html>
