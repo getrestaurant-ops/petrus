@@ -93,24 +93,28 @@ textarea.in { resize:vertical; line-height:1.45; }
 /* ── The menu sheet. Same markup for the preview and for printing; size comes from the paper. ── */
 .mn-sheet { background:#fff; color:#111; font-family:'Goudy Old Style','Sorts Mill Goudy',Georgia,serif; font-variant-numeric:lining-nums; font-feature-settings:'lnum' 1; text-align:center;  overflow:hidden; transform-origin:top left; position:relative; }
 .mn-inner { display:flex; flex-direction:column; }
-.mn-sec { font-weight:700; font-size:16.5px; letter-spacing:.16em; text-transform:uppercase; display:flex; align-items:flex-end; justify-content:center; padding-bottom:14px; }
-.mn-dish { overflow:visible; }
-.mn-dn { font-weight:700; font-size:15.5px; line-height:1.25; }
-.mn-dd { font-size:15.5px; line-height:1.3; margin-top:1px; }
-.mn-nt { font-size:14.2px; font-style:italic; line-height:1.15; margin-top:2px; }
-.mn-spec { padding:20px 0 0; }
-.mn-frame { height:100%; padding:0 17%; display:flex; flex-direction:column; }
+/* One rhythm for the whole sheet: every block of text is followed by the same 18px gap (before scaling),
+   whether it has a description, a note or neither. */
+.mn-sec { font-weight:700; font-size:16.5px; letter-spacing:.16em; text-transform:uppercase; line-height:20px; padding:12px 0; }
+.mn-zone:first-child .mn-sec { padding-top:0; }
+.mn-dish { margin-bottom:18px; }
+.mn-dn { font-weight:700; font-size:15.5px; line-height:20px; }
+.mn-dd { font-size:15.5px; line-height:20px; }
+.mn-nt { font-size:14.2px; font-style:italic; line-height:20px; padding-bottom:1.2px; }
+.mn-pad { height:0; }
+.mn-spec { padding:4px 0 14px; }
+.mn-frame { padding:0 17%; display:flex; flex-direction:column; }
 .mn-rule { display:flex; align-items:center; gap:14px; height:26px; flex:0 0 auto; }
 .mn-rule i { flex:1; height:.7px; background:#555; }
 .mn-rule span { font-size:12px; letter-spacing:.3em; font-weight:700; padding-left:.3em; }
-.mn-intro { font-style:italic; font-size:15.3px; height:38px; line-height:20px; }
-.mn-mid { flex:1; display:flex; flex-direction:column; justify-content:center; }
-.mn-items { flex:0 0 auto; }
-.mn-price { font-size:15.5px; margin-top:2px; }
-.mn-foot { margin-top:auto; }
-.mn-close { font-weight:700; font-size:18px; padding-top:14px; }
-.mn-notes { font-size:12.8px; line-height:1.55; margin-top:8px; color:#222; }
-
+.mn-mid { display:flex; flex-direction:column; justify-content:center; padding:20px 0 16px; }
+.mn-intro { font-style:italic; font-size:15.3px; line-height:20px; margin-bottom:18px; }
+.mn-it { margin-bottom:18px; }
+.mn-it:last-child { margin-bottom:0; }
+.mn-price { font-size:15.5px; line-height:20px; }
+.mn-foot { margin-top:auto; padding-top:8px; }
+.mn-close { font-weight:700; font-size:18px; line-height:22px; }
+.mn-notes { font-size:12.8px; line-height:1.55; margin-top:5px; color:#222; }
 /* ── Print: only the sheet, on the chosen paper (the @page size is injected when printing) ── */
 #printRoot { display:none; }
 @media print {
@@ -163,11 +167,11 @@ textarea.in { resize:vertical; line-height:1.45; }
 const MN_EDITORS = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local'];
 // Paper sizes. Pixels are CSS px (96 per inch). The menu card is 17.8 cm wide by 29.6 cm tall.
 const PAPERS = {
-  card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56 },
-  letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56 }
+  card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56, k:0.79 },
+  letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56, k:0.74 }
 };
 function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
-const SLOT = 60, HEAD = 56, SPEC_SLOT = 64, SPEC_FIX = 150, FOOT = 124;
+const GAP = 18, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, SPEC_PAD = 36;   // px at full size, before the sheet is scaled to fit
 
 const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
 function dish(n, d, note){ return { n:n, d:d || '', note:note || '' }; }
@@ -201,36 +205,46 @@ let canEdit = false, dirty = false, me = null;
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
-/* ── Sheet layout ── */
-function zoneH(s){
-  if(s.type === 'spec') return SPEC_FIX + Math.max(s.slots, s.items.length) * SPEC_SLOT;
-  return HEAD + Math.max(s.slots, s.dishes.length) * SLOT;
-}
-function layoutScale(m){
-  const P = paperOf(m), avail = P.h - 2 * P.padY;
-  const total = m.sections.filter(s => s.type !== 'spec' || s.on).reduce((a, s) => a + zoneH(s), 0) + FOOT;
-  return Math.min(1, avail / total);
-}
+/* ── Sheet layout ──
+   Spacing rule: every block of text (a dish with or without a note, a specialities item) is followed
+   by the same gap, so the space before the next title is always the same. Empty dish slots keep the
+   titles of the sections below in the same place when a section has fewer dishes than its space.
+   A note (for example the supplement) adds its own line, so the space around it stays the same. ── */
 function sheetHtml(m, forPrint){
-  const P = paperOf(m), k = layoutScale(m), avail = P.h - 2 * P.padY;
+  const P = paperOf(m);
   const size = forPrint ? `width:${P.wcss};height:calc(${P.hcss} - 1px)` : `width:${P.w}px;height:${P.h}px`;
   let z = '';
   m.sections.forEach(s => {
     if(s.type === 'spec'){
       if(!s.on) return;
-      const items = s.items.map(it => `<div style="height:${SPEC_SLOT}px"><div class="mn-dn">${esc(it.n)}</div><div class="mn-dd">${esc(it.d)}</div>${it.price ? `<div class="mn-price">${esc(it.price)}</div>` : ''}</div>`).join('');
+      const n = Math.max(s.slots, s.items.length);
+      const items = s.items.map(it => `<div class="mn-it"><div class="mn-dn">${esc(it.n)}</div><div class="mn-dd">${esc(it.d)}</div>${it.price ? `<div class="mn-price">${esc(it.price)}</div>` : ''}</div>`).join('');
+      const minMid = SPEC_PAD + SPEC_INTRO + n * SPEC_ITEM + (n - 1) * GAP;
       const rule = '<div class="mn-rule"><i></i><span>&bull;&nbsp;&#9670;&nbsp;&bull;</span><i></i></div>';
-      z += `<div class="mn-spec" style="height:${zoneH(s)}px"><div class="mn-frame">${rule}<div class="mn-mid"><div class="mn-intro">${esc(s.intro)}</div><div class="mn-items">${items}</div></div>${rule}</div></div>`;
+      z += `<div class="mn-spec mn-zone"><div class="mn-frame">${rule}<div class="mn-mid" style="min-height:${minMid}px"><div class="mn-intro">${esc(s.intro)}</div><div>${items}</div></div>${rule}</div></div>`;
     } else {
-      const ds = s.dishes.map(d => `<div class="mn-dish" style="height:${SLOT}px"><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>`).join('');
-      z += `<div style="height:${zoneH(s)}px"><div class="mn-sec" style="height:${HEAD}px">${esc(s.title)}</div>${ds}</div>`;
+      const ds = s.dishes.map(d => `<div class="mn-dish"><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>`).join('');
+      const empty = Math.max(0, s.slots - s.dishes.length);
+      z += `<div class="mn-zone"><div class="mn-sec">${esc(s.title)}</div>${ds}<div class="mn-pad" style="height:${empty * EMPTY_SLOT}px"></div></div>`;
     }
   });
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
   const open = forPrint ? `<div style="transform:translateX(${shiftOf(m.paper in PAPERS ? m.paper : 'card')}mm)">` : '', close = forPrint ? '</div>' : '';
-  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px">${open}<div class="mn-inner" style="height:${avail / k}px;zoom:${k}">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div>${close}</div>`;
+  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px">${open}<div class="mn-inner">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div>${close}</div>`;
 }
-
+// Scale the content so it fits the page. Measured on the real layout, so wrapped lines are counted too.
+// The sheet must be on screen (or off-screen but displayed) when this runs.
+function fitSheet(sheet, m){
+  const P = paperOf(m), avail = P.h - 2 * P.padY;
+  const inner = sheet.querySelector('.mn-inner');
+  inner.style.zoom = 1; inner.style.height = 'auto';
+  let natural = 0;
+  Array.prototype.forEach.call(inner.children, ch => { natural += ch.offsetHeight; });
+  const k = Math.min(P.k, avail / Math.max(natural, 1));   // same type size on every menu; it only shrinks when the content does not fit
+  inner.style.height = (avail / k) + 'px';
+  inner.style.zoom = k;
+  return k;
+}
 /* ── Preview ── */
 let pvQueued = false, pvMode = 'width';
 function setPv(m){ pvMode = m; drawPreviewNow(); }
@@ -248,13 +262,14 @@ function drawPreviewNow(){
   host.style.width = (P.w * sc) + 'px';
   host.style.height = (P.h * sc) + 'px';
   host.innerHTML = sheetHtml(M);
+  const k = fitSheet(host.firstChild, M);
   host.firstChild.style.transform = 'scale(' + sc + ')';
-  const k = layoutScale(M);
   document.getElementById('pvtxt').textContent = paperOf(M).label + ' \u00b7 fits at ' + Math.round(k * 100) + '%';
   document.getElementById('pvb1').className = 'mini' + (pvMode === 'page' ? ' on' : '');
   document.getElementById('pvb2').className = 'mini' + (pvMode === 'width' ? ' on' : '');
 }
 window.addEventListener('resize', () => { if(M) drawPreview(); });
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(M) drawPreviewNow(); });
 
 /* ── List ── */
 function fmtDate(t){
@@ -457,6 +472,9 @@ function printMenu(asPdf){
   if(!M) return;
   const root = document.getElementById('printRoot');
   root.innerHTML = sheetHtml(M, true);
+  root.style.cssText = 'display:block;position:absolute;left:-10000px;top:0';   // measure it while it is laid out
+  fitSheet(root.firstChild, M);
+  root.style.cssText = '';
   const pageStyle = document.createElement('style');
   pageStyle.id = 'pageSize';
   pageStyle.textContent = '@page { size:' + paperOf(M).page + '; margin:0; }';
