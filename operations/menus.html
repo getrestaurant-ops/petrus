@@ -149,6 +149,7 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-head { font-weight:700; font-size:22px; line-height:28px; letter-spacing:.03em; padding-bottom:34px; }
 .mn-sep { font-size:15.5px; line-height:20px; height:20px; }
 .mn-lines { padding-top:14px; }
+.mn-lines.pg { padding-top:20px; }
 .mn-ln { font-size:15.5px; line-height:20px; }
 .mn-ln.b { font-weight:700; }
 .mn-ln.big { font-size:17.5px; line-height:26px; }
@@ -271,7 +272,8 @@ function tastingMenu(name, heading, dishes, price, pairs){
   return { name:name, kind:'tasting', paper:'card', layout:'fixed', close:'', notes:PRESTIGE_NOTES, sections:[
     { type:'heading', text:heading },
     { type:'dishes', title:'Courses', hideTitle:true, sep:'~', slots:7, dishes:dishes },
-    { type:'pairings', price:price, items:pairs }
+    { type:'price', text:price },
+    { type:'pairings', items:pairs }
   ], variants:[] };
 }
 function prestigeSeed(){
@@ -445,9 +447,11 @@ function sheetHtml(m, forPrint, noShift){
       z += `<div class="mn-spec mn-zone"><div class="mn-frame">${rule}<div class="mn-mid" style="min-height:${minMid}px"><div class="mn-intro">${esc(s.intro)}</div><div>${items}</div></div>${rule}</div></div>`;
     } else if(s.type === 'heading'){
       z += `<div class="mn-zone"><div class="mn-head">${esc(s.text)}</div></div>`;
+    } else if(s.type === 'price'){
+      if(s.text) z += `<div class="mn-zone"><div class="mn-fixed mn-lines"><div class="mn-ln b big">${esc(s.text)}</div></div></div>`;
     } else if(s.type === 'pairings'){
       const its = (s.items || []).filter(x => x.n || x.p);
-      z += `<div class="mn-zone"><div class="mn-fixed mn-lines">${s.price ? `<div class="mn-ln b big">${esc(s.price)}</div>${its.length ? '<div class="mn-ln gap"></div>' : ''}` : ''}${its.map(x => `<div class="mn-ln">${esc(x.n)}${x.p ? ' ' + esc(x.p) : ''}</div>`).join('')}</div></div>`;
+      z += `<div class="mn-zone"><div class="mn-fixed mn-lines pg">${its.map(x => `<div class="mn-ln">${esc(x.n)}${x.p ? ' ' + esc(x.p) : ''}</div>`).join('')}</div></div>`;
     } else if(s.type === 'lines'){
       z += `<div class="mn-zone"><div class="mn-fixed mn-lines">${(s.lines || []).map(l => l.t ? `<div class="mn-ln${l.b ? ' b' : ''}${l.big ? ' big' : ''}">${esc(l.t)}</div>` : '<div class="mn-ln gap"></div>').join('')}</div></div>`;
     } else {
@@ -577,18 +581,27 @@ function linesToPairings(s){
     const m = /^(.*?)\s*(\u00a3\s?[\d.,]+.*)$/.exec(tx);
     items.push(m ? { n:m[1].trim(), p:m[2].trim() } : { n:tx, p:'' });
   });
-  s.type = 'pairings'; s.price = price; s.items = items; delete s.lines;
+  s.type = 'pairings'; s.price = price; s.items = items; delete s.lines;   // the price is split off into its own block by normalise
 }
 function normalise(m){
   if(m.layout !== 'fixed') m.layout = 'balanced';
   if(!PAPERS[m.paper]) m.paper = 'card';
   if(m.fontPt !== undefined && isNaN(parseFloat(m.fontPt))) delete m.fontPt;
+  // Older menus: free text lines, or a pairings block that also held the menu price. The menu price is its own block.
+  for(let i = 0; i < m.sections.length; i++){
+    const s = m.sections[i];
+    if(s.type === 'lines') linesToPairings(s);
+    if(s.type === 'pairings' && Object.prototype.hasOwnProperty.call(s, 'price')){
+      const pr = s.price; delete s.price;
+      if(pr){ m.sections.splice(i, 0, { id:uid(), type:'price', text:pr }); i++; }
+    }
+  }
   m.sections.forEach(s => {
     if(!s.id) s.id = uid();
-    if(s.type === 'lines') linesToPairings(s);
     if(s.type === 'spec'){ s.items = s.items || []; s.slots = s.slots || 2; if(s.on === undefined) s.on = true; s.items.forEach(it => { if(!it.id) it.id = uid(); }); }
     else if(s.type === 'dishes'){ s.dishes = s.dishes || []; s.slots = s.slots || 4; s.dishes.forEach(d => { if(!d.id) d.id = uid(); }); }
-    else if(s.type === 'pairings'){ s.items = s.items || []; if(s.price === undefined) s.price = ''; }
+    else if(s.type === 'pairings'){ s.items = s.items || []; }
+    else if(s.type === 'price'){ s.text = s.text || ''; }
   });
   if(!Array.isArray(m.variants)) m.variants = [];
   m.variants.forEach(v => {
@@ -785,10 +798,14 @@ function renderForm(){
         <input class="in b" value="${esc(s.text)}" placeholder="For example PRESTIGE MENU" oninput="M.sections[${i}].text=this.value;edited()"></div>`;
       return;
     }
+    if(s.type === 'price'){
+      h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Menu price</span></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove">&times;</button></div>
+        <input class="in b" value="${esc(s.text)}" placeholder="\u00a3155 per person" oninput="M.sections[${i}].text=this.value;edited()"></div>`;
+      return;
+    }
     if(s.type === 'pairings'){
       h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Wine pairings</span></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove">&times;</button></div>`
-        + field('Price per person', `<input class="in b" value="${esc(s.price)}" placeholder="\u00a3155 per person" oninput="M.sections[${i}].price=this.value;edited()">`)
-        + `<div class="pgrow" style="margin-top:14px"><span></span><span class="lbl" style="font-size:9px">Pairing</span><span class="lbl" style="font-size:9px">Price</span><span></span></div>`
+        + `<div class="pgrow" style="margin-top:6px"><span></span><span class="lbl" style="font-size:9px">Pairing</span><span class="lbl" style="font-size:9px">Price</span><span></span></div>`
         + (s.items || []).map((x, j) => `<div class="pgrow"><div class="mv"><button type="button" onclick="movePg(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="movePg(${i},${j},1)" ${j === s.items.length - 1 ? 'disabled' : ''}>&darr;</button></div>
           <input class="in" value="${esc(x.n)}" placeholder="For example Matching wines" oninput="M.sections[${i}].items[${j}].n=this.value;edited()">
           <input class="in" value="${esc(x.p)}" placeholder="\u00a3" oninput="M.sections[${i}].items[${j}].p=this.value;edited()">
@@ -842,7 +859,7 @@ function renderForm(){
     + field('Closing line', `<input class="in b" value="${esc(M.close)}" oninput="M.close=this.value;edited()">`)
     + field('Notes at the foot (one line per row)', `<textarea class="in" rows="5" oninput="M.notes=this.value;edited()">${esc(M.notes)}</textarea>`)
     + `<div class="hint">The closing line and the notes always sit at the foot of the page, in the same place.</div></div>`;
-  h += `<div class="addbar"><button type="button" class="btn" onclick="addSection()">+ Add section</button>${M.sections.some(s => s.type === 'spec') ? '' : `<button type="button" class="btn" onclick="addSpec()">+ Add specialities box</button>`}<button type="button" class="btn" onclick="addHeading()">+ Add heading</button><button type="button" class="btn" onclick="addPairings()">+ Add wine pairings</button></div>`;
+  h += `<div class="addbar"><button type="button" class="btn" onclick="addSection()">+ Add section</button>${M.sections.some(s => s.type === 'spec') ? '' : `<button type="button" class="btn" onclick="addSpec()">+ Add specialities box</button>`}<button type="button" class="btn" onclick="addHeading()">+ Add heading</button><button type="button" class="btn" onclick="addPrice()">+ Add menu price</button><button type="button" class="btn" onclick="addPairings()">+ Add wine pairings</button></div>`;
   const pl = document.getElementById('pl'), top = pl.scrollTop;
   pl.innerHTML = h;
   pl.scrollTop = top;
@@ -890,7 +907,8 @@ function setLn(i, j, f, v){ M.sections[i].lines[j][f] = !!v; edited(); }
 function addLn(i, blank){ M.sections[i].lines.push({ t:blank ? '' : 'New line' }); structural(); }
 function delLn(i, j){ M.sections[i].lines.splice(j, 1); structural(); }
 function moveLn(i, j, d){ const a = M.sections[i].lines, k = j + d; if(k < 0 || k >= a.length) return; const x = a[j]; a[j] = a[k]; a[k] = x; structural(); }
-function addPairings(){ M.sections.push({ id:uid(), type:'pairings', price:'\u00a3 per person', items:[] }); structural(); }
+function addPrice(){ M.sections.push({ id:uid(), type:'price', text:'\u00a3 per person' }); structural(); }
+function addPairings(){ M.sections.push({ id:uid(), type:'pairings', items:[] }); structural(); }
 function addPg(i){ M.sections[i].items.push({ n:'', p:'' }); structural(); }
 function delPg(i, j){ M.sections[i].items.splice(j, 1); structural(); }
 function movePg(i, j, d){ const a = M.sections[i].items, k = j + d; if(k < 0 || k >= a.length) return; const x = a[j]; a[j] = a[k]; a[k] = x; structural(); }
