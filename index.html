@@ -455,6 +455,7 @@ body {
       <section class="dept">
         <h2 class="dept-name" id="deptMgmt">Management</h2>
         <a href="operations.html" class="nav-btn" data-section="operations">Operations</a>
+        <a href="operations/rota.html" class="nav-btn" data-only="doriane@petrus.local" style="display:none">Rota</a>
       </section>
       <section class="dept dept-empty">
         <h2 class="dept-name" id="deptBoh">Kitchen</h2>
@@ -568,6 +569,8 @@ auth.onAuthStateChanged((user) => {
     nav.querySelectorAll('.nav-btn').forEach(btn => {
       const section = btn.getAttribute('data-section');
       btn.style.display = (guest && section !== 'training') ? 'none' : '';
+      var only = btn.getAttribute('data-only');
+      if (only) btn.style.display = (user.email === only) ? '' : 'none';   // personal shortcut (Rota, view only)
     });
     // A department with nothing visible for this user is hidden (guest sees Training only).
     nav.querySelectorAll('.dept').forEach(function(d){

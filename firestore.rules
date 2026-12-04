@@ -17,7 +17,7 @@ service cloud.firestore {
     // Who can edit Food DISHES: the managers above plus Irena (dishes only —
     // she is NOT a manager, so this does not grant producers/wines/notes access).
     function canEditDishes() {
-      return isManager() || (signedIn() && request.auth.token.email == 'irena@petrus.local');
+      return isManager() || (signedIn() && (request.auth.token.email == 'irena@petrus.local' || request.auth.token.email == 'doriane@petrus.local'));
     }
 
     // Who can use the Operations section (matches PETRUS_ACCESS in auth.js):
@@ -144,17 +144,21 @@ service cloud.firestore {
       return isFiorella() || (signedIn() && request.auth.token.email == 'milena@petrus.local');
     }
     // Any Petrus team member (not the guest account): may READ the timetable.
+    // Rota is read-only for Doriane (no other Operations access).
+    function canViewRota() {
+      return canOperations() || (signedIn() && request.auth.token.email == 'doriane@petrus.local');
+    }
     function isTeam() {
       return signedIn() && request.auth.token.email != 'guest@petrus.local';
     }
     // main = full team table (incl. min/max hours) -> Operations only.
     // public = names / teams / order only -> whole team (staff view of the rota).
     match /rota2_config/{docId} {
-      allow read: if canOperations();   // only Fiorella, Milena, Orson, Liza open the rota (the 'public' staff copy is no longer served)
+      allow read: if canViewRota();   // Fiorella, Milena, Orson, Liza and Doriane (view only) open the rota (the 'public' staff copy is no longer served)
       allow write: if canEditRota();
     }
     match /rota2_weeks/{weekId} {
-      allow read: if canOperations();   // same four people; the rest of the team has no access
+      allow read: if canViewRota();   // same people; the rest of the team has no access
       allow write: if canEditRotaWeeks();
     }
 

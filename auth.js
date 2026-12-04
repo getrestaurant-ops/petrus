@@ -33,6 +33,7 @@ var PETRUS_ACCESS = {
   'irena@petrus.local':    ['training'],
   'david@petrus.local':    ['training'],
   'liza@petrus.local':     ['training','operations'],
+  'doriane@petrus.local':  ['training'],
   'milena@petrus.local':   ['training','sommeliers','operations'],
   'orson@petrus.local':    ['training','operations'],
   'fiorella@petrus.local': ['training','sommeliers','operations','admin'],
@@ -54,6 +55,7 @@ var PETRUS_TEAM = [
   { email:'cain@petrus.local',     name:'Cain' },
   { email:'emmanuel@petrus.local', name:'Emmanuel' },
   { email:'irena@petrus.local',    name:'Irena' },
+  { email:'doriane@petrus.local',  name:'Doriane' },
 ];
 
 // Pages that belong to each section (for the URL guard).
