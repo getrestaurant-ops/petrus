@@ -149,7 +149,7 @@ textarea.in { resize:vertical; line-height:1.45; }
 <script>
 /* ============================================================
    Menus (Operations). One Letter sheet per menu, edited in a form
-   with a live preview. Saved in Firestore `menus`.
+   with a live preview. Saved in Firestore `print_menus` (the name `menus` already held other documents).
    Layout rule: each section reserves a fixed number of dish slots, so
    titles, the specialities box and the closing line / notes always sit
    in the same place, whether a section has 2, 3 or 5 dishes.
@@ -263,8 +263,8 @@ function renderList(){
   document.getElementById('view').innerHTML = LIST.length ? `<div class="ml">${rows}</div>` : `<div class="empty">No menus yet.${canEdit ? ' Start with a new menu or with the 18.11 menu.' : ''}</div>`;
 }
 function loadList(){
-  return db.collection('menus').get().then(snap => {
-    LIST = snap.docs.map(d => Object.assign({ id:d.id }, d.data())).map(x => ({ id:x.id, name:x.name || (x.data && x.data.name) || 'Untitled', updatedAt:x.updatedAt, updatedBy:x.updatedBy }));
+  return db.collection('print_menus').get().then(snap => {
+    LIST = snap.docs.map(d => Object.assign({ id:d.id }, d.data())).filter(x => x.data && Array.isArray(x.data.sections)).map(x => ({ id:x.id, name:x.name || (x.data && x.data.name) || 'Untitled', updatedAt:x.updatedAt, updatedBy:x.updatedBy }));
     LIST.sort((a, b) => ((b.updatedAt && b.updatedAt.seconds) || 0) - ((a.updatedAt && a.updatedAt.seconds) || 0));
     if(!M) renderList();
   }).catch(err => {
@@ -287,16 +287,19 @@ function enterEditor(m, id){
 }
 function newMenu(seed){ if(!canEdit) return; enterEditor(seed ? seedMenu() : blankMenu(), null); if(seed) dirty = true; setDirty(true); }
 function openMenu(id){
-  db.collection('menus').doc(id).get().then(doc => {
+  db.collection('print_menus').doc(id).get().then(doc => {
     if(!doc.exists) return;
     const d = doc.data();
-    const m = d.data || {}; m.name = d.name || m.name || 'Untitled';
+    if(!d.data || !Array.isArray(d.data.sections)){ alert('This item is not a menu made here, so it cannot be opened.'); return; }
+    const m = d.data; m.name = d.name || m.name || 'Untitled';
     enterEditor(m, id);
   }).catch(err => alert('Could not open the menu: ' + (err && err.message)));
 }
 function dupMenu(id){
-  db.collection('menus').doc(id).get().then(doc => {
-    const d = doc.data(), m = d.data || {};
+  db.collection('print_menus').doc(id).get().then(doc => {
+    const d = doc.data();
+    if(!d.data || !Array.isArray(d.data.sections)) return;
+    const m = d.data;
     m.name = (d.name || 'Untitled') + ' (copy)';
     enterEditor(m, null); setDirty(true);
   });
@@ -304,7 +307,7 @@ function dupMenu(id){
 function delMenu(id){
   const x = LIST.find(i => i.id === id);
   if(!window.confirm('Delete \u201c' + ((x && x.name) || 'this menu') + '\u201d? This removes it for everyone.')) return;
-  db.collection('menus').doc(id).delete().then(() => { LIST = LIST.filter(i => i.id !== id); renderList(); })
+  db.collection('print_menus').doc(id).delete().then(() => { LIST = LIST.filter(i => i.id !== id); renderList(); })
     .catch(err => alert('Could not delete: ' + (err && err.message)));
 }
 function leaveEditor(){
@@ -409,7 +412,7 @@ function saveMenu(){
   const name = (M.name || '').trim() || 'Untitled';
   const payload = { name:name, data:clone(M), updatedAt:firebase.firestore.FieldValue.serverTimestamp(), updatedBy:(me && (me.displayName || me.email.split('@')[0])) || '' };
   btn.disabled = true;
-  const ref = MENU_ID ? db.collection('menus').doc(MENU_ID) : db.collection('menus').doc();
+  const ref = MENU_ID ? db.collection('print_menus').doc(MENU_ID) : db.collection('print_menus').doc();
   ref.set(payload).then(() => {
     MENU_ID = ref.id; setDirty(false); btn.disabled = false;
     history.replaceState({ menu:MENU_ID }, '');
