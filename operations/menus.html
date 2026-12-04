@@ -233,12 +233,15 @@ const PAPERS = {
 function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
 // Type size. The dish text prints at 15.5 css px * k, so k = pt / PT_PER_K. The size is chosen per menu, up to FONT_MAX,
 // and never larger than what still fits on one page.
-const PT_PER_K = 11.625, FONT_MIN = 7, FONT_MAX = 16, FONT_STEP = 0.2;
+const PT_PER_K = 11.625, FONT_MIN = 7, FONT_STEP = 0.2;
+// Prestige and Discovery share one layout (a tasting menu); they can use up to 16 pt. The other menus (ALC) stay at 10 pt.
+function kindOf(m){ return m.kind || ((m.sections || []).some(s => s.type === 'heading') ? 'tasting' : 'alc'); }
+function fontMax(m){ return kindOf(m) === 'tasting' ? 16 : 10; }
 let FIT = { k:0.79, pt:9.2, maxPt:10, wantPt:9.2 };
 function defaultPt(m){ return Math.round(paperOf(m).k * PT_PER_K * 10) / 10; }
 function wantedPt(m){
   const v = parseFloat(m.fontPt);
-  return isNaN(v) ? defaultPt(m) : Math.max(FONT_MIN, Math.min(FONT_MAX, v));
+  return isNaN(v) ? defaultPt(m) : Math.max(FONT_MIN, Math.min(fontMax(m), v));
 }
 const GAP = 18, SEPGAP = 20, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, SPEC_PAD = 36;   // px at full size, before the sheet is scaled to fit
 
@@ -264,7 +267,7 @@ function seedMenu(){
 }
 const PRESTIGE_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal';
 function tastingMenu(name, heading, dishes, lines){
-  return { name:name, paper:'card', layout:'fixed', close:'', notes:PRESTIGE_NOTES, sections:[
+  return { name:name, kind:'tasting', paper:'card', layout:'fixed', close:'', notes:PRESTIGE_NOTES, sections:[
     { type:'heading', text:heading },
     { type:'dishes', title:'Courses', hideTitle:true, sep:'~', slots:7, dishes:dishes },
     { type:'lines', lines:lines }
@@ -472,7 +475,7 @@ function fitSheet(sheet, m){
     Array.prototype.forEach.call(inner.children, ch => { h += ch.offsetHeight; });
     return h;
   };
-  const kCap = FONT_MAX / PT_PER_K;
+  const kCap = fontMax(m) / PT_PER_K;
   let maxK = kCap;
   if(natural(kCap) * kCap > avail){
     let lo = 0.35, hi = kCap;
@@ -490,7 +493,7 @@ function fitSheet(sheet, m){
     const free = Math.max(0, avail / k - h), zones = body.children.length;
     if(zones > 1) body.style.setProperty('--zg', Math.min(34, free / (zones + 1)) + 'px');
   }
-  FIT = { k:k, pt:k * PT_PER_K, maxPt:Math.min(FONT_MAX, Math.floor(maxK * PT_PER_K * 10) / 10), wantPt:wantPt };
+  FIT = { k:k, pt:k * PT_PER_K, maxPt:Math.min(fontMax(m), Math.floor(maxK * PT_PER_K * 10) / 10), wantPt:wantPt };
   return k;
 }
 /* ── Preview ── */
@@ -650,7 +653,7 @@ function renderEditor(){
   back.textContent = '\u2190 All menus'; back.setAttribute('href', '#');
   back.onclick = ev => { ev.preventDefault(); history.back(); };
   document.getElementById('acts').innerHTML = (canEdit ? `<span class="state" id="state">${dirty ? 'Unsaved changes' : 'Saved'}</span><button type="button" class="btn pri" id="btnSave" onclick="saveMenu()">Save</button>` : '')
-    + (canEdit ? `<span class="fontc" title="Size of the dish text, in points as printed. Scales the whole menu in proportion, except the prices and conditions, which keep their size. Up to ${FONT_MAX} pt, and never larger than what fits on one page. Use the same size on menus that face each other.">Font <button type="button" class="ib" id="fontDn" onclick="fontStep(-1)" aria-label="Smaller">&minus;</button><b id="fontVal"></b><button type="button" class="ib" id="fontUp" onclick="fontStep(1)" aria-label="Larger">+</button></span>` : '')
+    + (canEdit ? `<span class="fontc" title="Size of the dish text, in points as printed. Scales the whole menu in proportion, except the prices and conditions, which keep their size. Up to ${fontMax(M)} pt, and never larger than what fits on one page. Use the same size on menus that face each other.">Font <button type="button" class="ib" id="fontDn" onclick="fontStep(-1)" aria-label="Smaller">&minus;</button><b id="fontVal"></b><button type="button" class="ib" id="fontUp" onclick="fontStep(1)" aria-label="Larger">+</button></span>` : '')
     + `<label class="shift" title="Moves what the Print button sends to the printer sideways (not the PDF). Negative moves it to the left. Saved on this computer.">Print shift <input type="number" id="shiftIn" step="1" value="${shiftOf(M.paper)}" onchange="setShift(this.value)" aria-label="Print shift in millimetres"> mm</label>`
     + `<select class="psel" id="paperSel" onchange="setPaper(this.value)" aria-label="Paper size">${Object.keys(PAPERS).map(k => `<option value="${k}"${M.paper === k ? ' selected' : ''}>${esc(PAPERS[k].label)}</option>`).join('')}</select>`
     + (canEdit ? `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>` : '');
@@ -823,15 +826,15 @@ function updateFontUi(){
   val.title = reduced ? 'Reduced from ' + FIT.wantPt.toFixed(1) + ' pt so that everything fits on one page' : '';
   val.style.color = reduced ? '#b03a2e' : '';
   const up = document.getElementById('fontUp'), dn = document.getElementById('fontDn');
-  if(up) up.disabled = round1(FIT.wantPt + FONT_STEP) > Math.min(FONT_MAX, FIT.maxPt) + 0.001;
+  if(up) up.disabled = round1(FIT.wantPt + FONT_STEP) > Math.min(fontMax(M), FIT.maxPt) + 0.001;
   if(dn) dn.disabled = round1(FIT.wantPt - FONT_STEP) < FONT_MIN - 0.001;
 }
 function fontStep(d){
   if(!canEdit || !M) return;
   const next = round1(wantedPt(M) + d * FONT_STEP);
   if(next < FONT_MIN - 0.001) return;
-  if(d > 0 && next > Math.min(FONT_MAX, FIT.maxPt) + 0.001){
-    toast(next > FONT_MAX ? 'The largest size is ' + FONT_MAX + ' pt.' : 'A larger size would push text onto another page. The largest that fits is ' + FIT.maxPt.toFixed(1) + ' pt.');
+  if(d > 0 && next > Math.min(fontMax(M), FIT.maxPt) + 0.001){
+    toast(next > fontMax(M) ? 'The largest size for this menu is ' + fontMax(M) + ' pt.' : 'A larger size would push text onto another page. The largest that fits is ' + FIT.maxPt.toFixed(1) + ' pt.');
     return;
   }
   M.fontPt = next; setDirty(true); drawPreviewNow();
