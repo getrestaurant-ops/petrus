@@ -71,6 +71,9 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .lay { border:1px solid var(--line); border-radius:12px; background:var(--soft); padding:10px 12px; margin-top:14px; }
 .lay select { width:100%; margin-top:6px; }
 .lay p { font-size:12px; color:#8a8450; line-height:1.5; margin-top:8px; }
+.fontc { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--gold-dark); }
+.fontc b { min-width:58px; text-align:center; font-weight:600; color:var(--ink); }
+.fontc .ib { width:26px; height:26px; }
 .shift { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--gold-dark); }
 .shift input { width:58px; border:1px solid var(--line); border-radius:10px; padding:7px 8px; font:500 12px var(--sans); color:var(--ink); background:#fff; outline:none; }
 .shift input:focus { border-color:var(--gold); }
@@ -164,7 +167,10 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-it { margin-bottom:18px; }
 .mn-it:last-child { margin-bottom:0; }
 .mn-price { font-size:15.5px; line-height:20px; }
-.mn-foot { margin-top:auto; padding-top:8px; }
+/* Prices and conditions keep the same printed size whatever the font size of the menu: they are scaled back by --fz. */
+.mn-fixed { zoom:var(--fz,1); }
+.mn-foot { margin-top:auto; }
+.mn-foot .mn-fixed { padding-top:8px; }
 .mn-close { font-weight:700; font-size:18px; line-height:22px; }
 .mn-notes { font-size:12.8px; line-height:1.55; margin-top:5px; color:#222; }
 /* ── Print: only the sheet, on the chosen paper (the @page size is injected when printing) ── */
@@ -225,6 +231,15 @@ const PAPERS = {
   letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56, k:0.74 }
 };
 function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
+// Type size. The dish text prints at 15.5 css px * k, so k = pt / PT_PER_K. The size is chosen per menu, up to FONT_MAX,
+// and never larger than what still fits on one page.
+const PT_PER_K = 11.625, FONT_MIN = 7, FONT_MAX = 10, FONT_STEP = 0.2;
+let FIT = { k:0.79, pt:9.2, maxPt:10, wantPt:9.2 };
+function defaultPt(m){ return Math.round(paperOf(m).k * PT_PER_K * 10) / 10; }
+function wantedPt(m){
+  const v = parseFloat(m.fontPt);
+  return isNaN(v) ? defaultPt(m) : Math.max(FONT_MIN, Math.min(FONT_MAX, v));
+}
 const GAP = 18, SEPGAP = 30, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, SPEC_PAD = 36;   // px at full size, before the sheet is scaled to fit
 
 const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
@@ -427,7 +442,7 @@ function sheetHtml(m, forPrint, noShift){
     } else if(s.type === 'heading'){
       z += `<div class="mn-zone"><div class="mn-head">${esc(s.text)}</div></div>`;
     } else if(s.type === 'lines'){
-      z += `<div class="mn-zone mn-lines">${(s.lines || []).map(l => l.t ? `<div class="mn-ln${l.b ? ' b' : ''}${l.big ? ' big' : ''}">${esc(l.t)}</div>` : '<div class="mn-ln gap"></div>').join('')}</div>`;
+      z += `<div class="mn-zone"><div class="mn-fixed mn-lines">${(s.lines || []).map(l => l.t ? `<div class="mn-ln${l.b ? ' b' : ''}${l.big ? ' big' : ''}">${esc(l.t)}</div>` : '<div class="mn-ln gap"></div>').join('')}</div></div>`;
     } else {
       // A separator (for example ~) goes between the dishes. Each dish then takes 40 + SEPGAP + 20 + SEPGAP px, and an empty slot
       // takes the same, so every dish stays at the same height on a facing page whatever the number of dishes.
@@ -439,25 +454,42 @@ function sheetHtml(m, forPrint, noShift){
   });
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
   const open = forPrint ? `<div style="transform:translateX(${noShift ? 0 : shiftOf(m.paper in PAPERS ? m.paper : 'card')}mm)">` : '', close = forPrint ? '</div>' : '';
-  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px">${open}<div class="mn-inner"><div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div>${close}</div>`;
+  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px">${open}<div class="mn-inner"><div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot"><div class="mn-fixed">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div>${close}</div>`;
 }
 // Scale the content so it fits the page. Measured on the real layout, so wrapped lines are counted too.
 // The sheet must be on screen (or off-screen but displayed) when this runs.
 function fitSheet(sheet, m){
-  const P = paperOf(m), avail = P.h - 2 * P.padY;
+  const P = paperOf(m), avail = P.h - 2 * P.padY, W = P.w - 2 * P.padX;
   const inner = sheet.querySelector('.mn-inner'), body = inner.querySelector('.mn-body');
-  inner.style.zoom = 1; inner.style.height = 'auto';
-  body.style.setProperty('--zg', '0px');
-  let natural = 0;
-  Array.prototype.forEach.call(inner.children, ch => { natural += ch.offsetHeight; });
-  const k = Math.min(P.k, avail / Math.max(natural, 1));   // same type size on every menu; it only shrinks when the content does not fit
+  // Height of the content when the type is scaled by k. The sheet is scaled with CSS zoom, so the text wraps as if
+  // the inner box were W / k wide; the same is done here (at zoom 1) so the measure matches what is printed.
+  const natural = k => {
+    inner.style.zoom = 1; inner.style.height = 'auto'; inner.style.width = (W / k) + 'px';
+    inner.style.setProperty('--fz', String(P.k / k));
+    body.style.setProperty('--zg', '0px');
+    let h = 0;
+    Array.prototype.forEach.call(inner.children, ch => { h += ch.offsetHeight; });
+    return h;
+  };
+  const kCap = FONT_MAX / PT_PER_K;
+  let maxK = kCap;
+  if(natural(kCap) * kCap > avail){
+    let lo = 0.35, hi = kCap;
+    for(let i = 0; i < 12; i++){ const mid = (lo + hi) / 2; if(natural(mid) * mid <= avail) lo = mid; else hi = mid; }
+    maxK = lo;
+  }
+  const wantPt = wantedPt(m), k = Math.min(wantPt / PT_PER_K, maxK);
+  const h = natural(k);
+  inner.style.width = (W / k) + 'px';
+  inner.style.setProperty('--fz', String(P.k / k));
   inner.style.height = (avail / k) + 'px';
   inner.style.zoom = k;
   if(m.layout !== 'fixed'){
     // Share the free space between the sections, up to a limit; the rest is left above and below (centred).
-    const free = Math.max(0, avail / k - natural), zones = body.children.length;
+    const free = Math.max(0, avail / k - h), zones = body.children.length;
     if(zones > 1) body.style.setProperty('--zg', Math.min(34, free / (zones + 1)) + 'px');
   }
+  FIT = { k:k, pt:k * PT_PER_K, maxPt:Math.min(FONT_MAX, Math.floor(maxK * PT_PER_K * 10) / 10), wantPt:wantPt };
   return k;
 }
 /* ── Preview ── */
@@ -480,7 +512,8 @@ function drawPreviewNow(){
   host.innerHTML = sheetHtml(RM);
   const k = fitSheet(host.firstChild, RM);
   host.firstChild.style.transform = 'scale(' + sc + ')';
-  document.getElementById('pvtxt').textContent = paperOf(M).label + ' \u00b7 fits at ' + Math.round(k * 100) + '%';
+  document.getElementById('pvtxt').textContent = paperOf(M).label + ' \u00b7 text ' + FIT.pt.toFixed(1) + ' pt';
+  updateFontUi();
   document.getElementById('pvb1').className = 'mini' + (pvMode === 'page' ? ' on' : '');
   document.getElementById('pvb2').className = 'mini' + (pvMode === 'width' ? ' on' : '');
 }
@@ -527,6 +560,7 @@ function loadList(){
 function normalise(m){
   if(m.layout !== 'fixed') m.layout = 'balanced';
   if(!PAPERS[m.paper]) m.paper = 'card';
+  if(m.fontPt !== undefined && isNaN(parseFloat(m.fontPt))) delete m.fontPt;
   m.sections.forEach(s => {
     if(!s.id) s.id = uid();
     if(s.type === 'spec'){ s.items = s.items || []; s.slots = s.slots || 2; if(s.on === undefined) s.on = true; s.items.forEach(it => { if(!it.id) it.id = uid(); }); }
@@ -615,6 +649,7 @@ function renderEditor(){
   back.textContent = '\u2190 All menus'; back.setAttribute('href', '#');
   back.onclick = ev => { ev.preventDefault(); history.back(); };
   document.getElementById('acts').innerHTML = (canEdit ? `<span class="state" id="state">${dirty ? 'Unsaved changes' : 'Saved'}</span><button type="button" class="btn pri" id="btnSave" onclick="saveMenu()">Save</button>` : '')
+    + (canEdit ? `<span class="fontc" title="Size of the dish text, in points as printed. Scales the whole menu in proportion, except the prices and conditions, which keep their size. Up to ${FONT_MAX} pt, and never larger than what fits on one page. Use the same size on menus that face each other.">Font <button type="button" class="ib" id="fontDn" onclick="fontStep(-1)" aria-label="Smaller">&minus;</button><b id="fontVal"></b><button type="button" class="ib" id="fontUp" onclick="fontStep(1)" aria-label="Larger">+</button></span>` : '')
     + `<label class="shift" title="Moves what the Print button sends to the printer sideways (not the PDF). Negative moves it to the left. Saved on this computer.">Print shift <input type="number" id="shiftIn" step="1" value="${shiftOf(M.paper)}" onchange="setShift(this.value)" aria-label="Print shift in millimetres"> mm</label>`
     + `<select class="psel" id="paperSel" onchange="setPaper(this.value)" aria-label="Paper size">${Object.keys(PAPERS).map(k => `<option value="${k}"${M.paper === k ? ' selected' : ''}>${esc(PAPERS[k].label)}</option>`).join('')}</select>`
     + (canEdit ? `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>` : '');
@@ -777,6 +812,28 @@ function renderForm(){
   const pl = document.getElementById('pl'), top = pl.scrollTop;
   pl.innerHTML = h;
   pl.scrollTop = top;
+}
+function round1(x){ return Math.round(x * 10) / 10; }
+function updateFontUi(){
+  const val = document.getElementById('fontVal');
+  if(!val) return;
+  const reduced = FIT.pt < FIT.wantPt - 0.05;
+  val.textContent = FIT.pt.toFixed(1) + ' pt';
+  val.title = reduced ? 'Reduced from ' + FIT.wantPt.toFixed(1) + ' pt so that everything fits on one page' : '';
+  val.style.color = reduced ? '#b03a2e' : '';
+  const up = document.getElementById('fontUp'), dn = document.getElementById('fontDn');
+  if(up) up.disabled = round1(FIT.wantPt + FONT_STEP) > Math.min(FONT_MAX, FIT.maxPt) + 0.001;
+  if(dn) dn.disabled = round1(FIT.wantPt - FONT_STEP) < FONT_MIN - 0.001;
+}
+function fontStep(d){
+  if(!canEdit || !M) return;
+  const next = round1(wantedPt(M) + d * FONT_STEP);
+  if(next < FONT_MIN - 0.001) return;
+  if(d > 0 && next > Math.min(FONT_MAX, FIT.maxPt) + 0.001){
+    toast(next > FONT_MAX ? 'The largest size is ' + FONT_MAX + ' pt.' : 'A larger size would push text onto another page. The largest that fits is ' + FIT.maxPt.toFixed(1) + ' pt.');
+    return;
+  }
+  M.fontPt = next; setDirty(true); drawPreviewNow();
 }
 function setLayout(v){ M.layout = v === 'fixed' ? 'fixed' : 'balanced'; structural(); }
 function edited(){ setDirty(true); drawPreview(); }
