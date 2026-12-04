@@ -87,30 +87,34 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
 .ed-del:hover{border-color:#b03a2e}
 .dr-ph.soft{background:linear-gradient(150deg,#eceadb,#f8f7ee)}
 .dish-media.fam-media{display:flex;gap:6px;padding:8px 10px;background:#fff;border:1px solid var(--border)}
-.fam-i{flex:1;min-width:0;background-size:contain;background-repeat:no-repeat;background-position:center}
+.fam-i{flex:1;min-width:0;background-size:cover;background-repeat:no-repeat;background-position:center}
 .dish-modal.fam{max-width:1040px}
 .dish-modal.fam #dish-modal-content{overflow-y:auto;display:block}
-.dm-fam{padding:26px 30px 24px}
-.fam-head{display:grid;grid-template-columns:minmax(200px,30%) 1fr;gap:30px;align-items:start;padding:0 96px 16px 0;border-bottom:1px solid var(--border)}
+.dm-fam{padding:24px 30px 22px}
+.fam-head{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:34px;align-items:start;padding:0 90px 18px 0;border-bottom:1px solid var(--border)}
 .fam-brand{margin-top:6px;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600;color:#8a8450}
-.fam-about .dm-desc{font-size:13px;margin:0}
-.fam-origin{margin-top:10px;font-size:13.5px;color:var(--ink)}
+.fam-quote{margin-top:12px;border-left:3px solid #b1aa6c;padding:1px 0 1px 12px;font-family:var(--serif);font-style:italic;font-size:17px;line-height:1.35;color:#3d3a17}
+.fam-about .dm-desc{font-size:12.5px;line-height:1.5;margin:0}
+.fam-origin{margin-top:8px;font-size:13px;color:var(--ink)}
 .fam-origin .dm-lbl{display:inline;margin:0 10px 0 0}
-.fam-quote{margin-top:16px;font-size:19px}
-.fam-desc{margin-top:10px}
-.fam-shared{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;margin-top:10px}
-.fam-shared .dm-kp:first-of-type{border-top:1px solid var(--border)}
-.fam-cols{display:flex;margin-top:18px;border-top:1px solid var(--border);padding-top:16px;overflow-x:auto;scroll-snap-type:x mandatory}
-.fam-col{flex:1 1 0;min-width:250px;padding:0 20px;border-left:1px solid var(--border);scroll-snap-align:start}
-.fam-head + .fam-cols{border-top:none;padding-top:0;margin-top:16px}
+.fam-desc{margin-top:8px}
+.fam-shared{margin-top:6px}
+.fam-shared .dm-kp,.fam-col .dm-kp{padding:7px 0;font-size:13px}
+.fam-shared .dm-kp:first-of-type{border-top:none}
+.fam-shared .dm-kp b{flex-basis:84px}
+.fam-cols{display:flex;margin-top:18px;overflow-x:auto;scroll-snap-type:x mandatory}
+.fam-col{flex:1 1 0;min-width:300px;display:flex;gap:16px;padding:0 22px;border-left:1px solid var(--border);scroll-snap-align:start}
 .fam-col:first-child{border-left:none;padding-left:0}
 .fam-col:last-child{padding-right:0}
-.fam-col .dish-media{height:190px}
-.fam-vname{font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.05;color:var(--ink);margin:8px 0 6px}
-.fam-vspeech{font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.35;color:#3d3a17;margin:8px 0 4px}
+.fam-bottle{flex:0 0 100px;height:200px;background:center/cover no-repeat;border-radius:8px}
+.fam-bottle.none{display:flex;align-items:center;justify-content:center;background:var(--soft,#f5f3e3);border-radius:12px;font-family:var(--serif);font-style:italic;font-size:44px;color:rgba(35,33,15,.3)}
+.fam-info{flex:1;min-width:0}
+.fam-vname{font-family:var(--serif);font-weight:500;font-size:26px;line-height:1.05;color:var(--ink);margin:2px 0 8px}
+.fam-vspeech{font-family:var(--serif);font-style:italic;font-size:15px;line-height:1.35;color:#3d3a17;margin:8px 0 2px}
 .fam-col .chip{font-size:10px;font-weight:600;padding:2px 9px;border-radius:30px;background:#eef0dc;border:1px solid #d6dab0;color:#5e6a2a}
-.fam-col .dm-kp{padding:9px 0}
-.fam-col .dm-kp b{flex-basis:84px}
+.fam-col .dm-kp{border-top:1px solid var(--border);margin-top:10px}
+.fam-col .dm-kp b{flex-basis:64px}
+.fam-col .dm-kp:first-of-type{border-top:1px solid var(--border)}
 .ed-var{border:1px solid var(--border);border-radius:14px;padding:4px 14px 14px;margin-bottom:12px;background:#fcfcf7}
 .ed-var-h{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .ed-fam-start{margin-top:10px}
@@ -213,10 +217,10 @@ body { font-family:var(--sans); background:var(--bg); color:var(--text); min-hei
   .dm-kp b{flex-basis:96px}
   .dish-card .dish-name{font-size:26px}
   .dm-fam{padding:56px 18px 22px}
-  .fam-head{grid-template-columns:1fr;gap:12px;padding-right:0}
-  .fam-shared{grid-template-columns:1fr}
-  .fam-col{flex:0 0 84%;min-width:0;padding:0 14px}
+  .fam-head{grid-template-columns:1fr;gap:14px;padding-right:0}
+  .fam-col{flex:0 0 88%;min-width:0;padding:0 14px;gap:12px}
   .fam-col:first-child{padding-left:0}
+  .fam-bottle{flex-basis:84px;height:180px}
 }
 }
 </style>
@@ -546,27 +550,32 @@ function famDetailHtml(d){
   const row = p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}</span></div>`;
   const shared = d.points.filter(p => p.t).map(row).join('');
   const cols = d.variants.map(v => {
+    const src = v.photo || v.img;
     const kp = v.points.filter(p => p.l === 'Pairing' ? (p.t || pairHtml(v)) : p.t)
       .map(p => `<div class="dm-kp"><b>${esc(p.l)}</b><span>${esc(p.t)}${p.l === 'Pairing' ? pairHtml(v) : ''}</span></div>`).join('');
     return `<div class="fam-col">
-      ${mediaHtml(v, '')}
-      <div class="fam-vname">${esc(v.name)}</div>
-      ${v.blend.length ? `<div class="chips">${v.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div>` : ''}
-      ${v.speech ? `<div class="fam-vspeech">${esc(v.speech)}</div>` : ''}
-      ${kp}
+      <div class="fam-bottle${src ? '' : ' none'}"${src ? ` style="background-image:url('${esc(src)}')"` : ''}>${src ? '' : esc(v.name.charAt(0))}</div>
+      <div class="fam-info">
+        <div class="fam-vname">${esc(v.name)}</div>
+        ${v.blend.length ? `<div class="chips">${v.blend.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div>` : ''}
+        ${v.speech ? `<div class="fam-vspeech">${esc(v.speech)}</div>` : ''}
+        ${kp}
+      </div>
     </div>`;
   }).join('');
   return `<div class="dm-fam">
     <div class="fam-head">
-      <div><h2 class="dm-name">${esc(d.name)}</h2>${d.brand ? `<div class="fam-brand">${esc(d.brand)}</div>` : ''}</div>
+      <div>
+        <h2 class="dm-name">${esc(d.name)}</h2>${d.brand ? `<div class="fam-brand">${esc(d.brand)}</div>` : ''}
+        ${d.speech ? `<div class="fam-quote">${esc(d.speech)}</div>` : ''}
+      </div>
       <div class="fam-about">
         ${aboutOf(d) ? `<div class="dm-desc">${esc(aboutOf(d))}</div>` : ''}
         ${d.origin ? `<div class="fam-origin"><span class="dm-lbl">Origin</span>${esc(d.origin)}</div>` : ''}
+        ${d.desc ? `<div class="dm-desc fam-desc">${esc(d.desc)}</div>` : ''}
+        ${shared ? `<div class="fam-shared">${shared}</div>` : ''}
       </div>
     </div>
-    ${d.speech ? `<div class="dm-quote fam-quote">${esc(d.speech)}</div>` : ''}
-    ${d.desc ? `<div class="dm-desc fam-desc">${esc(d.desc)}</div>` : ''}
-    ${shared ? `<div class="fam-shared">${shared}</div>` : ''}
     <div class="fam-cols">${cols}</div>
   </div>`;
 }
