@@ -39,6 +39,10 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .dsug span { display:block; font-size:12px; color:#8a8450; line-height:1.4; margin-top:1px; }
 .opts { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:0 0 10px; font-size:12px; color:var(--gold-dark); }
 .opts .sepin { width:52px; margin-left:6px; text-align:center; padding:6px 8px; }
+.ed-photo { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.ed-photo input[type=file] { display:none; }
+.ed-thumb { border-radius:10px; border:1px solid var(--line); background:var(--soft) center/cover no-repeat; flex:0 0 auto; }
+.subrow { display:grid; grid-template-columns:34px 1fr auto; gap:8px; align-items:center; margin:-2px 0 12px; }
 .pgrow { display:grid; grid-template-columns:34px 1fr 100px 28px; gap:8px; align-items:center; margin:7px 0; }
 .lnrow { display:grid; grid-template-columns:34px 1fr auto auto 28px; gap:8px; align-items:center; margin:7px 0; }
 .newpop { position:absolute; right:0; top:calc(100% + 8px); z-index:20; background:#fff; border:1px solid var(--gold-light); border-radius:14px; box-shadow:0 14px 40px rgba(35,33,15,.18); min-width:290px; overflow:hidden; }
@@ -146,6 +150,12 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-dd { font-size:15.5px; line-height:20px; }
 .mn-nt { font-size:14.2px; font-style:italic; line-height:20px; padding-bottom:1.2px; }
 .mn-pad { height:0; }
+.mn-pg { position:absolute; left:0; top:0; width:100%; height:100%; }
+.mn-bg { position:absolute; left:0; top:0; width:100%; height:100%; z-index:0; }
+.mn-inner { position:relative; z-index:1; }
+.mn-wn { font-style:italic; font-size:12.5px; line-height:16px; margin-top:3px; }
+.mn-boxed { padding:0 7%; }
+.mn-bx { padding:6px 0; }
 .mn-head { font-weight:700; font-size:22px; line-height:28px; letter-spacing:.03em; padding-bottom:34px; }
 .mn-sep { font-size:15.5px; line-height:20px; height:20px; }
 .mn-lines { padding-top:14px; }
@@ -230,6 +240,7 @@ const MN_EDITORS = ['fiorella@petrus.local'];   // edit + print + PDF; everyone 
 // Paper sizes. Pixels are CSS px (96 per inch). The menu card is 17.8 cm wide by 29.6 cm tall.
 const PAPERS = {
   card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56, k:0.79 },
+  statement: { label:'Statement 5.5 \u00d7 8.5 in', w:528, h:816, wcss:'5.5in', hcss:'8.5in', page:'5.5in 8.5in', padX:62, padY:94, k:0.77 },
   letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56, k:0.74 }
 };
 function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
@@ -238,7 +249,7 @@ function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
 const PT_PER_K = 11.625, FONT_MIN = 7, FONT_STEP = 0.2;
 // Prestige and Discovery share one layout (a tasting menu); they can use up to 16 pt. The other menus (ALC) stay at 10 pt.
 function kindOf(m){ return m.kind || ((m.sections || []).some(s => s.type === 'heading') ? 'tasting' : 'alc'); }
-function fontMax(m){ return kindOf(m) === 'tasting' ? 16 : 10; }
+function fontMax(m){ const k = kindOf(m); return k === 'tasting' ? 16 : k === 'lunch' ? 12 : 10; }
 let FIT = { k:0.79, pt:9.2, maxPt:10, wantPt:9.2 };
 function defaultPt(m){ return Math.round(paperOf(m).k * PT_PER_K * 10) / 10; }
 function wantedPt(m){
@@ -289,21 +300,28 @@ function prestigeSeed(){
 function discoverySeed(){
   return tastingMenu('Discovery', 'DISCOVERY MENU', [], '\u00a3 per person', []);
 }
+function lunchMenu(){
+  return { name:'New menu', kind:'lunch', paper:'statement', layout:'balanced', close:'', notes:'', hasBg:false, sections:[
+    { type:'heading', text:'LUNCH MENU' },
+    { type:'dishes', title:'Courses', hideTitle:true, sep:'~', slots:5, dishes:[] },
+    { type:'price', text:'\u00a3 per person' }
+  ], variants:[] };
+}
 function templateFor(kind){
-  if(kind === 'prestige') return prestigeSeed();
-  if(kind === 'discovery') return discoverySeed();
-  if(kind === 'alc') return seedMenu();
+  if(kind === 'lunch') return lunchMenu();
+  if(kind === 'tasting' || kind === 'prestige' || kind === 'discovery') return tastingMenu('New menu', 'PRESTIGE MENU', [], '\u00a3 per person', []);
   return blankMenu();
 }
 function blankMenu(){
   const m = seedMenu();
-  m.name = 'New menu';
+  m.name = 'New menu'; m.kind = 'alc'; m.close = 'Three courses \u00a3 per person';
   m.sections.forEach(s => { if(s.type === 'dishes') s.dishes = []; else s.items = []; });
   return m;
 }
 
 let M = null;            // the menu being edited
-let ACTIVE = null;       // id of the variant being shown or edited (null = the base menu)
+let ACTIVE = null;
+let BGDATA = '', BGDIRTY = false;   // background image of the open menu (kept apart from the menu so the menu stays small)       // id of the variant being shown or edited (null = the base menu)
 let MENU_ID = null;      // Firestore id (null = not saved yet)
 let LIST = [];
 let canEdit = false, dirty = false, me = null;
@@ -458,14 +476,20 @@ function sheetHtml(m, forPrint, noShift){
       // A separator (for example ~) goes between the dishes. Each dish then takes 40 + SEPGAP + 20 + SEPGAP px, and an empty slot
       // takes the same, so every dish stays at the same height on a facing page whatever the number of dishes.
       const sep = s.sep ? String(s.sep) : '', n = s.dishes.length, g = gapOf(s);
-      const ds = s.dishes.map((d, i) => `<div class="mn-dish" style="margin-bottom:${g}px"><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>` + (sep && i < n - 1 ? `<div class="mn-sep" style="margin-bottom:${g}px">${esc(sep)}</div>` : '')).join('');
+      const rule = '<div class="mn-rule"><i></i><span>&bull;&nbsp;&#9670;&nbsp;&bull;</span><i></i></div>';
+      const ds = s.dishes.map((d, i) => {
+        const inner = `<div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}${d.wine ? `<div class="mn-wn">${esc(d.wine)}</div>` : ''}`;
+        const body = d.box ? `<div class="mn-boxed">${rule}<div class="mn-bx">${inner}</div>${rule}</div>` : inner;
+        return `<div class="mn-dish" style="margin-bottom:${g}px">${body}</div>` + (sep && i < n - 1 ? `<div class="mn-sep" style="margin-bottom:${g}px">${esc(sep)}</div>` : '');
+      }).join('');
       const per = sep ? 40 + 2 * g + 20 : 40 + g, empty = bal ? 0 : Math.max(0, s.slots - n);
       z += `<div class="mn-zone">${s.hideTitle ? '' : `<div class="mn-sec">${esc(s.title)}</div>`}${ds}<div class="mn-pad" style="height:${empty * per}px"></div></div>`;
     }
   });
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
-  const open = forPrint ? `<div style="transform:translateX(${noShift ? 0 : shiftOf(m.paper in PAPERS ? m.paper : 'card')}mm)">` : '', close = forPrint ? '</div>' : '';
-  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px">${open}<div class="mn-inner"><div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot"><div class="mn-fixed">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div>${close}</div>`;
+  const shift = forPrint && !noShift ? shiftOf(m.paper in PAPERS ? m.paper : 'card') : 0;
+  const bgImg = (m.hasBg && BGDATA) ? `<img class="mn-bg" src="${BGDATA}" alt="">` : '';
+  return `<div class="mn-sheet" style="${size}"><div class="mn-pg" style="padding:${P.padY}px ${P.padX}px${shift ? `;transform:translateX(${shift}mm)` : ''}">${bgImg}<div class="mn-inner"><div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot"><div class="mn-fixed">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div></div></div>`;
 }
 // Scale the content so it fits the page. Measured on the real layout, so wrapped lines are counted too.
 // The sheet must be on screen (or off-screen but displayed) when this runs.
@@ -545,10 +569,9 @@ function renderList(){
   back.textContent = '\u2190 Back'; back.setAttribute('href', '../operations.html'); back.onclick = null;
   const acts = document.getElementById('acts');
   acts.innerHTML = canEdit ? `<div style="position:relative"><button type="button" class="btn pri" onclick="toggleNew(event)">+ New menu</button><div class="newpop" id="newpop" style="display:none">
-      <button type="button" onclick="newMenu('prestige')">Prestige menu<small>Tasting menu with ~ between courses, price and pairings</small></button>
-      <button type="button" onclick="newMenu('discovery')">Discovery menu<small>Same layout as Prestige, empty</small></button>
-      <button type="button" onclick="newMenu('alc')">ALC menu (18.11)<small>Starters, specialities box, main courses, desserts</small></button>
-      <button type="button" onclick="newMenu('blank')">Blank menu</button></div></div>` : '';
+      <button type="button" onclick="newMenu('alc')">ALC<small>Starters, specialities box, main courses, desserts. Menu card</small></button>
+      <button type="button" onclick="newMenu('tasting')">Prestige &amp; Discovery<small>Courses with ~ between them, menu price and wine pairings. Menu card</small></button>
+      <button type="button" onclick="newMenu('lunch')">Lunch<small>Courses with a wine line, boxed course, optional background. Statement</small></button></div></div>` : '';
   const rows = LIST.map(x => `<div class="mrow" role="button" tabindex="0" onclick="openMenu('${esc(x.id)}')" onkeydown="if(event.key==='Enter')openMenu('${esc(x.id)}')">
       <span class="nm">${esc(x.name || 'Untitled')}</span>
       <span class="meta">${x.vars && x.vars.length ? `Base + ${x.vars.map(esc).join(', ')}<br>` : ''}${x.updatedAt ? 'Updated ' + esc(fmtDate(x.updatedAt)) : ''}${x.updatedBy ? ' \u00b7 ' + esc(x.updatedBy) : ''}</span>
@@ -623,7 +646,7 @@ function normalise(m){
   return m;
 }
 function enterEditor(m, id){
-  M = normalise(m); MENU_ID = id; dirty = false; ACTIVE = null;
+  M = normalise(m); MENU_ID = id; dirty = false; ACTIVE = null; BGDATA = ''; BGDIRTY = false;
   history.pushState({ menu:id || 'new' }, '');
   renderEditor();
 }
@@ -644,6 +667,7 @@ function openMenu(id){
     if(!d.data || !Array.isArray(d.data.sections)){ alert('This item is not a menu made here, so it cannot be opened.'); return; }
     const m = d.data; m.name = d.name || m.name || 'Untitled';
     enterEditor(m, id);
+    if(m.hasBg) loadBg(id);
   }).catch(err => alert('Could not open the menu: ' + (err && err.message)));
 }
 function dupMenu(id){
@@ -653,12 +677,16 @@ function dupMenu(id){
     const m = d.data;
     m.name = (d.name || 'Untitled') + ' (copy)';
     enterEditor(m, null); setDirty(true);
+    if(m.hasBg){
+      BGDIRTY = true;
+      db.collection('print_menus').doc('bg_' + id).get().then(b => { const x = b.exists && b.data(); if(x && typeof x.data === 'string' && M){ BGDATA = x.data; drawPreviewNow(); } });
+    }
   });
 }
 function delMenu(id){
   const x = LIST.find(i => i.id === id);
   if(!window.confirm('Delete \u201c' + ((x && x.name) || 'this menu') + '\u201d? This removes it for everyone.')) return;
-  db.collection('print_menus').doc(id).delete().then(() => { LIST = LIST.filter(i => i.id !== id); renderList(); })
+  db.collection('print_menus').doc(id).delete().then(() => { db.collection('print_menus').doc('bg_' + id).delete().catch(() => {}); LIST = LIST.filter(i => i.id !== id); renderList(); })
     .catch(err => alert('Could not delete: ' + (err && err.message)));
 }
 function leaveEditor(){
@@ -702,7 +730,7 @@ function renderTabs(){
   el.style.display = '';
   el.innerHTML = `<span class="vl">Version</span><button type="button" class="vt${ACTIVE ? '' : ' on'}" onclick="setActive(null)">Base</button>`
     + vs.map(v => `<button type="button" class="vt${ACTIVE === v.id ? ' on' : ''}" onclick="setActive('${esc(v.id)}')">${esc(v.name || 'Variant')}</button>`).join('')
-    + (canEdit ? `<button type="button" class="vt add" onclick="addVariant()">+ Add variant</button>` : '');
+    + (canEdit && kindOf(M) !== 'lunch' ? `<button type="button" class="vt add" onclick="addVariant()">+ Add variant</button>` : '');
   document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>';
 }
 function setActive(id){
@@ -787,10 +815,10 @@ function vCopyBase(){
 function renderForm(){
   if(activeVariant(M)){ renderVarForm(); return; }
   const n = M.sections.length;
-  const fixed = M.layout === 'fixed';
+  const fixed = M.layout === 'fixed', lunch = kindOf(M) === 'lunch';
   let h = field('Menu name', `<input class="in b" value="${esc(M.name)}" oninput="setName(this.value)">`)
     + `<div class="lay"><div class="lbl">Layout</div><select class="in" onchange="setLayout(this.value)"><option value="balanced"${fixed ? '' : ' selected'}>Balanced (fills the page, for a menu on its own page)</option><option value="fixed"${fixed ? ' selected' : ''}>Fixed positions (lines up with the facing page)</option></select>`
-    + `<p>${fixed ? 'Every section keeps its reserved space, so titles and lines sit at the same height as the menu on the facing page, whatever the number of dishes.' : 'Nothing is reserved. The sections are centred and the free space is shared between them, so a menu with fewer dishes does not look empty.'}</p></div>`;
+    + `<p>${fixed ? 'Every section keeps its reserved space, so titles and lines sit at the same height as the menu on the facing page, whatever the number of dishes.' : 'Nothing is reserved. The sections are centred and the free space is shared between them, so a menu with fewer dishes does not look empty.'}</p>${bgControl()}</div>`;
   M.sections.forEach((s, i) => {
     const mv = `<button type="button" class="ib" onclick="moveSec(${i},-1)" ${i === 0 ? 'disabled' : ''} aria-label="Move up">&uarr;</button><button type="button" class="ib" onclick="moveSec(${i},1)" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down">&darr;</button>`;
     if(s.type === 'heading'){
@@ -851,7 +879,7 @@ function renderForm(){
           <input class="in b" value="${esc(d.n)}" placeholder="Dish" autocomplete="off" oninput="M.sections[${i}].dishes[${j}].n=this.value;edited();sugOpen(this,'b:${i}:${j}:dishes')" onkeydown="sugKey(event)" onblur="sugBlur()">
           <input class="in" value="${esc(d.d)}" placeholder="Description" oninput="M.sections[${i}].dishes[${j}].d=this.value;edited()">
           <input class="in" value="${esc(d.note)}" placeholder="(£15 supplement)" oninput="M.sections[${i}].dishes[${j}].note=this.value;edited()">
-          <button type="button" class="ib x" onclick="delDish(${i},${j})" aria-label="Remove dish">&times;</button></div>`).join('')
+          <button type="button" class="ib x" onclick="delDish(${i},${j})" aria-label="Remove dish">&times;</button></div>${lunch ? `<div class="subrow"><span></span><input class="in" value="${esc(d.wine)}" placeholder="Wine: name, region, year, price" oninput="M.sections[${i}].dishes[${j}].wine=this.value;edited()"><label class="tg"><input type="checkbox" ${d.box ? 'checked' : ''} onchange="setBox(${i},${j},this.checked)"> Boxed</label></div>` : ''}`).join('')
         + `<button type="button" class="mini" style="margin-top:6px" onclick="addDish(${i})">+ Add dish</button></div>`;
     }
   });
@@ -900,6 +928,57 @@ function delSec(i){
 function addSection(){ M.sections.push({ type:'dishes', title:'New section', slots:4, dishes:[] }); structural(); }
 function addHeading(){ M.sections.unshift({ id:uid(), type:'heading', text:'MENU' }); structural(); }
 function addLines(){ M.sections.push({ id:uid(), type:'lines', lines:[{ t:'\u00a3 per person', b:true, big:true }] }); structural(); }
+/* ── Background image (printed behind the text, to the size of the page) ── */
+function compressFile(file, opt){
+  const O = opt || {};
+  return new Promise((resolve, reject) => {
+    if(!/^image\//.test(file.type)){ reject(new Error('Please choose an image file.')); return; }
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      let max = O.max || 1400, q = O.q || 0.82, out = '';
+      for(let i = 0; i < 6; i++){
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if(out.length < (O.soft || 700000)) break;
+        max = Math.round(max * 0.85); q = Math.max(0.6, q - 0.05);
+      }
+      URL.revokeObjectURL(url);
+      if(out.length >= (O.hard || 900000)) reject(new Error('This image is too large. Try a smaller one.')); else resolve(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+    img.src = url;
+  });
+}
+function bgControl(){
+  const has = M.hasBg && BGDATA;
+  return `<div class="lbl" style="margin-top:12px">Background image</div><div class="ed-photo" style="margin-top:6px"><div class="ed-thumb" style="width:54px;height:72px;${has ? `background-image:url('${BGDATA}');background-size:cover` : ''}"></div>
+    <label class="btn" for="bg-file" style="padding:7px 16px">Choose image</label><input type="file" id="bg-file" accept="image/*" onchange="pickBg(this)"><button type="button" class="btn" style="padding:7px 16px" onclick="removeBg()" ${M.hasBg ? '' : 'style="display:none"'}>Remove</button></div>
+    <p>Printed behind the text, stretched to the size of the page. Keep the text inside its border.</p>`;
+}
+function pickBg(inp){
+  const f = inp.files && inp.files[0];
+  inp.value = '';
+  if(!f) return;
+  compressFile(f, { max:1800, q:0.9, soft:800000, hard:900000 }).then(u => { BGDATA = u; M.hasBg = true; BGDIRTY = true; setDirty(true); renderForm(); drawPreviewNow(); })
+    .catch(e => toast(e.message));
+}
+function removeBg(){ BGDATA = ''; M.hasBg = false; BGDIRTY = true; setDirty(true); renderForm(); drawPreviewNow(); }
+function loadBg(id){
+  db.collection('print_menus').doc('bg_' + id).get().then(d => {
+    const x = d.exists && d.data();
+    if(x && typeof x.data === 'string' && M && MENU_ID === id){ BGDATA = x.data; drawPreviewNow(); if(canEdit) renderForm(); }
+  }).catch(err => console.warn('Background not loaded:', err && err.message));
+}
+function saveBg(id){
+  if(!BGDIRTY) return;
+  const ref = db.collection('print_menus').doc('bg_' + id);
+  (M.hasBg && BGDATA ? ref.set({ data:BGDATA }) : ref.delete()).then(() => { BGDIRTY = false; })
+    .catch(err => { console.warn('Background not saved:', err && err.message); toast('The background image could not be saved.'); });
+}
+function setBox(i, j, v){ M.sections[i].dishes[j].box = !!v; edited(); }
 function setHideTitle(i, v){ M.sections[i].hideTitle = !!v; structural(); }
 function gapStep(i, d){ const s = M.sections[i]; s.gap = Math.max(8, Math.min(40, gapOf(s) + d * 2)); structural(); }
 function setSep(i, v){ M.sections[i].sep = v; edited(); }
@@ -933,6 +1012,7 @@ function saveMenu(){
   ref.set(payload).then(() => {
     MENU_ID = ref.id; setDirty(false); btn.disabled = false;
     history.replaceState({ menu:MENU_ID }, '');
+    saveBg(MENU_ID);
     saveLib();
     return loadList();
   }).catch(err => { btn.disabled = false; alert('Could not save: ' + ((err && err.message) || 'no permission')); });
