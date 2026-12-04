@@ -39,6 +39,7 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .dsug span { display:block; font-size:12px; color:#8a8450; line-height:1.4; margin-top:1px; }
 .opts { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:0 0 10px; font-size:12px; color:var(--gold-dark); }
 .opts .sepin { width:52px; margin-left:6px; text-align:center; padding:6px 8px; }
+.pgrow { display:grid; grid-template-columns:34px 1fr 100px 28px; gap:8px; align-items:center; margin:7px 0; }
 .lnrow { display:grid; grid-template-columns:34px 1fr auto auto 28px; gap:8px; align-items:center; margin:7px 0; }
 .newpop { position:absolute; right:0; top:calc(100% + 8px); z-index:20; background:#fff; border:1px solid var(--gold-light); border-radius:14px; box-shadow:0 14px 40px rgba(35,33,15,.18); min-width:290px; overflow:hidden; }
 .newpop button { display:block; width:100%; text-align:left; border:none; border-bottom:1px solid var(--line); background:#fff; padding:12px 16px; cursor:pointer; font:500 13px var(--sans); color:var(--ink); }
@@ -266,11 +267,11 @@ function seedMenu(){
   ], close:'Three courses £125 per person', notes:SEED_NOTES };
 }
 const PRESTIGE_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal';
-function tastingMenu(name, heading, dishes, lines){
+function tastingMenu(name, heading, dishes, price, pairs){
   return { name:name, kind:'tasting', paper:'card', layout:'fixed', close:'', notes:PRESTIGE_NOTES, sections:[
     { type:'heading', text:heading },
     { type:'dishes', title:'Courses', hideTitle:true, sep:'~', slots:7, dishes:dishes },
-    { type:'lines', lines:lines }
+    { type:'pairings', price:price, items:pairs }
   ], variants:[] };
 }
 function prestigeSeed(){
@@ -278,14 +279,13 @@ function prestigeSeed(){
     dish('Sladesdown farm chicken', 'Parfait, consomm\u00e9, croissant'), dish('Potimarron Tart', 'Pumpkin, mussel, coffee'),
     dish('Isle of Skye Scallop', 'Coastal herbs, lemon, olive oil sabayon'), dish('Barbecued Monkfish', 'Cauliflower, seaweed hollandaise, Vadouvan'),
     dish('Aynhoe Park Deer', 'Beetroot, blackberry, Roquefort'), dish('Sorbet', 'Fragola, citrus'), dish('Vacherin', 'Passion fruit, curd, coconut')
-  ], [
-    { t:'\u00a3155 per person', b:true, big:true }, { t:'' },
-    { t:'Non-alcoholic pairing \u00a380' }, { t:'3 Wines \u00a390' }, { t:'Matching wines \u00a3155' },
-    { t:'The Connoisseur matching wines \u00a3395' }, { t:'The Indulgence matching wines \u00a3975' }
+  ], '\u00a3155 per person', [
+    { n:'Non-alcoholic pairing', p:'\u00a380' }, { n:'3 Wines', p:'\u00a390' }, { n:'Matching wines', p:'\u00a3155' },
+    { n:'The Connoisseur matching wines', p:'\u00a3395' }, { n:'The Indulgence matching wines', p:'\u00a3975' }
   ]);
 }
 function discoverySeed(){
-  return tastingMenu('Discovery', 'DISCOVERY MENU', [], [{ t:'\u00a3 per person', b:true, big:true }]);
+  return tastingMenu('Discovery', 'DISCOVERY MENU', [], '\u00a3 per person', []);
 }
 function templateFor(kind){
   if(kind === 'prestige') return prestigeSeed();
@@ -445,6 +445,9 @@ function sheetHtml(m, forPrint, noShift){
       z += `<div class="mn-spec mn-zone"><div class="mn-frame">${rule}<div class="mn-mid" style="min-height:${minMid}px"><div class="mn-intro">${esc(s.intro)}</div><div>${items}</div></div>${rule}</div></div>`;
     } else if(s.type === 'heading'){
       z += `<div class="mn-zone"><div class="mn-head">${esc(s.text)}</div></div>`;
+    } else if(s.type === 'pairings'){
+      const its = (s.items || []).filter(x => x.n || x.p);
+      z += `<div class="mn-zone"><div class="mn-fixed mn-lines">${s.price ? `<div class="mn-ln b big">${esc(s.price)}</div>${its.length ? '<div class="mn-ln gap"></div>' : ''}` : ''}${its.map(x => `<div class="mn-ln">${esc(x.n)}${x.p ? ' ' + esc(x.p) : ''}</div>`).join('')}</div></div>`;
     } else if(s.type === 'lines'){
       z += `<div class="mn-zone"><div class="mn-fixed mn-lines">${(s.lines || []).map(l => l.t ? `<div class="mn-ln${l.b ? ' b' : ''}${l.big ? ' big' : ''}">${esc(l.t)}</div>` : '<div class="mn-ln gap"></div>').join('')}</div></div>`;
     } else {
@@ -561,15 +564,31 @@ function loadList(){
 }
 
 /* ── Open / create ── */
+// Free text lines (first version) become a Wine pairings block: the bold large line is the price per person,
+// blank lines are dropped, and a trailing price (starting with \u00a3) is split from the name.
+function linesToPairings(s){
+  const lines = s.lines || [];
+  let price = '';
+  const items = [];
+  lines.forEach(l => {
+    const tx = String(l.t || '').trim();
+    if(!tx) return;
+    if(!price && l.b && l.big){ price = tx; return; }
+    const m = /^(.*?)\s*(\u00a3\s?[\d.,]+.*)$/.exec(tx);
+    items.push(m ? { n:m[1].trim(), p:m[2].trim() } : { n:tx, p:'' });
+  });
+  s.type = 'pairings'; s.price = price; s.items = items; delete s.lines;
+}
 function normalise(m){
   if(m.layout !== 'fixed') m.layout = 'balanced';
   if(!PAPERS[m.paper]) m.paper = 'card';
   if(m.fontPt !== undefined && isNaN(parseFloat(m.fontPt))) delete m.fontPt;
   m.sections.forEach(s => {
     if(!s.id) s.id = uid();
+    if(s.type === 'lines') linesToPairings(s);
     if(s.type === 'spec'){ s.items = s.items || []; s.slots = s.slots || 2; if(s.on === undefined) s.on = true; s.items.forEach(it => { if(!it.id) it.id = uid(); }); }
     else if(s.type === 'dishes'){ s.dishes = s.dishes || []; s.slots = s.slots || 4; s.dishes.forEach(d => { if(!d.id) d.id = uid(); }); }
-    else if(s.type === 'lines'){ s.lines = s.lines || []; }
+    else if(s.type === 'pairings'){ s.items = s.items || []; if(s.price === undefined) s.price = ''; }
   });
   if(!Array.isArray(m.variants)) m.variants = [];
   m.variants.forEach(v => {
@@ -766,6 +785,17 @@ function renderForm(){
         <input class="in b" value="${esc(s.text)}" placeholder="For example PRESTIGE MENU" oninput="M.sections[${i}].text=this.value;edited()"></div>`;
       return;
     }
+    if(s.type === 'pairings'){
+      h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Wine pairings</span></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove">&times;</button></div>`
+        + field('Price per person', `<input class="in b" value="${esc(s.price)}" placeholder="\u00a3155 per person" oninput="M.sections[${i}].price=this.value;edited()">`)
+        + `<div class="pgrow" style="margin-top:14px"><span></span><span class="lbl" style="font-size:9px">Pairing</span><span class="lbl" style="font-size:9px">Price</span><span></span></div>`
+        + (s.items || []).map((x, j) => `<div class="pgrow"><div class="mv"><button type="button" onclick="movePg(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="movePg(${i},${j},1)" ${j === s.items.length - 1 ? 'disabled' : ''}>&darr;</button></div>
+          <input class="in" value="${esc(x.n)}" placeholder="For example Matching wines" oninput="M.sections[${i}].items[${j}].n=this.value;edited()">
+          <input class="in" value="${esc(x.p)}" placeholder="\u00a3" oninput="M.sections[${i}].items[${j}].p=this.value;edited()">
+          <button type="button" class="ib x" onclick="delPg(${i},${j})" aria-label="Remove pairing">&times;</button></div>`).join('')
+        + `<button type="button" class="mini" style="margin-top:6px" onclick="addPg(${i})">+ Add pairing</button></div>`;
+      return;
+    }
     if(s.type === 'lines'){
       h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Text lines</span></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove">&times;</button></div>`
         + (s.lines || []).map((l, j) => `<div class="lnrow"><div class="mv"><button type="button" onclick="moveLn(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="moveLn(${i},${j},1)" ${j === s.lines.length - 1 ? 'disabled' : ''}>&darr;</button></div>
@@ -812,7 +842,7 @@ function renderForm(){
     + field('Closing line', `<input class="in b" value="${esc(M.close)}" oninput="M.close=this.value;edited()">`)
     + field('Notes at the foot (one line per row)', `<textarea class="in" rows="5" oninput="M.notes=this.value;edited()">${esc(M.notes)}</textarea>`)
     + `<div class="hint">The closing line and the notes always sit at the foot of the page, in the same place.</div></div>`;
-  h += `<div class="addbar"><button type="button" class="btn" onclick="addSection()">+ Add section</button>${M.sections.some(s => s.type === 'spec') ? '' : `<button type="button" class="btn" onclick="addSpec()">+ Add specialities box</button>`}<button type="button" class="btn" onclick="addHeading()">+ Add heading</button><button type="button" class="btn" onclick="addLines()">+ Add text lines</button></div>`;
+  h += `<div class="addbar"><button type="button" class="btn" onclick="addSection()">+ Add section</button>${M.sections.some(s => s.type === 'spec') ? '' : `<button type="button" class="btn" onclick="addSpec()">+ Add specialities box</button>`}<button type="button" class="btn" onclick="addHeading()">+ Add heading</button><button type="button" class="btn" onclick="addPairings()">+ Add wine pairings</button></div>`;
   const pl = document.getElementById('pl'), top = pl.scrollTop;
   pl.innerHTML = h;
   pl.scrollTop = top;
@@ -860,6 +890,10 @@ function setLn(i, j, f, v){ M.sections[i].lines[j][f] = !!v; edited(); }
 function addLn(i, blank){ M.sections[i].lines.push({ t:blank ? '' : 'New line' }); structural(); }
 function delLn(i, j){ M.sections[i].lines.splice(j, 1); structural(); }
 function moveLn(i, j, d){ const a = M.sections[i].lines, k = j + d; if(k < 0 || k >= a.length) return; const x = a[j]; a[j] = a[k]; a[k] = x; structural(); }
+function addPairings(){ M.sections.push({ id:uid(), type:'pairings', price:'\u00a3 per person', items:[] }); structural(); }
+function addPg(i){ M.sections[i].items.push({ n:'', p:'' }); structural(); }
+function delPg(i, j){ M.sections[i].items.splice(j, 1); structural(); }
+function movePg(i, j, d){ const a = M.sections[i].items, k = j + d; if(k < 0 || k >= a.length) return; const x = a[j]; a[j] = a[k]; a[k] = x; structural(); }
 function addSpec(){ M.sections.splice(Math.min(1, M.sections.length), 0, { type:'spec', on:true, intro:'Indulge in our seasonal specialities, prepared to order by our Chef.', slots:2, items:[] }); structural(); }
 function setSpecOn(v){ M.sections.forEach(s => { if(s.type === 'spec') s.on = v; }); structural(); }
 function setSlots(i, d){ const s = M.sections[i]; s.slots = Math.max(1, Math.min(8, s.slots + d)); structural(); }
