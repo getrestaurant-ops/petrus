@@ -93,22 +93,22 @@ textarea.in { resize:vertical; line-height:1.45; }
 /* ── The menu sheet. Same markup for the preview and for printing; size comes from the paper. ── */
 .mn-sheet { background:#fff; color:#111; font-family:'Goudy Old Style','Sorts Mill Goudy',Georgia,serif; font-variant-numeric:lining-nums; font-feature-settings:'lnum' 1; text-align:center;  overflow:hidden; transform-origin:top left; position:relative; }
 .mn-inner { display:flex; flex-direction:column; }
-.mn-sec { font-weight:700; font-size:14px; letter-spacing:.16em; text-transform:uppercase; display:flex; align-items:flex-end; justify-content:center; padding-bottom:14px; }
+.mn-sec { font-weight:700; font-size:14.8px; letter-spacing:.16em; text-transform:uppercase; display:flex; align-items:flex-end; justify-content:center; padding-bottom:14px; }
 .mn-dish { overflow:visible; }
-.mn-dn { font-weight:700; font-size:14.5px; line-height:1.25; }
-.mn-dd { font-size:14.5px; line-height:1.3; margin-top:1px; }
-.mn-nt { font-size:12.5px; font-style:italic; margin-top:2px; }
+.mn-dn { font-weight:700; font-size:15.5px; line-height:1.25; }
+.mn-dd { font-size:15.5px; line-height:1.3; margin-top:1px; }
+.mn-nt { font-size:13.3px; font-style:italic; margin-top:2px; }
 .mn-spec { padding:20px 0 0; }
 .mn-frame { height:100%; padding:0 17%; display:flex; flex-direction:column; }
 .mn-rule { display:flex; align-items:center; gap:14px; height:26px; flex:0 0 auto; }
 .mn-rule i { flex:1; height:.7px; background:#555; }
 .mn-rule span { font-size:12px; letter-spacing:.3em; font-weight:700; padding-left:.3em; }
-.mn-intro { font-style:italic; font-size:14.5px; height:44px; line-height:20px; }
+.mn-intro { font-style:italic; font-size:15.3px; height:44px; line-height:20px; }
 .mn-items { flex:1; }
-.mn-price { font-size:14.5px; margin-top:2px; }
+.mn-price { font-size:15.5px; margin-top:2px; }
 .mn-foot { margin-top:auto; }
-.mn-close { font-weight:700; font-size:17px; padding-top:14px; }
-.mn-notes { font-size:12px; line-height:1.55; margin-top:8px; color:#222; }
+.mn-close { font-weight:700; font-size:18px; padding-top:14px; }
+.mn-notes { font-size:12.8px; line-height:1.55; margin-top:8px; color:#222; }
 
 /* ── Print: only the sheet, on the chosen paper (the @page size is injected when printing) ── */
 #printRoot { display:none; }
@@ -443,7 +443,7 @@ function saveMenu(){
 function shiftOf(k){
   let v = NaN;
   try { v = parseFloat(localStorage.getItem('mnShift_' + k)); } catch(e) {}
-  return isNaN(v) ? (k === 'card' ? -23 : 0) : v;
+  return isNaN(v) ? (k === 'card' ? -20 : 0) : v;
 }
 function setShift(v){
   const n = parseFloat(v);
