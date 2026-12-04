@@ -37,6 +37,14 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .dsug div.on, .dsug div:hover { background:var(--soft); }
 .dsug b { display:block; font-size:13px; color:var(--ink); font-weight:600; }
 .dsug span { display:block; font-size:12px; color:#8a8450; line-height:1.4; margin-top:1px; }
+.opts { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:0 0 10px; font-size:12px; color:var(--gold-dark); }
+.opts .sepin { width:52px; margin-left:6px; text-align:center; padding:6px 8px; }
+.lnrow { display:grid; grid-template-columns:34px 1fr auto auto 28px; gap:8px; align-items:center; margin:7px 0; }
+.newpop { position:absolute; right:0; top:calc(100% + 8px); z-index:20; background:#fff; border:1px solid var(--gold-light); border-radius:14px; box-shadow:0 14px 40px rgba(35,33,15,.18); min-width:290px; overflow:hidden; }
+.newpop button { display:block; width:100%; text-align:left; border:none; border-bottom:1px solid var(--line); background:#fff; padding:12px 16px; cursor:pointer; font:500 13px var(--sans); color:var(--ink); }
+.newpop button:last-child { border-bottom:none; }
+.newpop button:hover { background:var(--soft); }
+.newpop button small { display:block; font-weight:400; font-size:11px; color:#8a8450; margin-top:2px; }
 .vtabs { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
 .vtabs .vl { font:600 10px var(--sans); letter-spacing:2px; text-transform:uppercase; color:var(--gold-dark); margin-right:4px; }
 .vt { border:1px solid var(--line); border-radius:40px; padding:7px 16px; font:500 12px var(--sans); color:var(--gold-dark); background:#fff; cursor:pointer; }
@@ -134,6 +142,13 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-dd { font-size:15.5px; line-height:20px; }
 .mn-nt { font-size:14.2px; font-style:italic; line-height:20px; padding-bottom:1.2px; }
 .mn-pad { height:0; }
+.mn-head { font-weight:700; font-size:22px; line-height:28px; letter-spacing:.03em; padding-bottom:34px; }
+.mn-sep { font-size:15.5px; line-height:20px; height:20px; margin-bottom:30px; }
+.mn-lines { padding-top:14px; }
+.mn-ln { font-size:15.5px; line-height:20px; }
+.mn-ln.b { font-weight:700; }
+.mn-ln.big { font-size:17.5px; line-height:26px; }
+.mn-ln.gap { height:20px; }
 /* Balanced layout (ALC): nothing is reserved. The sections are centred on the page and the free space is shared
    between them, up to a limit, so a menu with fewer dishes does not look empty. */
 .mn-body { display:block; }
@@ -156,6 +171,8 @@ textarea.in { resize:vertical; line-height:1.45; }
 #printRoot { display:none; }
 @media print {
   body.mn-printing > *:not(#printRoot) { display:none !important; }
+/* View-only users: Ctrl+P prints nothing */
+body.mn-noprint > * { display:none !important; }
   body.mn-printing #printRoot { display:block; }
   body.mn-printing { background:#fff; }
   #printRoot, #printRoot * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -201,16 +218,17 @@ textarea.in { resize:vertical; line-height:1.45; }
    titles, the specialities box and the closing line / notes always sit
    in the same place, whether a section has 2, 3 or 5 dishes.
    ============================================================ */
-const MN_EDITORS = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local'];
+const MN_EDITORS = ['fiorella@petrus.local'];   // edit + print + PDF; everyone else with access only views
 // Paper sizes. Pixels are CSS px (96 per inch). The menu card is 17.8 cm wide by 29.6 cm tall.
 const PAPERS = {
   card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56, k:0.79 },
   letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56, k:0.74 }
 };
 function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
-const GAP = 18, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, SPEC_PAD = 36;   // px at full size, before the sheet is scaled to fit
+const GAP = 18, SEPGAP = 30, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, SPEC_PAD = 36;   // px at full size, before the sheet is scaled to fit
 
 const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
+function isList(s){ return s.type === 'spec' || s.type === 'dishes'; }
 function uid(){ return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3); }
 function dish(n, d, note){ return { id:uid(), n:n, d:d || '', note:note || '' }; }
 function seedMenu(){
@@ -227,6 +245,34 @@ function seedMenu(){
       dish('Plaisir sucré','Chocolate crémeux, hazelnut, milk'), dish('Dark chocolate soufflé','Clementine, cocoa nibs'),
       dish('Vacherin','Passion fruit, curd, coconut'), dish('Selection of French cheeses','','(3 cheeses £10, 5 cheeses £20)') ] }
   ], close:'Three courses £125 per person', notes:SEED_NOTES };
+}
+const PRESTIGE_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal';
+function tastingMenu(name, heading, dishes, lines){
+  return { name:name, paper:'card', layout:'fixed', close:'', notes:PRESTIGE_NOTES, sections:[
+    { type:'heading', text:heading },
+    { type:'dishes', title:'Courses', hideTitle:true, sep:'~', slots:7, dishes:dishes },
+    { type:'lines', lines:lines }
+  ], variants:[] };
+}
+function prestigeSeed(){
+  return tastingMenu('Prestige', 'PRESTIGE MENU', [
+    dish('Sladesdown farm chicken', 'Parfait, consomm\u00e9, croissant'), dish('Potimarron Tart', 'Pumpkin, mussel, coffee'),
+    dish('Isle of Skye Scallop', 'Coastal herbs, lemon, olive oil sabayon'), dish('Barbecued Monkfish', 'Cauliflower, seaweed hollandaise, Vadouvan'),
+    dish('Aynhoe Park Deer', 'Beetroot, blackberry, Roquefort'), dish('Sorbet', 'Fragola, citrus'), dish('Vacherin', 'Passion fruit, curd, coconut')
+  ], [
+    { t:'\u00a3155 per person', b:true, big:true }, { t:'' },
+    { t:'Non-alcoholic pairing \u00a380' }, { t:'3 Wines \u00a390' }, { t:'Matching wines \u00a3155' },
+    { t:'The Connoisseur matching wines \u00a3395' }, { t:'The Indulgence matching wines \u00a3975' }
+  ]);
+}
+function discoverySeed(){
+  return tastingMenu('Discovery', 'DISCOVERY MENU', [], [{ t:'\u00a3 per person', b:true, big:true }]);
+}
+function templateFor(kind){
+  if(kind === 'prestige') return prestigeSeed();
+  if(kind === 'discovery') return discoverySeed();
+  if(kind === 'alc') return seedMenu();
+  return blankMenu();
 }
 function blankMenu(){
   const m = seedMenu();
@@ -378,10 +424,17 @@ function sheetHtml(m, forPrint, noShift){
       const minMid = bal ? 0 : SPEC_PAD + SPEC_INTRO + n * SPEC_ITEM + (n - 1) * GAP;
       const rule = '<div class="mn-rule"><i></i><span>&bull;&nbsp;&#9670;&nbsp;&bull;</span><i></i></div>';
       z += `<div class="mn-spec mn-zone"><div class="mn-frame">${rule}<div class="mn-mid" style="min-height:${minMid}px"><div class="mn-intro">${esc(s.intro)}</div><div>${items}</div></div>${rule}</div></div>`;
+    } else if(s.type === 'heading'){
+      z += `<div class="mn-zone"><div class="mn-head">${esc(s.text)}</div></div>`;
+    } else if(s.type === 'lines'){
+      z += `<div class="mn-zone mn-lines">${(s.lines || []).map(l => l.t ? `<div class="mn-ln${l.b ? ' b' : ''}${l.big ? ' big' : ''}">${esc(l.t)}</div>` : '<div class="mn-ln gap"></div>').join('')}</div>`;
     } else {
-      const ds = s.dishes.map(d => `<div class="mn-dish"><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>`).join('');
-      const empty = bal ? 0 : Math.max(0, s.slots - s.dishes.length);
-      z += `<div class="mn-zone"><div class="mn-sec">${esc(s.title)}</div>${ds}<div class="mn-pad" style="height:${empty * EMPTY_SLOT}px"></div></div>`;
+      // A separator (for example ~) goes between the dishes. Each dish then takes 40 + SEPGAP + 20 + SEPGAP px, and an empty slot
+      // takes the same, so every dish stays at the same height on a facing page whatever the number of dishes.
+      const sep = s.sep ? String(s.sep) : '', n = s.dishes.length;
+      const ds = s.dishes.map((d, i) => `<div class="mn-dish"${sep ? ` style="margin-bottom:${SEPGAP}px"` : ''}><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>` + (sep && i < n - 1 ? `<div class="mn-sep">${esc(sep)}</div>` : '')).join('');
+      const per = sep ? 40 + 2 * SEPGAP + 20 : 40 + GAP, empty = bal ? 0 : Math.max(0, s.slots - n);
+      z += `<div class="mn-zone">${s.hideTitle ? '' : `<div class="mn-sec">${esc(s.title)}</div>`}${ds}<div class="mn-pad" style="height:${empty * per}px"></div></div>`;
     }
   });
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
@@ -447,13 +500,17 @@ function renderList(){
   const back = document.getElementById('backLink');
   back.textContent = '\u2190 Back'; back.setAttribute('href', '../operations.html'); back.onclick = null;
   const acts = document.getElementById('acts');
-  acts.innerHTML = canEdit ? `<button type="button" class="btn pri" onclick="newMenu()">+ New menu</button>${LIST.length ? '' : `<button type="button" class="btn" onclick="newMenu(true)">Start with the 18.11 menu</button>`}` : '';
+  acts.innerHTML = canEdit ? `<div style="position:relative"><button type="button" class="btn pri" onclick="toggleNew(event)">+ New menu</button><div class="newpop" id="newpop" style="display:none">
+      <button type="button" onclick="newMenu('prestige')">Prestige menu<small>Tasting menu with ~ between courses, price and pairings</small></button>
+      <button type="button" onclick="newMenu('discovery')">Discovery menu<small>Same layout as Prestige, empty</small></button>
+      <button type="button" onclick="newMenu('alc')">ALC menu (18.11)<small>Starters, specialities box, main courses, desserts</small></button>
+      <button type="button" onclick="newMenu('blank')">Blank menu</button></div></div>` : '';
   const rows = LIST.map(x => `<div class="mrow" role="button" tabindex="0" onclick="openMenu('${esc(x.id)}')" onkeydown="if(event.key==='Enter')openMenu('${esc(x.id)}')">
       <span class="nm">${esc(x.name || 'Untitled')}</span>
       <span class="meta">${x.vars && x.vars.length ? `Base + ${x.vars.map(esc).join(', ')}<br>` : ''}${x.updatedAt ? 'Updated ' + esc(fmtDate(x.updatedAt)) : ''}${x.updatedBy ? ' \u00b7 ' + esc(x.updatedBy) : ''}</span>
       ${canEdit ? `<span class="ra"><button type="button" class="mini" onclick="event.stopPropagation();dupMenu('${esc(x.id)}')">Duplicate</button><button type="button" class="mini del" onclick="event.stopPropagation();delMenu('${esc(x.id)}')">Delete</button></span>` : ''}
     </div>`).join('');
-  document.getElementById('view').innerHTML = LIST.length ? `<div class="ml">${rows}</div>` : `<div class="empty">No menus yet.${canEdit ? ' Start with a new menu or with the 18.11 menu.' : ''}</div>`;
+  document.getElementById('view').innerHTML = LIST.length ? `<div class="ml">${rows}</div>` : `<div class="empty">No menus yet.${canEdit ? ' Use + New menu to start.' : ''}</div>`;
 }
 function loadList(){
   return db.collection('print_menus').get().then(snap => {
@@ -473,7 +530,8 @@ function normalise(m){
   m.sections.forEach(s => {
     if(!s.id) s.id = uid();
     if(s.type === 'spec'){ s.items = s.items || []; s.slots = s.slots || 2; if(s.on === undefined) s.on = true; s.items.forEach(it => { if(!it.id) it.id = uid(); }); }
-    else { s.dishes = s.dishes || []; s.slots = s.slots || 4; s.dishes.forEach(d => { if(!d.id) d.id = uid(); }); }
+    else if(s.type === 'dishes'){ s.dishes = s.dishes || []; s.slots = s.slots || 4; s.dishes.forEach(d => { if(!d.id) d.id = uid(); }); }
+    else if(s.type === 'lines'){ s.lines = s.lines || []; }
   });
   if(!Array.isArray(m.variants)) m.variants = [];
   m.variants.forEach(v => {
@@ -484,6 +542,7 @@ function normalise(m){
       const legacy = !!(v.ov || v.add || v.hideSec);
       v.secs = {};
       m.sections.forEach(s => {
+        if(!isList(s)) return;
         const spec = s.type === 'spec', base = spec ? s.items : s.dishes;
         const list = legacy ? applyVariant(base, { ov:v.ov || {}, add:v.add || {} }, s.id) : base;
         v.secs[s.id] = { on:spec ? (s.on !== false && !(v.hideSec && v.hideSec[s.id])) : true, list:clone(list).map(x => Object.assign(x, { id:uid() })) };
@@ -498,7 +557,16 @@ function enterEditor(m, id){
   history.pushState({ menu:id || 'new' }, '');
   renderEditor();
 }
-function newMenu(seed){ if(!canEdit) return; enterEditor(seed ? seedMenu() : blankMenu(), null); if(seed) dirty = true; setDirty(true); }
+function newMenu(kind){
+  if(!canEdit) return;
+  enterEditor(templateFor(kind === true ? 'alc' : kind), null); setDirty(true);
+}
+function toggleNew(ev){
+  if(ev) ev.stopPropagation();
+  const el = document.getElementById('newpop');
+  if(el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+document.addEventListener('click', () => { const el = document.getElementById('newpop'); if(el) el.style.display = 'none'; });
 function openMenu(id){
   db.collection('print_menus').doc(id).get().then(doc => {
     if(!doc.exists) return;
@@ -549,7 +617,7 @@ function renderEditor(){
   document.getElementById('acts').innerHTML = (canEdit ? `<span class="state" id="state">${dirty ? 'Unsaved changes' : 'Saved'}</span><button type="button" class="btn pri" id="btnSave" onclick="saveMenu()">Save</button>` : '')
     + `<label class="shift" title="Moves what the Print button sends to the printer sideways (not the PDF). Negative moves it to the left. Saved on this computer.">Print shift <input type="number" id="shiftIn" step="1" value="${shiftOf(M.paper)}" onchange="setShift(this.value)" aria-label="Print shift in millimetres"> mm</label>`
     + `<select class="psel" id="paperSel" onchange="setPaper(this.value)" aria-label="Paper size">${Object.keys(PAPERS).map(k => `<option value="${k}"${M.paper === k ? ' selected' : ''}>${esc(PAPERS[k].label)}</option>`).join('')}</select>`
-    + `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>`;
+    + (canEdit ? `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>` : '');
   document.getElementById('view').innerHTML = `<div class="vtabs" id="vtabs"></div><div class="ed${canEdit ? '' : ' ro'}"><div class="pl" id="pl"></div><div class="pr"><div class="pvbar"><span id="pvtxt"></span><button type="button" class="mini" id="pvb1" onclick="setPv('page')">Whole page</button><button type="button" class="mini" id="pvb2" onclick="setPv('width')">Full size</button></div><div class="pvs"><div class="pv-page" id="pv"></div></div></div></div>`;
   renderTabs();
   if(canEdit) renderForm();
@@ -575,6 +643,7 @@ function setActive(id){
 function copySecs(m){
   const secs = {};
   m.sections.forEach(s => {
+    if(!isList(s)) return;
     const spec = s.type === 'spec';
     secs[s.id] = { on:spec ? s.on !== false : true, list:clone(spec ? s.items : s.dishes).map(x => Object.assign(x, { id:uid() })) };
   });
@@ -610,6 +679,7 @@ function renderVarForm(){
     <p>Fill it in like the base. Type a dish name and pick it from the list to fill in the description too. Titles, order, the specialities intro, the closing line and the notes come from <b>Base</b>.</p>
     <button type="button" class="mini" style="margin-top:8px" onclick="vCopyBase()">Copy all dishes from Base</button></div>`;
   M.sections.forEach(s => {
+    if(!isList(s)) return;
     const spec = s.type === 'spec', vs = ensureVs(v, s), k3 = spec ? 'price' : 'note', ph3 = spec ? 'Price' : '(£15 supplement)';
     h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">${spec ? 'Chef&rsquo;s specialities box' : esc(s.title)}</span></div>${spec ? `<label class="tg"><input type="checkbox" ${vs.on ? 'checked' : ''} onchange="vBox('${s.id}',this.checked)"> Show</label>` : ''}</div>`;
     if(!spec || vs.on){
@@ -652,6 +722,21 @@ function renderForm(){
     + `<p>${fixed ? 'Every section keeps its reserved space, so titles and lines sit at the same height as the menu on the facing page, whatever the number of dishes.' : 'Nothing is reserved. The sections are centred and the free space is shared between them, so a menu with fewer dishes does not look empty.'}</p></div>`;
   M.sections.forEach((s, i) => {
     const mv = `<button type="button" class="ib" onclick="moveSec(${i},-1)" ${i === 0 ? 'disabled' : ''} aria-label="Move up">&uarr;</button><button type="button" class="ib" onclick="moveSec(${i},1)" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down">&darr;</button>`;
+    if(s.type === 'heading'){
+      h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Heading</span></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove">&times;</button></div>
+        <input class="in b" value="${esc(s.text)}" placeholder="For example PRESTIGE MENU" oninput="M.sections[${i}].text=this.value;edited()"></div>`;
+      return;
+    }
+    if(s.type === 'lines'){
+      h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Text lines</span></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove">&times;</button></div>`
+        + (s.lines || []).map((l, j) => `<div class="lnrow"><div class="mv"><button type="button" onclick="moveLn(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="moveLn(${i},${j},1)" ${j === s.lines.length - 1 ? 'disabled' : ''}>&darr;</button></div>
+          <input class="in" value="${esc(l.t)}" placeholder="Text (empty = a blank space)" oninput="M.sections[${i}].lines[${j}].t=this.value;edited()">
+          <label class="tg"><input type="checkbox" ${l.b ? 'checked' : ''} onchange="setLn(${i},${j},'b',this.checked)"> Bold</label>
+          <label class="tg"><input type="checkbox" ${l.big ? 'checked' : ''} onchange="setLn(${i},${j},'big',this.checked)"> Large</label>
+          <button type="button" class="ib x" onclick="delLn(${i},${j})" aria-label="Remove line">&times;</button></div>`).join('')
+        + `<button type="button" class="mini" style="margin-top:6px" onclick="addLn(${i})">+ Add line</button> <button type="button" class="mini" style="margin-top:6px" onclick="addLn(${i},true)">+ Blank space</button></div>`;
+      return;
+    }
     if(s.type === 'spec'){
       const over = s.items.length > s.slots;
       h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Chef&rsquo;s specialities box</span></div>
@@ -672,6 +757,7 @@ function renderForm(){
     } else {
       const over = s.dishes.length > s.slots;
       h += `<div class="card"><div class="ch"><div class="tt"><input value="${esc(s.title)}" placeholder="Section title" oninput="M.sections[${i}].title=this.value;edited()" aria-label="Section title"></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove section">&times;</button></div>
+        <div class="opts"><label class="tg"><input type="checkbox" ${s.hideTitle ? '' : 'checked'} onchange="setHideTitle(${i},!this.checked)"> Show the title</label><label class="tg">Separator between dishes <input class="in sepin" value="${esc(s.sep || '')}" maxlength="3" placeholder="none" oninput="setSep(${i},this.value)"></label></div>
         ${fixed ? `<div class="slots">Space for <button type="button" class="ib" onclick="setSlots(${i},-1)">&minus;</button><b>${s.slots}</b><button type="button" class="ib" onclick="setSlots(${i},1)">+</button> dishes</div>` : ''}`
         + (fixed && over ? `<div class="warn">${s.dishes.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.dishes.length}</button></div>` : '')
         + `<div class="cols h"><span></span><span>Dish</span><span>Description</span><span>Note</span><span></span></div>`
@@ -687,7 +773,7 @@ function renderForm(){
     + field('Closing line', `<input class="in b" value="${esc(M.close)}" oninput="M.close=this.value;edited()">`)
     + field('Notes at the foot (one line per row)', `<textarea class="in" rows="5" oninput="M.notes=this.value;edited()">${esc(M.notes)}</textarea>`)
     + `<div class="hint">The closing line and the notes always sit at the foot of the page, in the same place.</div></div>`;
-  h += `<div class="addbar"><button type="button" class="btn" onclick="addSection()">+ Add section</button>${M.sections.some(s => s.type === 'spec') ? '' : `<button type="button" class="btn" onclick="addSpec()">+ Add specialities box</button>`}</div>`;
+  h += `<div class="addbar"><button type="button" class="btn" onclick="addSection()">+ Add section</button>${M.sections.some(s => s.type === 'spec') ? '' : `<button type="button" class="btn" onclick="addSpec()">+ Add specialities box</button>`}<button type="button" class="btn" onclick="addHeading()">+ Add heading</button><button type="button" class="btn" onclick="addLines()">+ Add text lines</button></div>`;
   const pl = document.getElementById('pl'), top = pl.scrollTop;
   pl.innerHTML = h;
   pl.scrollTop = top;
@@ -699,11 +785,19 @@ function structural(){ setDirty(true); renderForm(); drawPreview(); }
 function setName(v){ M.name = v; document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>'; edited(); }
 function moveSec(i, d){ const j = i + d; if(j < 0 || j >= M.sections.length) return; const t = M.sections[i]; M.sections[i] = M.sections[j]; M.sections[j] = t; structural(); }
 function delSec(i){
-  const s = M.sections[i], has = s.type === 'spec' ? s.items.length : s.dishes.length;
+  const s = M.sections[i], has = s.type === 'spec' ? s.items.length : s.type === 'dishes' ? s.dishes.length : 0;
   if(has && !window.confirm('Remove this section and its ' + has + ' dishes?')) return;
   M.sections.splice(i, 1); structural();
 }
 function addSection(){ M.sections.push({ type:'dishes', title:'New section', slots:4, dishes:[] }); structural(); }
+function addHeading(){ M.sections.unshift({ id:uid(), type:'heading', text:'MENU' }); structural(); }
+function addLines(){ M.sections.push({ id:uid(), type:'lines', lines:[{ t:'\u00a3 per person', b:true, big:true }] }); structural(); }
+function setHideTitle(i, v){ M.sections[i].hideTitle = !!v; structural(); }
+function setSep(i, v){ M.sections[i].sep = v; edited(); }
+function setLn(i, j, f, v){ M.sections[i].lines[j][f] = !!v; edited(); }
+function addLn(i, blank){ M.sections[i].lines.push({ t:blank ? '' : 'New line' }); structural(); }
+function delLn(i, j){ M.sections[i].lines.splice(j, 1); structural(); }
+function moveLn(i, j, d){ const a = M.sections[i].lines, k = j + d; if(k < 0 || k >= a.length) return; const x = a[j]; a[j] = a[k]; a[k] = x; structural(); }
 function addSpec(){ M.sections.splice(Math.min(1, M.sections.length), 0, { type:'spec', on:true, intro:'Indulge in our seasonal specialities, prepared to order by our Chef.', slots:2, items:[] }); structural(); }
 function setSpecOn(v){ M.sections.forEach(s => { if(s.type === 'spec') s.on = v; }); structural(); }
 function setSlots(i, d){ const s = M.sections[i]; s.slots = Math.max(1, Math.min(8, s.slots + d)); structural(); }
@@ -755,6 +849,7 @@ function toast(msg){
   clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 7000);
 }
 function printMenu(asPdf){
+  if(!canEdit) return;
   if(!M) return;
   if(asPdf) toast('PDF: in the print window choose \u201cSave as PDF\u201d as the destination.');
   const root = document.getElementById('printRoot');
@@ -787,6 +882,7 @@ auth.onAuthStateChanged(user => {
   me = user;
   if(typeof logAccess === 'function') logAccess(user, 'page_view', 'menus.html');
   canEdit = MN_EDITORS.indexOf(user.email) >= 0;
+  if(!canEdit) document.body.classList.add('mn-noprint');
   loadList().then(() => { if(!M) renderList(); });
 });
 </script>
