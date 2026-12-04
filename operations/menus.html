@@ -95,10 +95,11 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-dn { font-weight:700; font-size:14.5px; line-height:1.25; }
 .mn-dd { font-size:14.5px; line-height:1.3; margin-top:1px; }
 .mn-nt { font-size:12.5px; font-style:italic; margin-top:2px; }
-.mn-spec { padding:6px 0; }
-.mn-box { height:100%; margin:0 var(--bx,-40px); padding:8px; border:1px solid #444; }
-.mn-box > .in2 { height:100%; border:.5px solid #666; padding:12px 30px 8px; display:flex; flex-direction:column; }
-.mn-orn { font-size:13px; letter-spacing:.35em; font-weight:700; height:26px; line-height:26px; }
+.mn-spec { padding:20px 0 0; }
+.mn-frame { height:100%; padding:0 26px; display:flex; flex-direction:column; }
+.mn-rule { display:flex; align-items:center; gap:14px; height:26px; flex:0 0 auto; }
+.mn-rule i { flex:1; height:.7px; background:#555; }
+.mn-rule span { font-size:12px; letter-spacing:.3em; font-weight:700; padding-left:.3em; }
 .mn-intro { font-style:italic; font-size:14.5px; height:44px; line-height:20px; }
 .mn-items { flex:1; }
 .mn-price { font-size:14.5px; margin-top:2px; }
@@ -158,11 +159,11 @@ textarea.in { resize:vertical; line-height:1.45; }
 const MN_EDITORS = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local'];
 // Paper sizes. Pixels are CSS px (96 per inch). The menu card is 17.8 cm wide by 29.6 cm tall.
 const PAPERS = {
-  card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56, bx:-14 },
-  letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56, bx:-40 }
+  card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56 },
+  letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56 }
 };
 function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
-const SLOT = 60, HEAD = 56, SPEC_SLOT = 64, SPEC_FIX = 138, FOOT = 124;
+const SLOT = 60, HEAD = 56, SPEC_SLOT = 64, SPEC_FIX = 134, FOOT = 124;
 
 const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
 function dish(n, d, note){ return { n:n, d:d || '', note:note || '' }; }
@@ -214,14 +215,15 @@ function sheetHtml(m, forPrint){
     if(s.type === 'spec'){
       if(!s.on) return;
       const items = s.items.map(it => `<div style="height:${SPEC_SLOT}px"><div class="mn-dn">${esc(it.n)}</div><div class="mn-dd">${esc(it.d)}</div>${it.price ? `<div class="mn-price">${esc(it.price)}</div>` : ''}</div>`).join('');
-      z += `<div class="mn-spec" style="height:${zoneH(s)}px"><div class="mn-box"><div class="in2"><div class="mn-orn">&bull;&nbsp;&nbsp;&#9670;&nbsp;&nbsp;&bull;</div><div class="mn-intro">${esc(s.intro)}</div><div class="mn-items">${items}</div><div class="mn-orn">&bull;&nbsp;&nbsp;&#9670;&nbsp;&nbsp;&bull;</div></div></div></div>`;
+      const rule = '<div class="mn-rule"><i></i><span>&bull;&nbsp;&#9670;&nbsp;&bull;</span><i></i></div>';
+      z += `<div class="mn-spec" style="height:${zoneH(s)}px"><div class="mn-frame">${rule}<div class="mn-intro">${esc(s.intro)}</div><div class="mn-items">${items}</div>${rule}</div></div>`;
     } else {
       const ds = s.dishes.map(d => `<div class="mn-dish" style="height:${SLOT}px"><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>`).join('');
       z += `<div style="height:${zoneH(s)}px"><div class="mn-sec" style="height:${HEAD}px">${esc(s.title)}</div>${ds}</div>`;
     }
   });
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
-  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px;--bx:${P.bx}px"><div class="mn-inner" style="height:${avail / k}px;zoom:${k}">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div>`;
+  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px"><div class="mn-inner" style="height:${avail / k}px;zoom:${k}">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div>`;
 }
 
 /* ── Preview ── */
