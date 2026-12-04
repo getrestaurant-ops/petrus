@@ -231,7 +231,7 @@ body.mn-noprint > * { display:none !important; }
 <script src="../guard.js"></script>
 <script>
 /* ============================================================
-   Menus (Operations). One sheet per menu (menu card 17.8 x 29.6 cm or Letter), edited in a form
+   Menus (Operations). One sheet per menu (menu card 17.8 x 29.6 cm or Statement 5.5 x 8.5 in), edited in a form
    with a live preview. Saved in Firestore `print_menus` (the name `menus` already held other documents).
    Layout rule: each section reserves a fixed number of dish slots, so
    titles, the specialities box and the closing line / notes always sit
@@ -242,7 +242,6 @@ const MN_EDITORS = ['fiorella@petrus.local'];   // edit + print + PDF; everyone 
 const PAPERS = {
   card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56, k:0.79 },
   statement: { label:'Statement 5.5 \u00d7 8.5 in', w:528, h:816, wcss:'5.5in', hcss:'8.5in', page:'5.5in 8.5in', padX:62, padY:94, k:0.77 },
-  letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56, k:0.74 }
 };
 function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
 // Type size. The dish text prints at 15.5 css px * k, so k = pt / PT_PER_K. The size is chosen per menu, up to FONT_MAX,
