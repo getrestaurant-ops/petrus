@@ -457,6 +457,7 @@ function applyVariant(list, v, secId){
   adds.filter(a => !a.after || !list.some(d => d.id === a.after)).forEach(a => out.push(a.dish));
   return out;
 }
+function isKeep(v){ return !!(v && v.opt && (v.opt.keepsake || v.opt.wineLines)); }
 function resolveMenu(m){
   const v = activeVariant(m);
   if(!v) return m;
@@ -464,12 +465,15 @@ function resolveMenu(m){
   ['paper', 'layout', 'fontPt', 'showLogo', 'logoH', 'sigOn', 'sigName', 'sigTitle'].forEach(k => { if(o[k] !== undefined) r[k] = o[k]; });
   if(r.paper !== m.paper){ if(o.fontPt === undefined) delete r.fontPt; r.hasBg = false; }
   if(o.hidePairings) r.sections = r.sections.filter(s => s.type !== 'pairings');
+  if(o.hidePrice) r.sections = r.sections.filter(s => s.type !== 'price');
+  if(o.hideP) r.sections.forEach(s => { if(s.type === 'pairings') s.items = (s.items || []).filter(x => !o.hideP[x.id]); });
   if(o.hideNotes) r.notes = '';
   r.sections = r.sections.map(s => {
     const c = clone(s), vs = v.secs && v.secs[s.id];
     if(vs){
       if(s.type === 'spec'){ c.items = clone(vs.list); c.on = vs.on !== false; }
       else c.dishes = clone(vs.list);
+      if(isKeep(v) && c.dishes) c.dishes.forEach(d => { d.note = ''; });
     }
     return c;
   });
@@ -655,7 +659,7 @@ function normalise(m){
     if(!s.id) s.id = uid();
     if(s.type === 'spec'){ s.items = s.items || []; s.slots = s.slots || 2; if(s.on === undefined) s.on = true; s.items.forEach(it => { if(!it.id) it.id = uid(); }); }
     else if(s.type === 'dishes'){ s.dishes = s.dishes || []; s.slots = s.slots || 4; s.dishes.forEach(d => { if(!d.id) d.id = uid(); splitWinePrice(d); }); }
-    else if(s.type === 'pairings'){ s.items = s.items || []; }
+    else if(s.type === 'pairings'){ s.items = s.items || []; s.items.forEach(x => { if(!x.id) x.id = uid(); }); }
     else if(s.type === 'price'){ s.text = s.text || ''; }
   });
   if(!Array.isArray(m.variants)) m.variants = [];
@@ -764,7 +768,7 @@ function renderTabs(){
   el.innerHTML = `<span class="vl">Version</span><button type="button" class="vt${ACTIVE ? '' : ' on'}" onclick="setActive(null)">Base</button>`
     + vs.map(v => `<button type="button" class="vt${ACTIVE === v.id ? ' on' : ''}" onclick="setActive('${esc(v.id)}')">${esc(v.name || 'Variant')}</button>`).join('')
     + (canEdit && kindOf(M) !== 'lunch' ? `<button type="button" class="vt add" onclick="addVariant()">+ Add variant</button>` : '')
-    + (canEdit && kindOf(M) === 'tasting' ? `<button type="button" class="vt add" onclick="addKeepsake()">+ Guest keepsake</button>` : '');
+    + (canEdit && kindOf(M) === 'tasting' ? `<select class="vt add" onchange="addKeepsake(this.value);this.value=''" aria-label="Add a guest keepsake"><option value="">+ Guest keepsake from\u2026</option><option value="base">Base</option>${vs.filter(v => !isKeep(v)).map(v => `<option value="${esc(v.id)}">${esc(v.name || 'Variant')}</option>`).join('')}</select>` : '');
   document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>';
 }
 function syncHeader(){
@@ -797,12 +801,21 @@ function addVariant(){
   if(!withBase) Object.keys(v.secs).forEach(k => { v.secs[k].list = []; });
   M.variants.push(v); setDirty(true); setActive(v.id);
 }
-function addKeepsake(){
-  if(!canEdit) return;
-  const name = (window.prompt('Name of the keepsake', 'Guest keepsake') || '').trim();
-  if(!name) return;
-  const v = { id:uid(), name:name, secs:copySecs(M), opt:{ paper:'statement', layout:'balanced', wineLines:true, hidePairings:true, hideNotes:true, showLogo:true, logoH:90, sigOn:true, sigName:'Fiorella Atencio', sigTitle:'Senior Sommelier' } };
+function addKeepsake(src){
+  if(!canEdit || !src) return;
+  const from = src === 'base' ? null : (M.variants || []).find(x => x.id === src);
+  if(src !== 'base' && !from) return;
+  // An exact copy of the chosen version: only the wines are left to fill in.
+  const secs = from ? clone(from.secs) : copySecs(M);
+  Object.keys(secs).forEach(k => { secs[k].list.forEach(d => { d.id = uid(); if('note' in d) d.note = ''; }); });
+  const v = { id:uid(), name:'Keepsake \u00b7 ' + (from ? from.name : 'Base'), secs:secs, opt:{ keepsake:true, paper:'statement', layout:'balanced', wineLines:true, hidePairings:true, hideNotes:true, showLogo:true, logoH:90, sigOn:true, sigName:'Fiorella Atencio', sigTitle:'Senior Sommelier' } };
   M.variants.push(v); setDirty(true); setActive(v.id);
+}
+function vHideP(id, hidden){
+  const v = activeVariant(M); if(!v) return;
+  v.opt.hideP = v.opt.hideP || {};
+  if(hidden) v.opt.hideP[id] = true; else delete v.opt.hideP[id];
+  setDirty(true); drawPreviewNow();
 }
 function vOpt(k, val, re){
   const v = activeVariant(M); if(!v) return;
@@ -830,6 +843,13 @@ function removeLogo(){
 function loadLogo(){
   db.collection('print_menus').doc('menu_logo').get().then(d => { const x = d.exists && d.data(); if(x && typeof x.data === 'string'){ LOGO = x.data; if(M) drawPreviewNow(); } }).catch(() => {});
 }
+function pgPick(o){
+  const items = [];
+  M.sections.forEach(s => { if(s.type === 'pairings') (s.items || []).forEach(x => { if(x.n) items.push(x); }); });
+  if(!items.length) return '';
+  return `<div class="lbl" style="margin:10px 0 2px">Pairings shown (untick the ones not offered, for example a bespoke choice)</div>`
+    + items.map(x => `<label class="tg" style="display:block;margin:4px 0 4px 8px"><input type="checkbox" ${o.hideP && o.hideP[x.id] ? '' : 'checked'} onchange="vHideP('${x.id}',!this.checked)"> ${esc(x.n)}${x.p ? ' ' + esc(x.p) : ''}</label>`).join('');
+}
 function varSettings(v){
   const o = v.opt, chk = (k, label) => `<label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="vOpt('${k}',this.checked,true)"> ${label}</label>`;
   const txt = (k, ph) => `<input class="in" value="${esc(o[k] || '')}" placeholder="${ph}" oninput="vOpt('${k}',this.value,false)">`;
@@ -837,7 +857,7 @@ function varSettings(v){
     <p>Paper size, font size and the print shift above apply to this version only.</p>
     <div class="lbl" style="margin:10px 0 4px">Layout</div>
     <select class="in" onchange="vOpt('layout',this.value,true)"><option value="">Same as Base</option><option value="balanced"${o.layout === 'balanced' ? ' selected' : ''}>Balanced (centred)</option><option value="fixed"${o.layout === 'fixed' ? ' selected' : ''}>Fixed positions</option></select>
-    ${chk('wineLines', 'Wine under each dish')}${chk('hidePairings', 'Hide the wine pairings block')}${chk('hideNotes', 'Hide the notes (VAT and service charge)')}${chk('showLogo', 'Logo at the top')}
+    ${chk('wineLines', 'Wine under each dish')}<label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${o.hidePrice ? '' : 'checked'} onchange="vOpt('hidePrice',!this.checked,true)"> Show the menu price</label>${chk('hidePairings', 'Hide the whole wine pairings block')}${o.hidePairings ? '' : pgPick(o)}${chk('hideNotes', 'Hide the notes (VAT and service charge)')}${chk('showLogo', 'Logo at the top')}
     ${o.showLogo ? `<div class="ed-photo" style="margin:6px 0"><div class="ed-thumb" style="width:54px;height:54px;background-size:contain;background-repeat:no-repeat;background-position:center;background-image:url('${LOGO || '../petrus-logo-seal.png'}')"></div>
       <label class="btn" for="logo-file" style="padding:7px 16px">Choose logo</label><input type="file" id="logo-file" accept="image/*" onchange="pickLogo(this)">${LOGO ? `<button type="button" class="btn" style="padding:7px 16px" onclick="removeLogo()">Remove</button>` : ''}
       <label class="shift" style="margin-left:8px">Height <input type="number" min="30" max="220" step="5" value="${parseFloat(o.logoH) || 90}" onchange="vOpt('logoH',parseFloat(this.value),false)"> px</label></div>
@@ -870,11 +890,12 @@ function renderVarForm(){
     const spec = s.type === 'spec', vs = ensureVs(v, s), k3 = spec ? 'price' : 'note', ph3 = spec ? 'Price' : '(£15 supplement)';
     h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">${spec ? 'Chef&rsquo;s specialities box' : esc(s.title)}</span></div>${spec ? `<label class="tg"><input type="checkbox" ${vs.on ? 'checked' : ''} onchange="vBox('${s.id}',this.checked)"> Show</label>` : ''}</div>`;
     if(!spec || vs.on){
-      h += `<div class="cols${spec ? ' sp' : ''} h"><span></span><span>Dish</span><span>Description</span><span>${spec ? 'Price' : 'Note'}</span><span></span></div>`
-        + vs.list.map((d, j) => `<div class="cols${spec ? ' sp' : ''}"><div class="mv"><button type="button" onclick="vMove('${s.id}',${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="vMove('${s.id}',${j},1)" ${j === vs.list.length - 1 ? 'disabled' : ''}>&darr;</button></div>
+      const nn = !spec && isKeep(v), gs = nn ? ' style="grid-template-columns:34px 1fr 1.3fr 28px"' : '';
+      h += `<div class="cols${spec ? ' sp' : ''} h"${gs}><span></span><span>Dish</span><span>Description</span>${nn ? '' : `<span>${spec ? 'Price' : 'Note'}</span>`}<span></span></div>`
+        + vs.list.map((d, j) => `<div class="cols${spec ? ' sp' : ''}"${gs}><div class="mv"><button type="button" onclick="vMove('${s.id}',${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="vMove('${s.id}',${j},1)" ${j === vs.list.length - 1 ? 'disabled' : ''}>&darr;</button></div>
           <input class="in b" value="${esc(d.n)}" placeholder="Dish" autocomplete="off" oninput="vSet('${s.id}',${j},'n',this.value);sugOpen(this,'v:${s.id}:${j}')" onkeydown="sugKey(event)" onblur="sugBlur()">
           <input class="in" value="${esc(d.d)}" placeholder="Description" oninput="vSet('${s.id}',${j},'d',this.value)">
-          <input class="in" value="${esc(d[k3])}" placeholder="${ph3}" oninput="vSet('${s.id}',${j},'${k3}',this.value)">
+          ${nn ? '' : `<input class="in" value="${esc(d[k3])}" placeholder="${ph3}" oninput="vSet('${s.id}',${j},'${k3}',this.value)">`}
           <button type="button" class="ib x" onclick="vDel('${s.id}',${j})" aria-label="Remove dish">&times;</button></div>${(v.opt.wineLines && !spec) ? `<div style="display:flex;gap:6px;margin:0 0 10px 54px"><input class="in" style="flex:1" value="${esc(d.wine || '')}" placeholder="Wine" oninput="vSet('${s.id}',${j},'wine',this.value)"><input class="in" style="width:84px" value="${esc(d.winePrice || '')}" placeholder="Price" onchange="this.value=fmtPrice(this.value);vSet('${s.id}',${j},'winePrice',this.value)"></div>` : ''}`).join('')
         + `<button type="button" class="mini" style="margin-top:6px" onclick="vAdd('${s.id}')">+ Add dish</button>`;
     }
@@ -1078,7 +1099,7 @@ function delLn(i, j){ M.sections[i].lines.splice(j, 1); structural(); }
 function moveLn(i, j, d){ const a = M.sections[i].lines, k = j + d; if(k < 0 || k >= a.length) return; const x = a[j]; a[j] = a[k]; a[k] = x; structural(); }
 function addPrice(){ M.sections.push({ id:uid(), type:'price', text:'\u00a3 per person' }); structural(); }
 function addPairings(){ M.sections.push({ id:uid(), type:'pairings', items:[] }); structural(); }
-function addPg(i){ M.sections[i].items.push({ n:'', p:'' }); structural(); }
+function addPg(i){ M.sections[i].items.push({ id:uid(), n:'', p:'' }); structural(); }
 function delPg(i, j){ M.sections[i].items.splice(j, 1); structural(); }
 function movePg(i, j, d){ const a = M.sections[i].items, k = j + d; if(k < 0 || k >= a.length) return; const x = a[j]; a[j] = a[k]; a[k] = x; structural(); }
 function addSpec(){ M.sections.splice(Math.min(1, M.sections.length), 0, { type:'spec', on:true, intro:'Indulge in our seasonal specialities, prepared to order by our Chef.', slots:2, items:[] }); structural(); }
