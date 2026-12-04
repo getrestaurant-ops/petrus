@@ -111,6 +111,25 @@ select.vsel { border:1px solid var(--line); border-radius:10px; padding:8px 14px
 .mini { border:1px solid var(--line); border-radius:40px; padding:5px 12px; font:500 11px var(--sans); color:var(--gold-dark); background:#fff; cursor:pointer; }
 .mini:hover { border-color:var(--gold); }
 .mini.del:hover { border-color:#b03a2e; color:#b03a2e; }
+.lf { display:grid; grid-template-columns:1.15fr 1fr; gap:26px; align-items:start; margin-top:10px; }
+.fhero { background:var(--soft); border-radius:20px; padding:30px 34px; display:flex; gap:34px; align-items:center; }
+.thumb { flex:none; position:relative; overflow:hidden; background:#fff; box-shadow:0 10px 26px rgba(60,55,20,.16),0 1px 3px rgba(60,55,20,.12); cursor:pointer; }
+.thumb .tin { transform-origin:0 0; position:absolute; left:0; top:0; pointer-events:none; }
+.cap { font:600 9.5px var(--sans); letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
+.fnm { font-family:var(--serif); font-weight:500; font-size:clamp(38px,4.4vw,58px); line-height:1; margin:8px 0 14px; letter-spacing:-1px; }
+.fnm em { color:var(--gold); font-style:normal; }
+.fnm.s { font-size:25px; letter-spacing:-.3px; margin:2px 0 6px; }
+.fmeta { color:#8a8450; font-size:11px; margin-top:6px; }
+.fbtns { margin-top:16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.fstack { display:flex; flex-direction:column; gap:12px; }
+.frow { display:flex; gap:18px; align-items:center; border:1px solid var(--line); border-radius:16px; padding:14px 16px; cursor:pointer; transition:background .2s; }
+.frow:hover { background:linear-gradient(90deg,var(--soft),#fff); }
+.frow .fbody { flex:1; min-width:0; }
+.frow .ra { opacity:0; transition:opacity .15s; }
+.frow:hover .ra, .frow:focus-within .ra { opacity:1; }
+.chip { display:inline-block; border:1px solid var(--line); border-radius:20px; padding:2px 10px; font-size:10.5px; color:var(--gold-dark); background:#fff; margin:0 4px 4px 0; }
+.chip.g { background:var(--soft); border-color:var(--gold); color:var(--ink); }
+@media (max-width:900px){ .lf { grid-template-columns:1fr; } .fhero { flex-direction:column; align-items:flex-start; } }
 .empty { padding:40px 6px; color:#8a8450; font-size:14px; }
 
 /* ── Editor ── */
@@ -611,7 +630,7 @@ function drawPreviewNow(){
   document.getElementById('pvb2').className = 'mini' + (pvMode === 'width' ? ' on' : '');
 }
 window.addEventListener('resize', () => { if(M) drawPreview(); });
-if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(M) drawPreviewNow(); });
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(M) drawPreviewNow(); else if(document.querySelector('.thumb')) drawThumbs(); });
 
 /* ── List ── */
 function fmtDate(t){
@@ -630,17 +649,58 @@ function renderList(){
       <button type="button" onclick="newMenu('alc')">ALC<small>Starters, specialities box, main courses, desserts. Menu card</small></button>
       <button type="button" onclick="newMenu('tasting')">Prestige &amp; Discovery<small>Courses with ~ between them, menu price and wine pairings. Menu card</small></button>
       <button type="button" onclick="newMenu('lunch')">Lunch<small>Courses with a wine line, boxed course, optional background. Statement</small></button></div></div>` : '';
-  const rows = LIST.map(x => `<div class="mrow" role="button" tabindex="0" onclick="openMenu('${esc(x.id)}')" onkeydown="if(event.key==='Enter')openMenu('${esc(x.id)}')">
-      <span class="nm">${esc(x.name || 'Untitled')}</span>
-      <span class="meta">${x.vars && x.vars.length ? `Base + ${x.vars.map(esc).join(', ')}<br>` : ''}${x.updatedAt ? 'Updated ' + esc(fmtDate(x.updatedAt)) : ''}${x.updatedBy ? ' \u00b7 ' + esc(x.updatedBy) : ''}</span>
-      ${canEdit ? `<span class="ra"><button type="button" class="mini" onclick="event.stopPropagation();dupMenu('${esc(x.id)}')">Duplicate</button><button type="button" class="mini del" onclick="event.stopPropagation();delMenu('${esc(x.id)}')">Delete</button></span>` : ''}
-    </div>`).join('');
-  document.getElementById('view').innerHTML = LIST.length ? `<div class="ml">${rows}</div>` : `<div class="empty">No menus yet.${canEdit ? ' Use + New menu to start.' : ''}</div>`;
+  document.getElementById('view').innerHTML = LIST.length ? listHtml() : `<div class="empty">No menus yet.${canEdit ? ' Use + New menu to start.' : ''}</div>`;
+  drawThumbs();
+}
+const KIND_LABEL = { tasting:'Tasting menu', alc:'\u00c0 la carte', lunch:'Lunch' };
+function verChips(x){
+  const vs = (x.data && x.data.variants) || [];
+  const nm = id => (vs.find(v => v.id === id) || {}).name || '';
+  let h = '<span class="chip g">Base</span>';
+  vs.forEach(v => {
+    const keep = !!(v.opt && (v.opt.keepsake || v.opt.wineLines));
+    const from = keep && v.from && v.from !== 'base' ? nm(v.from) : '';
+    h += `<span class="chip">${esc(keep ? (from ? from + ' \u00b7 ' : '') + (v.name || 'Guest') : (v.name || 'Variant'))}</span>`;
+  });
+  return h;
+}
+function listHtml(){
+  const info = x => { const d = x.data || {}, k = kindOf(d); return { kind:KIND_LABEL[k] || 'Menu', paper:(PAPERS[d.paper] || PAPERS.card) === PAPERS.statement ? 'Statement' : 'Menu card' }; };
+  const dt = x => (x.updatedAt ? fmtDate(x.updatedAt) : '') + (x.updatedBy ? ' \u00b7 ' + x.updatedBy : '');
+  const hero = LIST[0], rest = LIST.slice(1), hi = info(hero);
+  const act = x => canEdit ? `<span class="ra"><button type="button" class="mini" onclick="event.stopPropagation();dupMenu('${esc(x.id)}')">Duplicate</button><button type="button" class="mini del" onclick="event.stopPropagation();delMenu('${esc(x.id)}')">Delete</button></span>` : '';
+  return `<div class="lf"><div class="fhero"><div class="thumb" data-id="${esc(hero.id)}" data-h="314" onclick="openMenu('${esc(hero.id)}')"></div>
+    <div class="fbody"><span class="cap">Last edited${hero.updatedAt ? ' \u00b7 ' + esc(fmtDate(hero.updatedAt)) : ''}</span><div class="fnm">${esc(hero.name || 'Untitled')}<em>.</em></div>
+    <div>${verChips(hero)}</div><div class="fmeta">${esc(hi.kind)} \u00b7 ${esc(hi.paper)}${hero.updatedBy ? ' \u00b7 ' + esc(hero.updatedBy) : ''}</div>
+    <div class="fbtns"><button type="button" class="btn pri" onclick="openMenu('${esc(hero.id)}')">Open</button>${canEdit ? `<button type="button" class="btn" onclick="dupMenu('${esc(hero.id)}')">Duplicate</button><button type="button" class="mini del" onclick="delMenu('${esc(hero.id)}')">Delete</button>` : ''}</div></div></div>
+    <div class="fstack">${rest.map(x => { const i2 = info(x); return `<div class="frow" role="button" tabindex="0" onclick="openMenu('${esc(x.id)}')" onkeydown="if(event.key==='Enter')openMenu('${esc(x.id)}')"><div class="thumb" data-id="${esc(x.id)}" data-h="92"></div>
+      <div class="fbody"><span class="cap">${esc(i2.kind)}</span><div class="fnm s">${esc(x.name || 'Untitled')}</div><div>${verChips(x)}</div><div class="fmeta">${esc(i2.paper)} \u00b7 ${esc(dt(x))}</div></div>${act(x)}</div>`; }).join('')}</div></div>`;
+}
+// Real miniatures: the sheet itself, drawn small. A background image (if any) is read once per menu.
+const THUMB_BG = {};
+function thumbOne(el, bg){
+  const x = LIST.find(l => l.id === el.dataset.id);
+  if(!x || !x.data) return;
+  const m = normalise(clone(x.data)), P = paperOf(m), sc = parseFloat(el.dataset.h) / P.h;
+  const old = BGDATA; BGDATA = bg || ''; let html = ''; try { html = sheetHtml(m); } finally { BGDATA = old; }
+  el.style.width = (P.w * sc) + 'px'; el.style.height = (P.h * sc) + 'px';
+  el.innerHTML = '<div class="tin" style="width:' + P.w + 'px;height:' + P.h + 'px;transform:scale(' + sc + ')">' + html + '</div>';
+  try { fitSheet(el.querySelector('.mn-sheet'), m); } catch(e) {}
+}
+function drawThumbs(){
+  Array.prototype.forEach.call(document.querySelectorAll('.thumb'), el => {
+    const x = LIST.find(l => l.id === el.dataset.id);
+    thumbOne(el, THUMB_BG[el.dataset.id]);
+    if(x && x.data && x.data.hasBg && THUMB_BG[x.id] === undefined){
+      THUMB_BG[x.id] = '';
+      db.collection('print_menus').doc('bg_' + x.id).get().then(b => { const d = b.exists && b.data(); if(d && typeof d.data === 'string'){ THUMB_BG[x.id] = d.data; if(!M) drawThumbs(); } }).catch(() => {});
+    }
+  });
 }
 function loadList(){
   return db.collection('print_menus').get().then(snap => {
     loadLib(snap.docs);
-    LIST = snap.docs.map(d => Object.assign({ id:d.id }, d.data())).filter(x => x.data && Array.isArray(x.data.sections)).map(x => ({ id:x.id, name:x.name || (x.data && x.data.name) || 'Untitled', updatedAt:x.updatedAt, updatedBy:x.updatedBy, vars:((x.data && x.data.variants) || []).map(v => v.name).filter(Boolean) }));
+    LIST = snap.docs.map(d => Object.assign({ id:d.id }, d.data())).filter(x => x.data && Array.isArray(x.data.sections)).map(x => ({ id:x.id, name:x.name || (x.data && x.data.name) || 'Untitled', updatedAt:x.updatedAt, updatedBy:x.updatedBy, vars:((x.data && x.data.variants) || []).map(v => v.name).filter(Boolean), data:x.data }));
     LIST.sort((a, b) => ((b.updatedAt && b.updatedAt.seconds) || 0) - ((a.updatedAt && a.updatedAt.seconds) || 0));
     if(!M) renderList();
   }).catch(err => {
