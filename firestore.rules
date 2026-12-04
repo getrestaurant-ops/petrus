@@ -59,6 +59,12 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isManager();
     }
+    // Menus (operations/menus.html): the printed menus. The Operations team
+    // can read; managers can write.
+    match /menus/{menuId} {
+      allow read: if canOperations();
+      allow write: if isManager();
+    }
     // Wines: any signed-in user can read; managers can write.
     match /wines/{wineId} {
       allow read: if signedIn();

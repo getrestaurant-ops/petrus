@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menus — Petrus</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=Sorts+Mill+Goudy:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --gold:#9d9650; --gold-light:#d3cfa6; --gold-dark:#5e5829; --soft:#f5f3e3; --line:#e7e4cf; --ink:#23210f;
+  --serif:'Cormorant Garamond','Georgia',serif; --sans:'Inter','Segoe UI',sans-serif;
+}
+body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:100vh; }
+.topbar { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:22px 40px 0; }
+.logo img { display:block; height:56px; width:auto; }
+.back { font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--gold-dark); text-decoration:none; padding:8px 0; border:none; border-bottom:1px solid var(--gold-light); background:none; cursor:pointer; font-family:var(--sans); }
+.back:hover { color:var(--gold); border-color:var(--gold); }
+.page { max-width:1500px; margin:0 auto; padding:10px 40px 40px; }
+.eyebrow { font-size:12px; font-weight:500; color:var(--gold); letter-spacing:3px; text-transform:uppercase; margin-top:26px; }
+.ph { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:8px 0 22px; }
+.ph h1 { font-family:var(--serif); font-weight:500; font-size:clamp(40px,5vw,66px); line-height:1.02; letter-spacing:-1px; }
+.ph h1.sm { font-size:clamp(28px,3vw,40px); letter-spacing:-.5px; }
+.ph h1 em { color:var(--gold); font-style:italic; }
+.acts { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.btn { border:1px solid var(--gold-light); border-radius:40px; padding:9px 20px; font:500 12px var(--sans); color:var(--gold-dark); background:#fff; cursor:pointer; transition:border-color .2s, background .2s; }
+.btn:hover { border-color:var(--gold); background:var(--soft); }
+.btn.pri { background:#8f8846; border-color:#8f8846; color:#fff; }
+.btn.pri:hover { background:#7f783d; }
+.btn:disabled { opacity:.45; cursor:default; }
+.state { font-size:12px; color:#8a8450; }
+.state.dirty { color:#b03a2e; }
+.lbl { font:600 10px var(--sans); letter-spacing:2px; text-transform:uppercase; color:var(--gold-dark); }
+
+/* ── Menu list ── */
+.ml { border-top:1px solid var(--line); }
+.mrow { display:flex; align-items:center; gap:18px; padding:16px 6px; border-bottom:1px solid var(--line); cursor:pointer; transition:background .2s; }
+.mrow:hover { background:linear-gradient(90deg,var(--soft),#fff); }
+.mrow .nm { font-family:var(--serif); font-size:32px; font-weight:500; letter-spacing:-.4px; flex:1; }
+.mrow .meta { font-size:12px; color:#8a8450; text-align:right; }
+.mrow .ra { display:flex; gap:8px; }
+.mini { border:1px solid var(--line); border-radius:40px; padding:5px 12px; font:500 11px var(--sans); color:var(--gold-dark); background:#fff; cursor:pointer; }
+.mini:hover { border-color:var(--gold); }
+.mini.del:hover { border-color:#b03a2e; color:#b03a2e; }
+.empty { padding:40px 6px; color:#8a8450; font-size:14px; }
+
+/* ── Editor ── */
+.ed { display:flex; gap:0; border:1px solid var(--line); border-radius:18px; overflow:hidden; height:calc(100vh - 190px); min-height:560px; }
+.ed.ro .pl { display:none; }
+.pl { width:min(560px,46%); flex:0 0 auto; overflow-y:auto; background:#fff; border-right:1px solid var(--line); padding:20px 22px 40px; }
+.pr { flex:1; min-width:0; background:#efeee6; position:relative; }
+.pvs { position:absolute; inset:0; overflow:auto; padding:52px 22px 22px; display:flex; align-items:flex-start; justify-content:center; }
+.pv-page { background:#fff; box-shadow:0 10px 40px rgba(35,33,15,.18); position:relative; flex:0 0 auto; }
+.in { width:100%; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:400 13px var(--sans); color:var(--ink); background:#fff; outline:none; }
+.in:focus { border-color:var(--gold); }
+.in.b { font-weight:600; }
+textarea.in { resize:vertical; line-height:1.45; }
+.card { border-bottom:1px solid var(--line); padding:14px 0 16px; }
+.ch { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.ch .tt { flex:1; min-width:0; }
+.ch .tt input { font-family:var(--serif); font-size:22px; font-weight:500; border:none; border-bottom:1px solid transparent; border-radius:0; padding:2px 0; width:100%; background:transparent; outline:none; color:var(--ink); }
+.ch .tt input:focus { border-bottom-color:var(--gold); }
+.ch .tt .fixed { font-family:var(--serif); font-size:22px; font-weight:500; }
+.ib { width:28px; height:28px; border:1px solid var(--line); border-radius:50%; background:#fff; color:var(--gold-dark); cursor:pointer; font-size:13px; line-height:1; flex:0 0 auto; }
+.ib:hover { border-color:var(--gold); }
+.ib.x:hover { border-color:#b03a2e; color:#b03a2e; }
+.ib:disabled { opacity:.3; cursor:default; }
+.slots { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--gold-dark); margin:2px 0 10px; }
+.slots b { min-width:16px; text-align:center; font-weight:600; color:var(--ink); }
+.warn { font-size:12px; color:#b03a2e; background:#fbeeec; border:1px solid #f0cfc9; border-radius:10px; padding:8px 12px; margin:0 0 10px; }
+.warn button { margin-left:8px; }
+.cols { display:grid; grid-template-columns:34px 1fr 1.3fr 118px 28px; gap:8px; align-items:center; margin:7px 0; }
+.cols.h span { font:600 9px var(--sans); letter-spacing:1.6px; text-transform:uppercase; color:#8a8450; }
+.cols.sp { grid-template-columns:34px 1fr 1.3fr 70px 28px; }
+.mv { display:flex; flex-direction:column; gap:2px; }
+.mv button { border:1px solid var(--line); background:#fff; border-radius:6px; font-size:10px; line-height:1; padding:2px 0; cursor:pointer; color:var(--gold-dark); }
+.mv button:hover { border-color:var(--gold); }
+.mv button:disabled { opacity:.3; cursor:default; }
+.tg { display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--gold-dark); cursor:pointer; }
+.tg input { accent-color:#8f8846; }
+.addbar { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+.hint { font-size:12px; color:#8a8450; margin-top:8px; line-height:1.5; }
+.pvbar { position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:3; display:flex; align-items:center; gap:8px; font:500 11px var(--sans); color:var(--gold-dark); background:#fff; border:1px solid var(--line); border-radius:30px; padding:4px 6px 4px 14px; white-space:nowrap; }
+.pvbar .mini.on { background:var(--soft); border-color:var(--gold); }
+
+/* ── The menu sheet (Letter). Same markup for the preview and for printing. ── */
+.mn-sheet { width:816px; height:1056px; background:#fff; color:#111; font-family:'Goudy Old Style','Sorts Mill Goudy',Georgia,serif; font-variant-numeric:lining-nums; font-feature-settings:'lnum' 1; text-align:center; padding:56px 150px; overflow:hidden; transform-origin:top left; position:relative; }
+.mn-inner { display:flex; flex-direction:column; }
+.mn-sec { font-weight:700; font-size:14px; letter-spacing:.16em; text-transform:uppercase; display:flex; align-items:flex-end; justify-content:center; padding-bottom:14px; }
+.mn-dish { overflow:visible; }
+.mn-dn { font-weight:700; font-size:14.5px; line-height:1.25; }
+.mn-dd { font-size:14.5px; line-height:1.3; margin-top:1px; }
+.mn-nt { font-size:12.5px; font-style:italic; margin-top:2px; }
+.mn-spec { padding:6px 0; }
+.mn-box { height:100%; margin:0 -40px; padding:8px; border:1px solid #444; }
+.mn-box > .in2 { height:100%; border:.5px solid #666; padding:12px 30px 8px; display:flex; flex-direction:column; }
+.mn-orn { font-size:13px; letter-spacing:.35em; font-weight:700; height:26px; line-height:26px; }
+.mn-intro { font-style:italic; font-size:14.5px; height:44px; line-height:20px; }
+.mn-items { flex:1; }
+.mn-price { font-size:14.5px; margin-top:2px; }
+.mn-foot { margin-top:auto; }
+.mn-close { font-weight:700; font-size:17px; padding-top:14px; border-top:.5px solid #888; }
+.mn-notes { font-size:12px; line-height:1.55; margin-top:8px; color:#222; }
+
+/* ── Print: only the sheet, on Letter ── */
+#printRoot { display:none; }
+@page { size:letter; margin:0; }
+@media print {
+  body.mn-printing > *:not(#printRoot) { display:none !important; }
+  body.mn-printing #printRoot { display:block; }
+  body.mn-printing { background:#fff; }
+  #printRoot, #printRoot * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  #printRoot .mn-sheet { width:8.5in; height:1055px; transform:none; margin:0; break-after:avoid; page-break-after:avoid; }
+}
+@media (max-width:900px) {
+  .page { padding:6px 16px 30px; }
+  .topbar { padding:16px 16px 0; }
+  .ed { flex-direction:column; height:auto; }
+  .pl { width:100%; border-right:none; border-bottom:1px solid var(--line); }
+  .pr { padding:14px 8px; }
+  .mrow { flex-wrap:wrap; }
+  .mrow .nm { font-size:26px; }
+}
+</style>
+<script src="../platform.js"></script><script src="../brand.js"></script>
+</head>
+<body>
+<div class="topbar">
+  <a class="logo" href="../index.html"><img src="../petrus-logo.png" alt="Petrus"></a>
+  <a class="back" id="backLink" href="../operations.html">&larr; Back</a>
+</div>
+<div class="page">
+  <p class="eyebrow" id="eyebrow">Operations</p>
+  <div class="ph">
+    <h1 id="title">Menus<em>.</em></h1>
+    <div class="acts" id="acts"></div>
+  </div>
+  <div id="view"></div>
+</div>
+<div id="printRoot" aria-hidden="true"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="../auth.js"></script>
+<script src="../guard.js"></script>
+<script>
+/* ============================================================
+   Menus (Operations). One Letter sheet per menu, edited in a form
+   with a live preview. Saved in Firestore `menus`.
+   Layout rule: each section reserves a fixed number of dish slots, so
+   titles, the specialities box and the closing line / notes always sit
+   in the same place, whether a section has 2, 3 or 5 dishes.
+   ============================================================ */
+const MN_EDITORS = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local'];
+const PAGE_W = 816, PAGE_H = 1056, MARGIN_Y = 56;
+const SLOT = 60, HEAD = 56, SPEC_SLOT = 64, SPEC_FIX = 138, FOOT = 124;
+
+const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
+function dish(n, d, note){ return { n:n, d:d || '', note:note || '' }; }
+function seedMenu(){
+  return { name:'NEW ALC MENU - 18.11', sections:[
+    { type:'dishes', title:'Starters', slots:4, dishes:[
+      dish('Potimarron Tart','Pumpkin, mussel, coffee'), dish('Isle of Skye Scallop','Coastal herbs, lemon, olive oil sabayon'),
+      dish('Pig Trotter','Sweetbread, smoked pomme purée, mustard jus'), dish('Lobster Raviolo','Finger lime, apple & pear, bisque','(£15 supplement)') ] },
+    { type:'spec', on:true, intro:'Indulge in our seasonal specialities, prepared to order by our Chef.', slots:2, items:[
+      { n:'Cèpes Rossini', d:'Duck liver, pain d’épices, Albufera sauce', price:'£35' }, { n:'Linguine', d:'Parmesan foam, white truffle', price:'£50' } ] },
+    { type:'dishes', title:'Main courses', slots:4, dishes:[
+      dish('Barbecued Monkfish','Cauliflower, seaweed hollandaise, Vadouvan'), dish('Confit Brill','Tenderstem broccoli, clams, Vin Jaune'),
+      dish('Aynhoe Park Deer','Beetroot, blackberry, Roquefort'), dish('100 Days Aged Blue Grey','Carrots, shallots, bone marrow','(£15 supplement)') ] },
+    { type:'dishes', title:'Desserts', slots:4, dishes:[
+      dish('Plaisir sucré','Chocolate crémeux, hazelnut, milk'), dish('Dark chocolate soufflé','Clementine, cocoa nibs'),
+      dish('Vacherin','Passion fruit, curd, coconut'), dish('Selection of French cheeses','','(3 cheeses £10, 5 cheeses £20)') ] }
+  ], close:'Three courses £125 per person', notes:SEED_NOTES };
+}
+function blankMenu(){
+  const m = seedMenu();
+  m.name = 'New menu';
+  m.sections.forEach(s => { if(s.type === 'dishes') s.dishes = []; else s.items = []; });
+  return m;
+}
+
+let M = null;            // the menu being edited
+let MENU_ID = null;      // Firestore id (null = not saved yet)
+let LIST = [];
+let canEdit = false, dirty = false, me = null;
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+/* ── Sheet layout ── */
+function zoneH(s){
+  if(s.type === 'spec') return SPEC_FIX + Math.max(s.slots, s.items.length) * SPEC_SLOT;
+  return HEAD + Math.max(s.slots, s.dishes.length) * SLOT;
+}
+function layoutScale(m){
+  const avail = PAGE_H - 2 * MARGIN_Y;
+  const total = m.sections.filter(s => s.type !== 'spec' || s.on).reduce((a, s) => a + zoneH(s), 0) + FOOT;
+  return Math.min(1, avail / total);
+}
+function sheetHtml(m){
+  const k = layoutScale(m), avail = PAGE_H - 2 * MARGIN_Y;
+  let z = '';
+  m.sections.forEach(s => {
+    if(s.type === 'spec'){
+      if(!s.on) return;
+      const items = s.items.map(it => `<div style="height:${SPEC_SLOT}px"><div class="mn-dn">${esc(it.n)}</div><div class="mn-dd">${esc(it.d)}</div>${it.price ? `<div class="mn-price">${esc(it.price)}</div>` : ''}</div>`).join('');
+      z += `<div class="mn-spec" style="height:${zoneH(s)}px"><div class="mn-box"><div class="in2"><div class="mn-orn">&bull;&nbsp;&nbsp;&#9670;&nbsp;&nbsp;&bull;</div><div class="mn-intro">${esc(s.intro)}</div><div class="mn-items">${items}</div><div class="mn-orn">&bull;&nbsp;&nbsp;&#9670;&nbsp;&nbsp;&bull;</div></div></div></div>`;
+    } else {
+      const ds = s.dishes.map(d => `<div class="mn-dish" style="height:${SLOT}px"><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>`).join('');
+      z += `<div style="height:${zoneH(s)}px"><div class="mn-sec" style="height:${HEAD}px">${esc(s.title)}</div>${ds}</div>`;
+    }
+  });
+  const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
+  return `<div class="mn-sheet"><div class="mn-inner" style="height:${avail / k}px;zoom:${k}">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div>`;
+}
+
+/* ── Preview ── */
+let pvQueued = false, pvMode = 'width';
+function setPv(m){ pvMode = m; drawPreviewNow(); }
+function drawPreview(){
+  if(pvQueued) return;
+  pvQueued = true;
+  requestAnimationFrame(() => { pvQueued = false; drawPreviewNow(); });
+}
+function drawPreviewNow(){
+  const host = document.getElementById('pv');
+  if(!host || !M) return;
+  const box = host.parentNode;
+  const sc = Math.max(0.3, pvMode === 'page' ? Math.min((box.clientWidth - 44) / PAGE_W, (box.clientHeight - 74) / PAGE_H, 1) : Math.min((box.clientWidth - 44) / PAGE_W, 1));
+  host.style.width = (PAGE_W * sc) + 'px';
+  host.style.height = (PAGE_H * sc) + 'px';
+  host.innerHTML = sheetHtml(M);
+  host.firstChild.style.transform = 'scale(' + sc + ')';
+  const k = layoutScale(M);
+  document.getElementById('pvtxt').textContent = 'Letter \u00b7 fits one page at ' + Math.round(k * 100) + '%';
+  document.getElementById('pvb1').className = 'mini' + (pvMode === 'page' ? ' on' : '');
+  document.getElementById('pvb2').className = 'mini' + (pvMode === 'width' ? ' on' : '');
+}
+window.addEventListener('resize', () => { if(M) drawPreview(); });
+
+/* ── List ── */
+function fmtDate(t){
+  let d = null;
+  if(t && typeof t.toDate === 'function') d = t.toDate(); else if(typeof t === 'number') d = new Date(t);
+  return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) : '';
+}
+function renderList(){
+  M = null; MENU_ID = null; dirty = false;
+  document.getElementById('eyebrow').textContent = 'Operations';
+  document.getElementById('title').innerHTML = 'Menus<em>.</em>'; document.getElementById('title').className = '';
+  const back = document.getElementById('backLink');
+  back.textContent = '\u2190 Back'; back.setAttribute('href', '../operations.html'); back.onclick = null;
+  const acts = document.getElementById('acts');
+  acts.innerHTML = canEdit ? `<button type="button" class="btn pri" onclick="newMenu()">+ New menu</button>${LIST.length ? '' : `<button type="button" class="btn" onclick="newMenu(true)">Start with the 18.11 menu</button>`}` : '';
+  const rows = LIST.map(x => `<div class="mrow" role="button" tabindex="0" onclick="openMenu('${esc(x.id)}')" onkeydown="if(event.key==='Enter')openMenu('${esc(x.id)}')">
+      <span class="nm">${esc(x.name || 'Untitled')}</span>
+      <span class="meta">${x.updatedAt ? 'Updated ' + esc(fmtDate(x.updatedAt)) : ''}${x.updatedBy ? ' \u00b7 ' + esc(x.updatedBy) : ''}</span>
+      ${canEdit ? `<span class="ra"><button type="button" class="mini" onclick="event.stopPropagation();dupMenu('${esc(x.id)}')">Duplicate</button><button type="button" class="mini del" onclick="event.stopPropagation();delMenu('${esc(x.id)}')">Delete</button></span>` : ''}
+    </div>`).join('');
+  document.getElementById('view').innerHTML = LIST.length ? `<div class="ml">${rows}</div>` : `<div class="empty">No menus yet.${canEdit ? ' Start with a new menu or with the 18.11 menu.' : ''}</div>`;
+}
+function loadList(){
+  return db.collection('menus').get().then(snap => {
+    LIST = snap.docs.map(d => Object.assign({ id:d.id }, d.data())).map(x => ({ id:x.id, name:x.name || (x.data && x.data.name) || 'Untitled', updatedAt:x.updatedAt, updatedBy:x.updatedBy }));
+    LIST.sort((a, b) => ((b.updatedAt && b.updatedAt.seconds) || 0) - ((a.updatedAt && a.updatedAt.seconds) || 0));
+    if(!M) renderList();
+  }).catch(err => {
+    document.getElementById('view').innerHTML = '<div class="empty">Could not load the menus: ' + esc(err && err.message) + '</div>';
+  });
+}
+
+/* ── Open / create ── */
+function normalise(m){
+  m.sections.forEach(s => {
+    if(s.type === 'spec'){ s.items = s.items || []; s.slots = s.slots || 2; if(s.on === undefined) s.on = true; }
+    else { s.dishes = s.dishes || []; s.slots = s.slots || 4; }
+  });
+  return m;
+}
+function enterEditor(m, id){
+  M = normalise(m); MENU_ID = id; dirty = false;
+  history.pushState({ menu:id || 'new' }, '');
+  renderEditor();
+}
+function newMenu(seed){ if(!canEdit) return; enterEditor(seed ? seedMenu() : blankMenu(), null); if(seed) dirty = true; setDirty(true); }
+function openMenu(id){
+  db.collection('menus').doc(id).get().then(doc => {
+    if(!doc.exists) return;
+    const d = doc.data();
+    const m = d.data || {}; m.name = d.name || m.name || 'Untitled';
+    enterEditor(m, id);
+  }).catch(err => alert('Could not open the menu: ' + (err && err.message)));
+}
+function dupMenu(id){
+  db.collection('menus').doc(id).get().then(doc => {
+    const d = doc.data(), m = d.data || {};
+    m.name = (d.name || 'Untitled') + ' (copy)';
+    enterEditor(m, null); setDirty(true);
+  });
+}
+function delMenu(id){
+  const x = LIST.find(i => i.id === id);
+  if(!window.confirm('Delete \u201c' + ((x && x.name) || 'this menu') + '\u201d? This removes it for everyone.')) return;
+  db.collection('menus').doc(id).delete().then(() => { LIST = LIST.filter(i => i.id !== id); renderList(); })
+    .catch(err => alert('Could not delete: ' + (err && err.message)));
+}
+function leaveEditor(){
+  if(dirty && !window.confirm('You have unsaved changes. Leave without saving?')) return false;
+  dirty = false;
+  return true;
+}
+window.addEventListener('popstate', () => {
+  if(M){ if(!leaveEditor()){ history.pushState({ menu:MENU_ID || 'new' }, ''); return; } loadList().then(renderList); }
+});
+window.addEventListener('beforeunload', e => { if(dirty){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ── Editor ── */
+function setDirty(v){
+  dirty = v;
+  const el = document.getElementById('state');
+  if(el){ el.textContent = v ? 'Unsaved changes' : 'Saved'; el.className = 'state' + (v ? ' dirty' : ''); }
+}
+function renderEditor(){
+  document.getElementById('eyebrow').textContent = 'Menus';
+  document.getElementById('title').innerHTML = esc(M.name || 'Menu') + '<em>.</em>';
+  document.getElementById('title').className = 'sm';
+  const back = document.getElementById('backLink');
+  back.textContent = '\u2190 All menus'; back.setAttribute('href', '#');
+  back.onclick = ev => { ev.preventDefault(); history.back(); };
+  document.getElementById('acts').innerHTML = (canEdit ? `<span class="state" id="state">${dirty ? 'Unsaved changes' : 'Saved'}</span><button type="button" class="btn pri" id="btnSave" onclick="saveMenu()">Save</button>` : '')
+    + `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>`;
+  document.getElementById('view').innerHTML = `<div class="ed${canEdit ? '' : ' ro'}"><div class="pl" id="pl"></div><div class="pr"><div class="pvbar"><span id="pvtxt"></span><button type="button" class="mini" id="pvb1" onclick="setPv('page')">Whole page</button><button type="button" class="mini" id="pvb2" onclick="setPv('width')">Full size</button></div><div class="pvs"><div class="pv-page" id="pv"></div></div></div></div>`;
+  if(canEdit) renderForm();
+  drawPreviewNow();
+}
+function field(label, html){ return `<div class="lbl" style="margin:12px 0 5px">${label}</div>${html}`; }
+function renderForm(){
+  const n = M.sections.length;
+  let h = field('Menu name', `<input class="in b" value="${esc(M.name)}" oninput="setName(this.value)">`);
+  M.sections.forEach((s, i) => {
+    const mv = `<button type="button" class="ib" onclick="moveSec(${i},-1)" ${i === 0 ? 'disabled' : ''} aria-label="Move up">&uarr;</button><button type="button" class="ib" onclick="moveSec(${i},1)" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down">&darr;</button>`;
+    if(s.type === 'spec'){
+      const over = s.items.length > s.slots;
+      h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Chef&rsquo;s specialities box</span></div>
+        <label class="tg"><input type="checkbox" ${s.on ? 'checked' : ''} onchange="setSpecOn(this.checked)"> Show</label>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove">&times;</button></div>`;
+      if(s.on){
+        h += field('Intro line', `<input class="in" value="${esc(s.intro)}" oninput="M.sections[${i}].intro=this.value;edited()">`)
+          + `<div class="slots" style="margin-top:12px">Space for <button type="button" class="ib" onclick="setSlots(${i},-1)">&minus;</button><b>${s.slots}</b><button type="button" class="ib" onclick="setSlots(${i},1)">+</button> dishes</div>`
+          + (over ? `<div class="warn">${s.items.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.items.length}</button></div>` : '')
+          + `<div class="cols sp h"><span></span><span>Dish</span><span>Description</span><span>Price</span><span></span></div>`
+          + s.items.map((it, j) => `<div class="cols sp"><div class="mv"><button type="button" onclick="moveItem(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="moveItem(${i},${j},1)" ${j === s.items.length - 1 ? 'disabled' : ''}>&darr;</button></div>
+            <input class="in b" value="${esc(it.n)}" placeholder="Dish" oninput="M.sections[${i}].items[${j}].n=this.value;edited()">
+            <input class="in" value="${esc(it.d)}" placeholder="Description" oninput="M.sections[${i}].items[${j}].d=this.value;edited()">
+            <input class="in" value="${esc(it.price)}" placeholder="£" oninput="M.sections[${i}].items[${j}].price=this.value;edited()">
+            <button type="button" class="ib x" onclick="delItem(${i},${j})" aria-label="Remove dish">&times;</button></div>`).join('')
+          + `<button type="button" class="mini" style="margin-top:6px" onclick="addItem(${i})">+ Add dish</button>`;
+      }
+      h += '</div>';
+    } else {
+      const over = s.dishes.length > s.slots;
+      h += `<div class="card"><div class="ch"><div class="tt"><input value="${esc(s.title)}" placeholder="Section title" oninput="M.sections[${i}].title=this.value;edited()" aria-label="Section title"></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove section">&times;</button></div>
+        <div class="slots">Space for <button type="button" class="ib" onclick="setSlots(${i},-1)">&minus;</button><b>${s.slots}</b><button type="button" class="ib" onclick="setSlots(${i},1)">+</button> dishes</div>`
+        + (over ? `<div class="warn">${s.dishes.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.dishes.length}</button></div>` : '')
+        + `<div class="cols h"><span></span><span>Dish</span><span>Description</span><span>Note</span><span></span></div>`
+        + s.dishes.map((d, j) => `<div class="cols"><div class="mv"><button type="button" onclick="moveDish(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="moveDish(${i},${j},1)" ${j === s.dishes.length - 1 ? 'disabled' : ''}>&darr;</button></div>
+          <input class="in b" value="${esc(d.n)}" placeholder="Dish" oninput="M.sections[${i}].dishes[${j}].n=this.value;edited()">
+          <input class="in" value="${esc(d.d)}" placeholder="Description" oninput="M.sections[${i}].dishes[${j}].d=this.value;edited()">
+          <input class="in" value="${esc(d.note)}" placeholder="(£15 supplement)" oninput="M.sections[${i}].dishes[${j}].note=this.value;edited()">
+          <button type="button" class="ib x" onclick="delDish(${i},${j})" aria-label="Remove dish">&times;</button></div>`).join('')
+        + `<button type="button" class="mini" style="margin-top:6px" onclick="addDish(${i})">+ Add dish</button></div>`;
+    }
+  });
+  h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Closing line and notes</span></div></div>`
+    + field('Closing line', `<input class="in b" value="${esc(M.close)}" oninput="M.close=this.value;edited()">`)
+    + field('Notes at the foot (one line per row)', `<textarea class="in" rows="5" oninput="M.notes=this.value;edited()">${esc(M.notes)}</textarea>`)
+    + `<div class="hint">The closing line and the notes always sit at the foot of the page, in the same place.</div></div>`;
+  h += `<div class="addbar"><button type="button" class="btn" onclick="addSection()">+ Add section</button>${M.sections.some(s => s.type === 'spec') ? '' : `<button type="button" class="btn" onclick="addSpec()">+ Add specialities box</button>`}</div>`;
+  const pl = document.getElementById('pl'), top = pl.scrollTop;
+  pl.innerHTML = h;
+  pl.scrollTop = top;
+}
+function edited(){ setDirty(true); drawPreview(); }
+function structural(){ setDirty(true); renderForm(); drawPreview(); }
+function setName(v){ M.name = v; document.getElementById('title').innerHTML = esc(v || 'Menu') + '<em>.</em>'; edited(); }
+function moveSec(i, d){ const j = i + d; if(j < 0 || j >= M.sections.length) return; const t = M.sections[i]; M.sections[i] = M.sections[j]; M.sections[j] = t; structural(); }
+function delSec(i){
+  const s = M.sections[i], has = s.type === 'spec' ? s.items.length : s.dishes.length;
+  if(has && !window.confirm('Remove this section and its ' + has + ' dishes?')) return;
+  M.sections.splice(i, 1); structural();
+}
+function addSection(){ M.sections.push({ type:'dishes', title:'New section', slots:4, dishes:[] }); structural(); }
+function addSpec(){ M.sections.splice(Math.min(1, M.sections.length), 0, { type:'spec', on:true, intro:'Indulge in our seasonal specialities, prepared to order by our Chef.', slots:2, items:[] }); structural(); }
+function setSpecOn(v){ M.sections.forEach(s => { if(s.type === 'spec') s.on = v; }); structural(); }
+function setSlots(i, d){ const s = M.sections[i]; s.slots = Math.max(1, Math.min(8, s.slots + d)); structural(); }
+function reserve(i){ const s = M.sections[i]; s.slots = Math.min(8, s.type === 'spec' ? s.items.length : s.dishes.length); structural(); }
+function addDish(i){ M.sections[i].dishes.push(dish('')); structural(); }
+function delDish(i, j){ M.sections[i].dishes.splice(j, 1); structural(); }
+function moveDish(i, j, d){ const a = M.sections[i].dishes, k = j + d; if(k < 0 || k >= a.length) return; const t = a[j]; a[j] = a[k]; a[k] = t; structural(); }
+function addItem(i){ M.sections[i].items.push({ n:'', d:'', price:'' }); structural(); }
+function delItem(i, j){ M.sections[i].items.splice(j, 1); structural(); }
+function moveItem(i, j, d){ const a = M.sections[i].items, k = j + d; if(k < 0 || k >= a.length) return; const t = a[j]; a[j] = a[k]; a[k] = t; structural(); }
+
+function saveMenu(){
+  if(!canEdit || !M) return;
+  const btn = document.getElementById('btnSave');
+  const name = (M.name || '').trim() || 'Untitled';
+  const payload = { name:name, data:clone(M), updatedAt:firebase.firestore.FieldValue.serverTimestamp(), updatedBy:(me && (me.displayName || me.email.split('@')[0])) || '' };
+  btn.disabled = true;
+  const ref = MENU_ID ? db.collection('menus').doc(MENU_ID) : db.collection('menus').doc();
+  ref.set(payload).then(() => {
+    MENU_ID = ref.id; setDirty(false); btn.disabled = false;
+    history.replaceState({ menu:MENU_ID }, '');
+    return loadList();
+  }).catch(err => { btn.disabled = false; alert('Could not save: ' + ((err && err.message) || 'no permission')); });
+}
+
+/* ── Print / PDF (Letter) ── */
+function printMenu(asPdf){
+  if(!M) return;
+  const root = document.getElementById('printRoot');
+  root.innerHTML = sheetHtml(M);
+  const oldTitle = document.title;
+  document.title = (M.name || 'Menu').replace(/[\\/:*?"<>|]/g, '-');
+  document.body.classList.add('mn-printing');
+  window.petrusAllowPrint = true;
+  const done = () => {
+    document.body.classList.remove('mn-printing'); root.innerHTML = ''; document.title = oldTitle;
+    setTimeout(() => { window.petrusAllowPrint = false; }, 1000);
+    window.removeEventListener('afterprint', done);
+  };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => window.print(), 60);
+}
+
+/* ── Start ── */
+auth.onAuthStateChanged(user => {
+  if(!user){ window.location.href = '../index.html'; return; }
+  me = user;
+  if(typeof logAccess === 'function') logAccess(user, 'page_view', 'menus.html');
+  canEdit = MN_EDITORS.indexOf(user.email) >= 0;
+  loadList().then(() => { if(!M) renderList(); });
+});
+</script>
+</body>
+</html>
