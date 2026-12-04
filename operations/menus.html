@@ -31,6 +31,9 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .btn.pri:hover { background:#7f783d; }
 .btn:disabled { opacity:.45; cursor:default; }
 .state { font-size:12px; color:#8a8450; }
+.lay { border:1px solid var(--line); border-radius:12px; background:var(--soft); padding:10px 12px; margin-top:14px; }
+.lay select { width:100%; margin-top:6px; }
+.lay p { font-size:12px; color:#8a8450; line-height:1.5; margin-top:8px; }
 .shift { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--gold-dark); }
 .shift input { width:58px; border:1px solid var(--line); border-radius:10px; padding:7px 8px; font:500 12px var(--sans); color:var(--ink); background:#fff; outline:none; }
 .shift input:focus { border-color:var(--gold); }
@@ -102,6 +105,11 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-dd { font-size:15.5px; line-height:20px; }
 .mn-nt { font-size:14.2px; font-style:italic; line-height:20px; padding-bottom:1.2px; }
 .mn-pad { height:0; }
+/* Balanced layout (ALC): nothing is reserved. The sections are centred on the page and the free space is shared
+   between them, up to a limit, so a menu with fewer dishes does not look empty. */
+.mn-body { display:block; }
+.mn-body.bal { flex:1; display:flex; flex-direction:column; justify-content:center; }
+.mn-body.bal .mn-zone + .mn-zone { margin-top:var(--zg,0px); }
 .mn-spec { padding:4px 0 14px; }
 .mn-frame { padding:0 17%; display:flex; flex-direction:column; }
 .mn-rule { display:flex; align-items:center; gap:14px; height:26px; flex:0 0 auto; }
@@ -176,7 +184,7 @@ const GAP = 18, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, SPEC_PAD = 36;
 const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
 function dish(n, d, note){ return { n:n, d:d || '', note:note || '' }; }
 function seedMenu(){
-  return { name:'NEW ALC MENU - 18.11', paper:'card', sections:[
+  return { name:'NEW ALC MENU - 18.11', paper:'card', layout:'balanced', sections:[
     { type:'dishes', title:'Starters', slots:4, dishes:[
       dish('Potimarron Tart','Pumpkin, mussel, coffee'), dish('Isle of Skye Scallop','Coastal herbs, lemon, olive oil sabayon'),
       dish('Pig Trotter','Sweetbread, smoked pomme purée, mustard jus'), dish('Lobster Raviolo','Finger lime, apple & pear, bisque','(£15 supplement)') ] },
@@ -211,7 +219,7 @@ function clone(o){ return JSON.parse(JSON.stringify(o)); }
    titles of the sections below in the same place when a section has fewer dishes than its space.
    A note (for example the supplement) adds its own line, so the space around it stays the same. ── */
 function sheetHtml(m, forPrint){
-  const P = paperOf(m);
+  const P = paperOf(m), bal = m.layout !== 'fixed';
   const size = forPrint ? `width:${P.wcss};height:calc(${P.hcss} - 1px)` : `width:${P.w}px;height:${P.h}px`;
   let z = '';
   m.sections.forEach(s => {
@@ -219,30 +227,36 @@ function sheetHtml(m, forPrint){
       if(!s.on) return;
       const n = Math.max(s.slots, s.items.length);
       const items = s.items.map(it => `<div class="mn-it"><div class="mn-dn">${esc(it.n)}</div><div class="mn-dd">${esc(it.d)}</div>${it.price ? `<div class="mn-price">${esc(it.price)}</div>` : ''}</div>`).join('');
-      const minMid = SPEC_PAD + SPEC_INTRO + n * SPEC_ITEM + (n - 1) * GAP;
+      const minMid = bal ? 0 : SPEC_PAD + SPEC_INTRO + n * SPEC_ITEM + (n - 1) * GAP;
       const rule = '<div class="mn-rule"><i></i><span>&bull;&nbsp;&#9670;&nbsp;&bull;</span><i></i></div>';
       z += `<div class="mn-spec mn-zone"><div class="mn-frame">${rule}<div class="mn-mid" style="min-height:${minMid}px"><div class="mn-intro">${esc(s.intro)}</div><div>${items}</div></div>${rule}</div></div>`;
     } else {
       const ds = s.dishes.map(d => `<div class="mn-dish"><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>`).join('');
-      const empty = Math.max(0, s.slots - s.dishes.length);
+      const empty = bal ? 0 : Math.max(0, s.slots - s.dishes.length);
       z += `<div class="mn-zone"><div class="mn-sec">${esc(s.title)}</div>${ds}<div class="mn-pad" style="height:${empty * EMPTY_SLOT}px"></div></div>`;
     }
   });
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
   const open = forPrint ? `<div style="transform:translateX(${shiftOf(m.paper in PAPERS ? m.paper : 'card')}mm)">` : '', close = forPrint ? '</div>' : '';
-  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px">${open}<div class="mn-inner">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div>${close}</div>`;
+  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px">${open}<div class="mn-inner"><div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div>${close}</div>`;
 }
 // Scale the content so it fits the page. Measured on the real layout, so wrapped lines are counted too.
 // The sheet must be on screen (or off-screen but displayed) when this runs.
 function fitSheet(sheet, m){
   const P = paperOf(m), avail = P.h - 2 * P.padY;
-  const inner = sheet.querySelector('.mn-inner');
+  const inner = sheet.querySelector('.mn-inner'), body = inner.querySelector('.mn-body');
   inner.style.zoom = 1; inner.style.height = 'auto';
+  body.style.setProperty('--zg', '0px');
   let natural = 0;
   Array.prototype.forEach.call(inner.children, ch => { natural += ch.offsetHeight; });
   const k = Math.min(P.k, avail / Math.max(natural, 1));   // same type size on every menu; it only shrinks when the content does not fit
   inner.style.height = (avail / k) + 'px';
   inner.style.zoom = k;
+  if(m.layout !== 'fixed'){
+    // Share the free space between the sections, up to a limit; the rest is left above and below (centred).
+    const free = Math.max(0, avail / k - natural), zones = body.children.length;
+    if(zones > 1) body.style.setProperty('--zg', Math.min(34, free / (zones + 1)) + 'px');
+  }
   return k;
 }
 /* ── Preview ── */
@@ -304,6 +318,7 @@ function loadList(){
 
 /* ── Open / create ── */
 function normalise(m){
+  if(m.layout !== 'fixed') m.layout = 'balanced';
   if(!PAPERS[m.paper]) m.paper = 'card';
   m.sections.forEach(s => {
     if(s.type === 'spec'){ s.items = s.items || []; s.slots = s.slots || 2; if(s.on === undefined) s.on = true; }
@@ -375,7 +390,10 @@ function renderEditor(){
 function field(label, html){ return `<div class="lbl" style="margin:12px 0 5px">${label}</div>${html}`; }
 function renderForm(){
   const n = M.sections.length;
-  let h = field('Menu name', `<input class="in b" value="${esc(M.name)}" oninput="setName(this.value)">`);
+  const fixed = M.layout === 'fixed';
+  let h = field('Menu name', `<input class="in b" value="${esc(M.name)}" oninput="setName(this.value)">`)
+    + `<div class="lay"><div class="lbl">Layout</div><select class="in" onchange="setLayout(this.value)"><option value="balanced"${fixed ? '' : ' selected'}>Balanced (fills the page, for a menu on its own page)</option><option value="fixed"${fixed ? ' selected' : ''}>Fixed positions (lines up with the facing page)</option></select>`
+    + `<p>${fixed ? 'Every section keeps its reserved space, so titles and lines sit at the same height as the menu on the facing page, whatever the number of dishes.' : 'Nothing is reserved. The sections are centred and the free space is shared between them, so a menu with fewer dishes does not look empty.'}</p></div>`;
   M.sections.forEach((s, i) => {
     const mv = `<button type="button" class="ib" onclick="moveSec(${i},-1)" ${i === 0 ? 'disabled' : ''} aria-label="Move up">&uarr;</button><button type="button" class="ib" onclick="moveSec(${i},1)" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down">&darr;</button>`;
     if(s.type === 'spec'){
@@ -384,8 +402,8 @@ function renderForm(){
         <label class="tg"><input type="checkbox" ${s.on ? 'checked' : ''} onchange="setSpecOn(this.checked)"> Show</label>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove">&times;</button></div>`;
       if(s.on){
         h += field('Intro line', `<input class="in" value="${esc(s.intro)}" oninput="M.sections[${i}].intro=this.value;edited()">`)
-          + `<div class="slots" style="margin-top:12px">Space for <button type="button" class="ib" onclick="setSlots(${i},-1)">&minus;</button><b>${s.slots}</b><button type="button" class="ib" onclick="setSlots(${i},1)">+</button> dishes</div>`
-          + (over ? `<div class="warn">${s.items.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.items.length}</button></div>` : '')
+          + (!fixed ? '' : `<div class="slots" style="margin-top:12px">Space for <button type="button" class="ib" onclick="setSlots(${i},-1)">&minus;</button><b>${s.slots}</b><button type="button" class="ib" onclick="setSlots(${i},1)">+</button> dishes</div>`)
+          + (fixed && over ? `<div class="warn">${s.items.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.items.length}</button></div>` : '')
           + `<div class="cols sp h"><span></span><span>Dish</span><span>Description</span><span>Price</span><span></span></div>`
           + s.items.map((it, j) => `<div class="cols sp"><div class="mv"><button type="button" onclick="moveItem(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="moveItem(${i},${j},1)" ${j === s.items.length - 1 ? 'disabled' : ''}>&darr;</button></div>
             <input class="in b" value="${esc(it.n)}" placeholder="Dish" oninput="M.sections[${i}].items[${j}].n=this.value;edited()">
@@ -398,8 +416,8 @@ function renderForm(){
     } else {
       const over = s.dishes.length > s.slots;
       h += `<div class="card"><div class="ch"><div class="tt"><input value="${esc(s.title)}" placeholder="Section title" oninput="M.sections[${i}].title=this.value;edited()" aria-label="Section title"></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove section">&times;</button></div>
-        <div class="slots">Space for <button type="button" class="ib" onclick="setSlots(${i},-1)">&minus;</button><b>${s.slots}</b><button type="button" class="ib" onclick="setSlots(${i},1)">+</button> dishes</div>`
-        + (over ? `<div class="warn">${s.dishes.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.dishes.length}</button></div>` : '')
+        ${fixed ? `<div class="slots">Space for <button type="button" class="ib" onclick="setSlots(${i},-1)">&minus;</button><b>${s.slots}</b><button type="button" class="ib" onclick="setSlots(${i},1)">+</button> dishes</div>` : ''}`
+        + (fixed && over ? `<div class="warn">${s.dishes.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.dishes.length}</button></div>` : '')
         + `<div class="cols h"><span></span><span>Dish</span><span>Description</span><span>Note</span><span></span></div>`
         + s.dishes.map((d, j) => `<div class="cols"><div class="mv"><button type="button" onclick="moveDish(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="moveDish(${i},${j},1)" ${j === s.dishes.length - 1 ? 'disabled' : ''}>&darr;</button></div>
           <input class="in b" value="${esc(d.n)}" placeholder="Dish" oninput="M.sections[${i}].dishes[${j}].n=this.value;edited()">
@@ -418,6 +436,7 @@ function renderForm(){
   pl.innerHTML = h;
   pl.scrollTop = top;
 }
+function setLayout(v){ M.layout = v === 'fixed' ? 'fixed' : 'balanced'; structural(); }
 function edited(){ setDirty(true); drawPreview(); }
 function setPaper(k){ if(!PAPERS[k]) return; M.paper = k; if(canEdit) setDirty(true); const si = document.getElementById('shiftIn'); if(si) si.value = shiftOf(k); drawPreviewNow(); }
 function structural(){ setDirty(true); renderForm(); drawPreview(); }
