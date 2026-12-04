@@ -42,7 +42,7 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .ed-photo { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 .ed-photo input[type=file] { display:none; }
 .ed-thumb { border-radius:10px; border:1px solid var(--line); background:var(--soft) center/cover no-repeat; flex:0 0 auto; }
-.subrow { display:grid; grid-template-columns:34px 1fr auto; gap:8px; align-items:center; margin:-2px 0 12px; }
+.subrow { display:grid; grid-template-columns:34px 1fr 92px auto; gap:8px; align-items:center; margin:-2px 0 12px; }
 .pgrow { display:grid; grid-template-columns:34px 1fr 100px 28px; gap:8px; align-items:center; margin:7px 0; }
 .lnrow { display:grid; grid-template-columns:34px 1fr auto auto 28px; gap:8px; align-items:center; margin:7px 0; }
 .newpop { position:absolute; right:0; top:calc(100% + 8px); z-index:20; background:#fff; border:1px solid var(--gold-light); border-radius:14px; box-shadow:0 14px 40px rgba(35,33,15,.18); min-width:290px; overflow:hidden; }
@@ -154,6 +154,7 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-bg { position:absolute; left:0; top:0; width:100%; height:100%; z-index:0; }
 .mn-inner { position:relative; z-index:1; }
 .mn-wn { font-style:italic; font-size:12.5px; line-height:16px; margin-top:3px; }
+.mn-wp { white-space:nowrap; margin-left:1em; }
 .mn-boxed { padding:0 7%; }
 .mn-bx { padding:6px 0; }
 .mn-head { font-weight:700; font-size:22px; line-height:28px; letter-spacing:.03em; padding-bottom:34px; }
@@ -260,6 +261,23 @@ const GAP = 18, SEPGAP = 20, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, S
 
 const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
 function gapOf(s){ const g = parseFloat(s.gap); return isNaN(g) ? (s.sep ? SEPGAP : GAP) : Math.max(8, Math.min(40, g)); }
+// A price typed as 40 prints as \u00a340.00. Anything else (for example "market price") prints as typed.
+function fmtPrice(v){
+  let s = String(v == null ? '' : v).trim().replace(/^\u00a3\s*/, '');
+  if(!s) return '';
+  let n = NaN;
+  if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) n = parseFloat(s.replace(/,/g, ''));      // 1,250 or 1,250.50
+  else if(/^\d+,\d{1,2}$/.test(s)) n = parseFloat(s.replace(',', '.'));              // 12,5 as a decimal comma
+  else if(/^\d+(\.\d+)?$/.test(s)) n = parseFloat(s);                                  // 40 or 27.5
+  if(isNaN(n)) return String(v).trim();
+  return '\u00a3' + n.toLocaleString('en-GB', { minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+// A wine line saved with its price at the end ("..., France 2022 \u00a335.00") is split into the wine and its price.
+function splitWinePrice(d){
+  if(d.winePrice || !d.wine) return;
+  const m = /^(.*?)[\s,]*(\u00a3\s?\d[\d,]*(?:\.\d+)?)\s*$/.exec(String(d.wine));
+  if(m){ d.wine = m[1].trim(); d.winePrice = m[2].replace(/\s/g, ''); }
+}
 function isList(s){ return s.type === 'spec' || s.type === 'dishes'; }
 function uid(){ return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3); }
 function dish(n, d, note){ return { id:uid(), n:n, d:d || '', note:note || '' }; }
@@ -478,7 +496,7 @@ function sheetHtml(m, forPrint, noShift){
       const sep = s.sep ? String(s.sep) : '', n = s.dishes.length, g = gapOf(s);
       const rule = '<div class="mn-rule"><i></i><span>&bull;&nbsp;&#9670;&nbsp;&bull;</span><i></i></div>';
       const ds = s.dishes.map((d, i) => {
-        const inner = `<div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}${d.wine ? `<div class="mn-wn">${esc(d.wine)}</div>` : ''}`;
+        const inner = `<div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}${(d.wine || d.winePrice) ? `<div class="mn-wn">${esc(d.wine || '')}${d.winePrice ? `<span class="mn-wp">${esc(fmtPrice(d.winePrice))}</span>` : ''}</div>` : ''}`;
         const body = d.box ? `<div class="mn-boxed">${rule}<div class="mn-bx">${inner}</div>${rule}</div>` : inner;
         return `<div class="mn-dish" style="margin-bottom:${g}px">${body}</div>` + (sep && i < n - 1 ? `<div class="mn-sep" style="margin-bottom:${g}px">${esc(sep)}</div>` : '');
       }).join('');
@@ -622,7 +640,7 @@ function normalise(m){
   m.sections.forEach(s => {
     if(!s.id) s.id = uid();
     if(s.type === 'spec'){ s.items = s.items || []; s.slots = s.slots || 2; if(s.on === undefined) s.on = true; s.items.forEach(it => { if(!it.id) it.id = uid(); }); }
-    else if(s.type === 'dishes'){ s.dishes = s.dishes || []; s.slots = s.slots || 4; s.dishes.forEach(d => { if(!d.id) d.id = uid(); }); }
+    else if(s.type === 'dishes'){ s.dishes = s.dishes || []; s.slots = s.slots || 4; s.dishes.forEach(d => { if(!d.id) d.id = uid(); splitWinePrice(d); }); }
     else if(s.type === 'pairings'){ s.items = s.items || []; }
     else if(s.type === 'price'){ s.text = s.text || ''; }
   });
@@ -879,7 +897,7 @@ function renderForm(){
           <input class="in b" value="${esc(d.n)}" placeholder="Dish" autocomplete="off" oninput="M.sections[${i}].dishes[${j}].n=this.value;edited();sugOpen(this,'b:${i}:${j}:dishes')" onkeydown="sugKey(event)" onblur="sugBlur()">
           <input class="in" value="${esc(d.d)}" placeholder="Description" oninput="M.sections[${i}].dishes[${j}].d=this.value;edited()">
           <input class="in" value="${esc(d.note)}" placeholder="(£15 supplement)" oninput="M.sections[${i}].dishes[${j}].note=this.value;edited()">
-          <button type="button" class="ib x" onclick="delDish(${i},${j})" aria-label="Remove dish">&times;</button></div>${lunch ? `<div class="subrow"><span></span><input class="in" value="${esc(d.wine)}" placeholder="Wine: name, region, year, price" oninput="M.sections[${i}].dishes[${j}].wine=this.value;edited()"><label class="tg"><input type="checkbox" ${d.box ? 'checked' : ''} onchange="setBox(${i},${j},this.checked)"> Boxed</label></div>` : ''}`).join('')
+          <button type="button" class="ib x" onclick="delDish(${i},${j})" aria-label="Remove dish">&times;</button></div>${lunch ? `<div class="subrow"><span></span><input class="in" value="${esc(d.wine)}" placeholder="Wine: name, region, year" oninput="M.sections[${i}].dishes[${j}].wine=this.value;edited()"><input class="in" value="${esc(fmtPrice(d.winePrice))}" placeholder="\u00a3" aria-label="Wine price" oninput="M.sections[${i}].dishes[${j}].winePrice=this.value;edited()" onchange="setWinePrice(${i},${j},this)"><label class="tg"><input type="checkbox" ${d.box ? 'checked' : ''} onchange="setBox(${i},${j},this.checked)"> Boxed</label></div>` : ''}`).join('')
         + `<button type="button" class="mini" style="margin-top:6px" onclick="addDish(${i})">+ Add dish</button></div>`;
     }
   });
@@ -978,6 +996,7 @@ function saveBg(id){
   (M.hasBg && BGDATA ? ref.set({ data:BGDATA }) : ref.delete()).then(() => { BGDIRTY = false; })
     .catch(err => { console.warn('Background not saved:', err && err.message); toast('The background image could not be saved.'); });
 }
+function setWinePrice(i, j, el){ const v = fmtPrice(el.value); el.value = v; M.sections[i].dishes[j].winePrice = v; edited(); }
 function setBox(i, j, v){ M.sections[i].dishes[j].box = !!v; edited(); }
 function setHideTitle(i, v){ M.sections[i].hideTitle = !!v; structural(); }
 function gapStep(i, d){ const s = M.sections[i]; s.gap = Math.max(8, Math.min(40, gapOf(s) + d * 2)); structural(); }
