@@ -185,6 +185,11 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-foot { margin-top:auto; }
 .mn-foot .mn-fixed { padding-top:8px; }
 .mn-close { font-weight:700; font-size:18px; line-height:22px; }
+.mn-logo { text-align:center; padding-bottom:18px; }
+.mn-logo img { display:block; margin:0 auto; width:auto; }
+.mn-sig { text-align:center; margin-top:12px; }
+.mn-sig .n { font-size:14px; line-height:18px; }
+.mn-sig .t { font-size:12px; font-style:italic; line-height:16px; }
 .mn-notes { font-size:12.8px; line-height:1.55; margin-top:5px; color:#222; }
 /* ── Print: only the sheet, on the chosen paper (the @page size is injected when printing) ── */
 #printRoot { display:none; }
@@ -243,7 +248,11 @@ const PAPERS = {
   card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56, k:0.79 },
   statement: { label:'Statement 5.5 \u00d7 8.5 in', w:528, h:816, wcss:'5.5in', hcss:'8.5in', page:'5.5in 8.5in', padX:62, padY:94, k:0.77 },
 };
-function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
+function paperOf(m){
+  const P = PAPERS[m && m.paper] || PAPERS.card;
+  // A Statement sheet without a background image (a guest keepsake) uses smaller margins; with a background the border sets them.
+  return (P === PAPERS.statement && !(m && m.hasBg)) ? Object.assign({}, P, { padX:50, padY:58 }) : P;
+}
 // Type size. The dish text prints at 15.5 css px * k, so k = pt / PT_PER_K. The size is chosen per menu, up to FONT_MAX,
 // and never larger than what still fits on one page.
 const PT_PER_K = 11.625, FONT_MIN = 7, FONT_STEP = 0.2;
@@ -339,6 +348,7 @@ function blankMenu(){
 let M = null;            // the menu being edited
 let ACTIVE = null;
 let BGDATA = '', BGDIRTY = false;   // background image of the open menu (kept apart from the menu so the menu stays small)       // id of the variant being shown or edited (null = the base menu)
+let LOGO = '';           // Petrus logo used on guest keepsakes (doc print_menus/menu_logo)
 let MENU_ID = null;      // Firestore id (null = not saved yet)
 let LIST = [];
 let canEdit = false, dirty = false, me = null;
@@ -450,8 +460,12 @@ function applyVariant(list, v, secId){
 function resolveMenu(m){
   const v = activeVariant(m);
   if(!v) return m;
-  const r = clone(m);
-  r.sections = m.sections.map(s => {
+  const r = clone(m), o = v.opt || {};
+  ['paper', 'layout', 'fontPt', 'showLogo', 'logoH', 'sigOn', 'sigName', 'sigTitle'].forEach(k => { if(o[k] !== undefined) r[k] = o[k]; });
+  if(r.paper !== m.paper){ if(o.fontPt === undefined) delete r.fontPt; r.hasBg = false; }
+  if(o.hidePairings) r.sections = r.sections.filter(s => s.type !== 'pairings');
+  if(o.hideNotes) r.notes = '';
+  r.sections = r.sections.map(s => {
     const c = clone(s), vs = v.secs && v.secs[s.id];
     if(vs){
       if(s.type === 'spec'){ c.items = clone(vs.list); c.on = vs.on !== false; }
@@ -506,7 +520,9 @@ function sheetHtml(m, forPrint, noShift){
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
   const shift = forPrint && !noShift ? shiftOf(m.paper in PAPERS ? m.paper : 'card') : 0;
   const bgImg = (m.hasBg && BGDATA) ? `<img class="mn-bg" src="${BGDATA}" alt="">` : '';
-  return `<div class="mn-sheet" style="${size}"><div class="mn-pg" style="padding:${P.padY}px ${P.padX}px${shift ? `;transform:translateX(${shift}mm)` : ''}">${bgImg}<div class="mn-inner"><div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot"><div class="mn-fixed">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div></div></div>`;
+  const logo = m.showLogo ? `<div class="mn-fixed mn-logo"><img src="${LOGO || '../petrus-logo.png'}" style="height:${Math.max(30, Math.min(220, parseFloat(m.logoH) || 90))}px" alt=""></div>` : '';
+  const sig = (m.sigOn && (m.sigName || m.sigTitle)) ? `<div class="mn-sig">${m.sigName ? `<div class="n">${esc(m.sigName)}</div>` : ''}${m.sigTitle ? `<div class="t">${esc(m.sigTitle)}</div>` : ''}</div>` : '';
+  return `<div class="mn-sheet" style="${size}"><div class="mn-pg" style="padding:${P.padY}px ${P.padX}px${shift ? `;transform:translateX(${shift}mm)` : ''}">${bgImg}<div class="mn-inner">${logo}<div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot"><div class="mn-fixed">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}${notes ? `<div class="mn-notes">${notes}</div>` : ''}${sig}</div></div></div></div></div>`;
 }
 // Scale the content so it fits the page. Measured on the real layout, so wrapped lines are counted too.
 // The sheet must be on screen (or off-screen but displayed) when this runs.
@@ -556,15 +572,14 @@ function drawPreviewNow(){
   const host = document.getElementById('pv');
   if(!host || !M) return;
   const box = host.parentNode;
-  const P = paperOf(M);
+  const RM = resolveMenu(M), P = paperOf(RM);
   const sc = Math.max(0.3, pvMode === 'page' ? Math.min((box.clientWidth - 44) / P.w, (box.clientHeight - 74) / P.h, 1) : Math.min((box.clientWidth - 44) / P.w, 1));
   host.style.width = (P.w * sc) + 'px';
   host.style.height = (P.h * sc) + 'px';
-  const RM = resolveMenu(M);
   host.innerHTML = sheetHtml(RM);
   const k = fitSheet(host.firstChild, RM);
   host.firstChild.style.transform = 'scale(' + sc + ')';
-  document.getElementById('pvtxt').textContent = paperOf(M).label + ' \u00b7 text ' + FIT.pt.toFixed(1) + ' pt';
+  document.getElementById('pvtxt').textContent = P.label + ' \u00b7 text ' + FIT.pt.toFixed(1) + ' pt';
   updateFontUi();
   document.getElementById('pvb1').className = 'mini' + (pvMode === 'page' ? ' on' : '');
   document.getElementById('pvb2').className = 'mini' + (pvMode === 'width' ? ' on' : '');
@@ -646,6 +661,7 @@ function normalise(m){
   if(!Array.isArray(m.variants)) m.variants = [];
   m.variants.forEach(v => {
     if(!v.id) v.id = uid();
+    if(!v.opt) v.opt = {};
     if(!v.secs){
       // A variant keeps its own list of dishes per section. The first version stored only the differences;
       // those are turned into full lists here.
@@ -731,8 +747,8 @@ function renderEditor(){
   back.onclick = ev => { ev.preventDefault(); history.back(); };
   document.getElementById('acts').innerHTML = (canEdit ? `<span class="state" id="state">${dirty ? 'Unsaved changes' : 'Saved'}</span><button type="button" class="btn pri" id="btnSave" onclick="saveMenu()">Save</button>` : '')
     + (canEdit ? `<span class="fontc" title="Size of the dish text, in points as printed. Scales the whole menu in proportion, except the prices and conditions, which keep their size. Up to ${fontMax(M)} pt, and never larger than what fits on one page. Use the same size on menus that face each other.">Font <button type="button" class="ib" id="fontDn" onclick="fontStep(-1)" aria-label="Smaller">&minus;</button><b id="fontVal"></b><button type="button" class="ib" id="fontUp" onclick="fontStep(1)" aria-label="Larger">+</button></span>` : '')
-    + `<label class="shift" title="Moves what the Print button sends to the printer sideways (not the PDF). Negative moves it to the left. Saved on this computer.">Print shift <input type="number" id="shiftIn" step="1" value="${shiftOf(M.paper)}" onchange="setShift(this.value)" aria-label="Print shift in millimetres"> mm</label>`
-    + `<select class="psel" id="paperSel" onchange="setPaper(this.value)" aria-label="Paper size">${Object.keys(PAPERS).map(k => `<option value="${k}"${M.paper === k ? ' selected' : ''}>${esc(PAPERS[k].label)}</option>`).join('')}</select>`
+    + `<label class="shift" title="Moves what the Print button sends to the printer sideways (not the PDF). Negative moves it to the left. Saved on this computer.">Print shift <input type="number" id="shiftIn" step="1" value="${shiftOf(resolveMenu(M).paper)}" onchange="setShift(this.value)" aria-label="Print shift in millimetres"> mm</label>`
+    + `<select class="psel" id="paperSel" onchange="setPaper(this.value)" aria-label="Paper size">${Object.keys(PAPERS).map(k => `<option value="${k}"${resolveMenu(M).paper === k ? ' selected' : ''}>${esc(PAPERS[k].label)}</option>`).join('')}</select>`
     + (canEdit ? `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>` : '');
   document.getElementById('view').innerHTML = `<div class="vtabs" id="vtabs"></div><div class="ed${canEdit ? '' : ' ro'}"><div class="pl" id="pl"></div><div class="pr"><div class="pvbar"><span id="pvtxt"></span><button type="button" class="mini" id="pvb1" onclick="setPv('page')">Whole page</button><button type="button" class="mini" id="pvb2" onclick="setPv('width')">Full size</button></div><div class="pvs"><div class="pv-page" id="pv"></div></div></div></div>`;
   renderTabs();
@@ -747,11 +763,18 @@ function renderTabs(){
   el.style.display = '';
   el.innerHTML = `<span class="vl">Version</span><button type="button" class="vt${ACTIVE ? '' : ' on'}" onclick="setActive(null)">Base</button>`
     + vs.map(v => `<button type="button" class="vt${ACTIVE === v.id ? ' on' : ''}" onclick="setActive('${esc(v.id)}')">${esc(v.name || 'Variant')}</button>`).join('')
-    + (canEdit && kindOf(M) !== 'lunch' ? `<button type="button" class="vt add" onclick="addVariant()">+ Add variant</button>` : '');
+    + (canEdit && kindOf(M) !== 'lunch' ? `<button type="button" class="vt add" onclick="addVariant()">+ Add variant</button>` : '')
+    + (canEdit && kindOf(M) === 'tasting' ? `<button type="button" class="vt add" onclick="addKeepsake()">+ Guest keepsake</button>` : '');
   document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>';
+}
+function syncHeader(){
+  const rp = resolveMenu(M).paper, ps = document.getElementById('paperSel'), si = document.getElementById('shiftIn');
+  if(ps) ps.value = rp;
+  if(si) si.value = shiftOf(rp);
 }
 function setActive(id){
   ACTIVE = id;
+  syncHeader();
   renderTabs();
   if(canEdit) renderForm();
   drawPreviewNow();
@@ -774,6 +797,54 @@ function addVariant(){
   if(!withBase) Object.keys(v.secs).forEach(k => { v.secs[k].list = []; });
   M.variants.push(v); setDirty(true); setActive(v.id);
 }
+function addKeepsake(){
+  if(!canEdit) return;
+  const name = (window.prompt('Name of the keepsake', 'Guest keepsake') || '').trim();
+  if(!name) return;
+  const v = { id:uid(), name:name, secs:copySecs(M), opt:{ paper:'statement', layout:'balanced', wineLines:true, hidePairings:true, hideNotes:true, showLogo:true, logoH:90, sigOn:true, sigName:'Fiorella Atencio', sigTitle:'Senior Sommelier' } };
+  M.variants.push(v); setDirty(true); setActive(v.id);
+}
+function vOpt(k, val, re){
+  const v = activeVariant(M); if(!v) return;
+  if(val === undefined || val === '' || (typeof val === 'number' && isNaN(val))) delete v.opt[k]; else v.opt[k] = val;
+  setDirty(true);
+  if(k === 'paper') syncHeader();
+  if(re) renderVarForm();
+  drawPreviewNow();
+}
+function pickLogo(inp){
+  const f = inp.files && inp.files[0];
+  inp.value = '';
+  if(!f) return;
+  compressFile(f, { max:900, q:0.92, soft:300000, hard:700000 }).then(u => {
+    LOGO = u;
+    db.collection('print_menus').doc('menu_logo').set({ data:u }).then(() => toast('Logo saved for every keepsake.')).catch(() => toast('The logo could not be saved.'));
+    renderVarForm(); drawPreviewNow();
+  }).catch(e => toast(e.message));
+}
+function removeLogo(){
+  LOGO = '';
+  db.collection('print_menus').doc('menu_logo').delete().catch(() => {});
+  renderVarForm(); drawPreviewNow();
+}
+function loadLogo(){
+  db.collection('print_menus').doc('menu_logo').get().then(d => { const x = d.exists && d.data(); if(x && typeof x.data === 'string'){ LOGO = x.data; if(M) drawPreviewNow(); } }).catch(() => {});
+}
+function varSettings(v){
+  const o = v.opt, chk = (k, label) => `<label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="vOpt('${k}',this.checked,true)"> ${label}</label>`;
+  const txt = (k, ph) => `<input class="in" value="${esc(o[k] || '')}" placeholder="${ph}" oninput="vOpt('${k}',this.value,false)">`;
+  return `<div class="vh"><div class="lbl">Settings for this version</div>
+    <p>Paper size, font size and the print shift above apply to this version only.</p>
+    <div class="lbl" style="margin:10px 0 4px">Layout</div>
+    <select class="in" onchange="vOpt('layout',this.value,true)"><option value="">Same as Base</option><option value="balanced"${o.layout === 'balanced' ? ' selected' : ''}>Balanced (centred)</option><option value="fixed"${o.layout === 'fixed' ? ' selected' : ''}>Fixed positions</option></select>
+    ${chk('wineLines', 'Wine under each dish')}${chk('hidePairings', 'Hide the wine pairings block')}${chk('hideNotes', 'Hide the notes (VAT and service charge)')}${chk('showLogo', 'Logo at the top')}
+    ${o.showLogo ? `<div class="ed-photo" style="margin:6px 0"><div class="ed-thumb" style="width:54px;height:54px;background-size:contain;background-repeat:no-repeat;background-position:center;background-image:url('${LOGO || '../petrus-logo.png'}')"></div>
+      <label class="btn" for="logo-file" style="padding:7px 16px">Choose logo</label><input type="file" id="logo-file" accept="image/*" onchange="pickLogo(this)">${LOGO ? `<button type="button" class="btn" style="padding:7px 16px" onclick="removeLogo()">Remove</button>` : ''}
+      <label class="shift" style="margin-left:8px">Height <input type="number" min="30" max="220" step="5" value="${parseFloat(o.logoH) || 90}" onchange="vOpt('logoH',parseFloat(this.value),false)"> px</label></div>
+      <p>The logo is shared by every keepsake. Choose your logo file once; until then the Petrus wordmark is shown.</p>` : ''}
+    ${chk('sigOn', 'Signature at the foot')}
+    ${o.sigOn ? `<div style="display:grid;gap:6px;margin-top:4px">${txt('sigName', 'Name')}${txt('sigTitle', 'Title')}</div>` : ''}</div>`;
+}
 function renameVariant(val){ const v = activeVariant(M); if(!v) return; v.name = val; setDirty(true); renderTabs(); drawPreview(); }
 function deleteVariant(){
   const v = activeVariant(M);
@@ -793,7 +864,7 @@ function renderVarForm(){
   const v = activeVariant(M);
   let h = `<div class="vh"><div class="lbl">Variant</div><div class="vrow2"><input class="in b" value="${esc(v.name)}" oninput="renameVariant(this.value)" aria-label="Variant name"><button type="button" class="mini del" onclick="deleteVariant()">Delete</button></div>
     <p>Fill it in like the base. Type a dish name and pick it from the list to fill in the description too. Titles, order, the specialities intro, the closing line and the notes come from <b>Base</b>.</p>
-    <button type="button" class="mini" style="margin-top:8px" onclick="vCopyBase()">Copy all dishes from Base</button></div>`;
+    <button type="button" class="mini" style="margin-top:8px" onclick="vCopyBase()">Copy all dishes from Base</button></div>` + varSettings(v);
   M.sections.forEach(s => {
     if(!isList(s)) return;
     const spec = s.type === 'spec', vs = ensureVs(v, s), k3 = spec ? 'price' : 'note', ph3 = spec ? 'Price' : '(£15 supplement)';
@@ -804,7 +875,7 @@ function renderVarForm(){
           <input class="in b" value="${esc(d.n)}" placeholder="Dish" autocomplete="off" oninput="vSet('${s.id}',${j},'n',this.value);sugOpen(this,'v:${s.id}:${j}')" onkeydown="sugKey(event)" onblur="sugBlur()">
           <input class="in" value="${esc(d.d)}" placeholder="Description" oninput="vSet('${s.id}',${j},'d',this.value)">
           <input class="in" value="${esc(d[k3])}" placeholder="${ph3}" oninput="vSet('${s.id}',${j},'${k3}',this.value)">
-          <button type="button" class="ib x" onclick="vDel('${s.id}',${j})" aria-label="Remove dish">&times;</button></div>`).join('')
+          <button type="button" class="ib x" onclick="vDel('${s.id}',${j})" aria-label="Remove dish">&times;</button></div>${(v.opt.wineLines && !spec) ? `<div style="display:flex;gap:6px;margin:0 0 10px 54px"><input class="in" style="flex:1" value="${esc(d.wine || '')}" placeholder="Wine" oninput="vSet('${s.id}',${j},'wine',this.value)"><input class="in" style="width:84px" value="${esc(d.winePrice || '')}" placeholder="Price" onchange="this.value=fmtPrice(this.value);vSet('${s.id}',${j},'winePrice',this.value)"></div>` : ''}`).join('')
         + `<button type="button" class="mini" style="margin-top:6px" onclick="vAdd('${s.id}')">+ Add dish</button>`;
     }
     h += '</div>';
@@ -923,17 +994,18 @@ function updateFontUi(){
 }
 function fontStep(d){
   if(!canEdit || !M) return;
-  const next = round1(wantedPt(M) + d * FONT_STEP);
+  const next = round1(wantedPt(resolveMenu(M)) + d * FONT_STEP);
   if(next < FONT_MIN - 0.001) return;
   if(d > 0 && next > Math.min(fontMax(M), FIT.maxPt) + 0.001){
     toast(next > fontMax(M) ? 'The largest size for this menu is ' + fontMax(M) + ' pt.' : 'A larger size would push text onto another page. The largest that fits is ' + FIT.maxPt.toFixed(1) + ' pt.');
     return;
   }
-  M.fontPt = next; setDirty(true); drawPreviewNow();
+  const av = activeVariant(M); if(av) av.opt.fontPt = next; else M.fontPt = next;
+  setDirty(true); drawPreviewNow();
 }
 function setLayout(v){ M.layout = v === 'fixed' ? 'fixed' : 'balanced'; structural(); }
 function edited(){ setDirty(true); drawPreview(); }
-function setPaper(k){ if(!PAPERS[k]) return; M.paper = k; if(canEdit) setDirty(true); const si = document.getElementById('shiftIn'); if(si) si.value = shiftOf(k); drawPreviewNow(); }
+function setPaper(k){ if(!PAPERS[k]) return; const av = activeVariant(M); if(av) av.opt.paper = k; else M.paper = k; if(canEdit) setDirty(true); const si = document.getElementById('shiftIn'); if(si) si.value = shiftOf(k); drawPreviewNow(); }
 function structural(){ setDirty(true); renderForm(); drawPreview(); }
 function setName(v){ M.name = v; document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>'; edited(); }
 function moveSec(i, d){ const j = i + d; if(j < 0 || j >= M.sections.length) return; const t = M.sections[i]; M.sections[i] = M.sections[j]; M.sections[j] = t; structural(); }
@@ -1046,7 +1118,7 @@ function shiftOf(k){
 function setShift(v){
   const n = parseFloat(v);
   if(isNaN(n)) return;
-  try { localStorage.setItem('mnShift_' + (M && M.paper || 'card'), String(Math.max(-60, Math.min(60, n)))); } catch(e) {}
+  try { localStorage.setItem('mnShift_' + (M && resolveMenu(M).paper || 'card'), String(Math.max(-60, Math.min(60, n)))); } catch(e) {}
 }
 
 /* ── Print / PDF (on the chosen paper) ── */
@@ -1072,7 +1144,7 @@ function printMenu(asPdf){
   root.style.cssText = '';
   const pageStyle = document.createElement('style');
   pageStyle.id = 'pageSize';
-  pageStyle.textContent = '@page { size:' + paperOf(M).page + '; margin:0; }';
+  pageStyle.textContent = '@page { size:' + paperOf(RM).page + '; margin:0; }';
   document.head.appendChild(pageStyle);
   const oldTitle = document.title;
   document.title = viewName().replace(/[\\/:*?"<>|]/g, '-');
@@ -1095,6 +1167,7 @@ auth.onAuthStateChanged(user => {
   if(typeof logAccess === 'function') logAccess(user, 'page_view', 'menus.html');
   canEdit = MN_EDITORS.indexOf(user.email) >= 0;
   if(!canEdit) document.body.classList.add('mn-noprint');
+  loadLogo();
   loadList().then(() => { if(!M) renderList(); });
 });
 </script>
