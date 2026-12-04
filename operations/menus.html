@@ -31,6 +31,8 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .btn.pri:hover { background:#7f783d; }
 .btn:disabled { opacity:.45; cursor:default; }
 .state { font-size:12px; color:#8a8450; }
+.psel { border:1px solid var(--gold-light); border-radius:40px; padding:8px 14px; font:500 12px var(--sans); color:var(--gold-dark); background:#fff; cursor:pointer; outline:none; }
+.psel:hover { border-color:var(--gold); }
 .state.dirty { color:#b03a2e; }
 .lbl { font:600 10px var(--sans); letter-spacing:2px; text-transform:uppercase; color:var(--gold-dark); }
 
@@ -85,8 +87,8 @@ textarea.in { resize:vertical; line-height:1.45; }
 .pvbar { position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:3; display:flex; align-items:center; gap:8px; font:500 11px var(--sans); color:var(--gold-dark); background:#fff; border:1px solid var(--line); border-radius:30px; padding:4px 6px 4px 14px; white-space:nowrap; }
 .pvbar .mini.on { background:var(--soft); border-color:var(--gold); }
 
-/* ── The menu sheet (Letter). Same markup for the preview and for printing. ── */
-.mn-sheet { width:816px; height:1056px; background:#fff; color:#111; font-family:'Goudy Old Style','Sorts Mill Goudy',Georgia,serif; font-variant-numeric:lining-nums; font-feature-settings:'lnum' 1; text-align:center; padding:56px 150px; overflow:hidden; transform-origin:top left; position:relative; }
+/* ── The menu sheet. Same markup for the preview and for printing; size comes from the paper. ── */
+.mn-sheet { background:#fff; color:#111; font-family:'Goudy Old Style','Sorts Mill Goudy',Georgia,serif; font-variant-numeric:lining-nums; font-feature-settings:'lnum' 1; text-align:center;  overflow:hidden; transform-origin:top left; position:relative; }
 .mn-inner { display:flex; flex-direction:column; }
 .mn-sec { font-weight:700; font-size:14px; letter-spacing:.16em; text-transform:uppercase; display:flex; align-items:flex-end; justify-content:center; padding-bottom:14px; }
 .mn-dish { overflow:visible; }
@@ -94,7 +96,7 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-dd { font-size:14.5px; line-height:1.3; margin-top:1px; }
 .mn-nt { font-size:12.5px; font-style:italic; margin-top:2px; }
 .mn-spec { padding:6px 0; }
-.mn-box { height:100%; margin:0 -40px; padding:8px; border:1px solid #444; }
+.mn-box { height:100%; margin:0 var(--bx,-40px); padding:8px; border:1px solid #444; }
 .mn-box > .in2 { height:100%; border:.5px solid #666; padding:12px 30px 8px; display:flex; flex-direction:column; }
 .mn-orn { font-size:13px; letter-spacing:.35em; font-weight:700; height:26px; line-height:26px; }
 .mn-intro { font-style:italic; font-size:14.5px; height:44px; line-height:20px; }
@@ -104,15 +106,14 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-close { font-weight:700; font-size:17px; padding-top:14px; }
 .mn-notes { font-size:12px; line-height:1.55; margin-top:8px; color:#222; }
 
-/* ── Print: only the sheet, on Letter ── */
+/* ── Print: only the sheet, on the chosen paper (the @page size is injected when printing) ── */
 #printRoot { display:none; }
-@page { size:letter; margin:0; }
 @media print {
   body.mn-printing > *:not(#printRoot) { display:none !important; }
   body.mn-printing #printRoot { display:block; }
   body.mn-printing { background:#fff; }
   #printRoot, #printRoot * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  #printRoot .mn-sheet { width:8.5in; height:1055px; transform:none; margin:0; break-after:avoid; page-break-after:avoid; }
+  #printRoot .mn-sheet { transform:none; margin:0; break-after:avoid; page-break-after:avoid; }
 }
 @media (max-width:900px) {
   .page { padding:6px 16px 30px; }
@@ -148,20 +149,25 @@ textarea.in { resize:vertical; line-height:1.45; }
 <script src="../guard.js"></script>
 <script>
 /* ============================================================
-   Menus (Operations). One Letter sheet per menu, edited in a form
+   Menus (Operations). One sheet per menu (menu card 17.8 x 29.6 cm or Letter), edited in a form
    with a live preview. Saved in Firestore `print_menus` (the name `menus` already held other documents).
    Layout rule: each section reserves a fixed number of dish slots, so
    titles, the specialities box and the closing line / notes always sit
    in the same place, whether a section has 2, 3 or 5 dishes.
    ============================================================ */
 const MN_EDITORS = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local'];
-const PAGE_W = 816, PAGE_H = 1056, MARGIN_Y = 56;
+// Paper sizes. Pixels are CSS px (96 per inch). The menu card is 17.8 cm wide by 29.6 cm tall.
+const PAPERS = {
+  card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56, bx:-14 },
+  letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56, bx:-40 }
+};
+function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
 const SLOT = 60, HEAD = 56, SPEC_SLOT = 64, SPEC_FIX = 138, FOOT = 124;
 
 const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
 function dish(n, d, note){ return { n:n, d:d || '', note:note || '' }; }
 function seedMenu(){
-  return { name:'NEW ALC MENU - 18.11', sections:[
+  return { name:'NEW ALC MENU - 18.11', paper:'card', sections:[
     { type:'dishes', title:'Starters', slots:4, dishes:[
       dish('Potimarron Tart','Pumpkin, mussel, coffee'), dish('Isle of Skye Scallop','Coastal herbs, lemon, olive oil sabayon'),
       dish('Pig Trotter','Sweetbread, smoked pomme purée, mustard jus'), dish('Lobster Raviolo','Finger lime, apple & pear, bisque','(£15 supplement)') ] },
@@ -196,12 +202,13 @@ function zoneH(s){
   return HEAD + Math.max(s.slots, s.dishes.length) * SLOT;
 }
 function layoutScale(m){
-  const avail = PAGE_H - 2 * MARGIN_Y;
+  const P = paperOf(m), avail = P.h - 2 * P.padY;
   const total = m.sections.filter(s => s.type !== 'spec' || s.on).reduce((a, s) => a + zoneH(s), 0) + FOOT;
   return Math.min(1, avail / total);
 }
-function sheetHtml(m){
-  const k = layoutScale(m), avail = PAGE_H - 2 * MARGIN_Y;
+function sheetHtml(m, forPrint){
+  const P = paperOf(m), k = layoutScale(m), avail = P.h - 2 * P.padY;
+  const size = forPrint ? `width:${P.wcss};height:calc(${P.hcss} - 1px)` : `width:${P.w}px;height:${P.h}px`;
   let z = '';
   m.sections.forEach(s => {
     if(s.type === 'spec'){
@@ -214,7 +221,7 @@ function sheetHtml(m){
     }
   });
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
-  return `<div class="mn-sheet"><div class="mn-inner" style="height:${avail / k}px;zoom:${k}">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div>`;
+  return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px;--bx:${P.bx}px"><div class="mn-inner" style="height:${avail / k}px;zoom:${k}">${z}<div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div></div>`;
 }
 
 /* ── Preview ── */
@@ -229,13 +236,14 @@ function drawPreviewNow(){
   const host = document.getElementById('pv');
   if(!host || !M) return;
   const box = host.parentNode;
-  const sc = Math.max(0.3, pvMode === 'page' ? Math.min((box.clientWidth - 44) / PAGE_W, (box.clientHeight - 74) / PAGE_H, 1) : Math.min((box.clientWidth - 44) / PAGE_W, 1));
-  host.style.width = (PAGE_W * sc) + 'px';
-  host.style.height = (PAGE_H * sc) + 'px';
+  const P = paperOf(M);
+  const sc = Math.max(0.3, pvMode === 'page' ? Math.min((box.clientWidth - 44) / P.w, (box.clientHeight - 74) / P.h, 1) : Math.min((box.clientWidth - 44) / P.w, 1));
+  host.style.width = (P.w * sc) + 'px';
+  host.style.height = (P.h * sc) + 'px';
   host.innerHTML = sheetHtml(M);
   host.firstChild.style.transform = 'scale(' + sc + ')';
   const k = layoutScale(M);
-  document.getElementById('pvtxt').textContent = 'Letter \u00b7 fits one page at ' + Math.round(k * 100) + '%';
+  document.getElementById('pvtxt').textContent = paperOf(M).label + ' \u00b7 fits at ' + Math.round(k * 100) + '%';
   document.getElementById('pvb1').className = 'mini' + (pvMode === 'page' ? ' on' : '');
   document.getElementById('pvb2').className = 'mini' + (pvMode === 'width' ? ' on' : '');
 }
@@ -274,6 +282,7 @@ function loadList(){
 
 /* ── Open / create ── */
 function normalise(m){
+  if(!PAPERS[m.paper]) m.paper = 'card';
   m.sections.forEach(s => {
     if(s.type === 'spec'){ s.items = s.items || []; s.slots = s.slots || 2; if(s.on === undefined) s.on = true; }
     else { s.dishes = s.dishes || []; s.slots = s.slots || 4; }
@@ -334,6 +343,7 @@ function renderEditor(){
   back.textContent = '\u2190 All menus'; back.setAttribute('href', '#');
   back.onclick = ev => { ev.preventDefault(); history.back(); };
   document.getElementById('acts').innerHTML = (canEdit ? `<span class="state" id="state">${dirty ? 'Unsaved changes' : 'Saved'}</span><button type="button" class="btn pri" id="btnSave" onclick="saveMenu()">Save</button>` : '')
+    + `<select class="psel" id="paperSel" onchange="setPaper(this.value)" aria-label="Paper size">${Object.keys(PAPERS).map(k => `<option value="${k}"${M.paper === k ? ' selected' : ''}>${esc(PAPERS[k].label)}</option>`).join('')}</select>`
     + `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>`;
   document.getElementById('view').innerHTML = `<div class="ed${canEdit ? '' : ' ro'}"><div class="pl" id="pl"></div><div class="pr"><div class="pvbar"><span id="pvtxt"></span><button type="button" class="mini" id="pvb1" onclick="setPv('page')">Whole page</button><button type="button" class="mini" id="pvb2" onclick="setPv('width')">Full size</button></div><div class="pvs"><div class="pv-page" id="pv"></div></div></div></div>`;
   if(canEdit) renderForm();
@@ -386,6 +396,7 @@ function renderForm(){
   pl.scrollTop = top;
 }
 function edited(){ setDirty(true); drawPreview(); }
+function setPaper(k){ if(!PAPERS[k]) return; M.paper = k; if(canEdit) setDirty(true); drawPreviewNow(); }
 function structural(){ setDirty(true); renderForm(); drawPreview(); }
 function setName(v){ M.name = v; document.getElementById('title').innerHTML = esc(v || 'Menu') + '<em>.</em>'; edited(); }
 function moveSec(i, d){ const j = i + d; if(j < 0 || j >= M.sections.length) return; const t = M.sections[i]; M.sections[i] = M.sections[j]; M.sections[j] = t; structural(); }
@@ -420,17 +431,22 @@ function saveMenu(){
   }).catch(err => { btn.disabled = false; alert('Could not save: ' + ((err && err.message) || 'no permission')); });
 }
 
-/* ── Print / PDF (Letter) ── */
+/* ── Print / PDF (on the chosen paper) ── */
 function printMenu(asPdf){
   if(!M) return;
   const root = document.getElementById('printRoot');
-  root.innerHTML = sheetHtml(M);
+  root.innerHTML = sheetHtml(M, true);
+  const pageStyle = document.createElement('style');
+  pageStyle.id = 'pageSize';
+  pageStyle.textContent = '@page { size:' + paperOf(M).page + '; margin:0; }';
+  document.head.appendChild(pageStyle);
   const oldTitle = document.title;
   document.title = (M.name || 'Menu').replace(/[\\/:*?"<>|]/g, '-');
   document.body.classList.add('mn-printing');
   window.petrusAllowPrint = true;
   const done = () => {
     document.body.classList.remove('mn-printing'); root.innerHTML = ''; document.title = oldTitle;
+    if(pageStyle.parentNode) pageStyle.parentNode.removeChild(pageStyle);
     setTimeout(() => { window.petrusAllowPrint = false; }, 1000);
     window.removeEventListener('afterprint', done);
   };
