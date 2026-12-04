@@ -60,10 +60,10 @@ service cloud.firestore {
       allow write: if isManager();
     }
     // Printed menus (operations/menus.html, collection print_menus): the printed menus. The Operations team
-    // can read; managers can write.
+    // can read; only Fiorella can write.
     match /print_menus/{menuId} {
       allow read: if canOperations();
-      allow write: if isManager();
+      allow write: if isFiorella();
     }
     // Wines: any signed-in user can read; managers can write.
     match /wines/{wineId} {
@@ -176,6 +176,11 @@ service cloud.firestore {
     match /viniv_reports/{docId}         { allow read, write: if signedIn(); }
 
     // Everything else stays locked unless explicitly allowed above.
+    // Training posts (training.html, collection training_posts): any signed-in user can read; only Fiorella can write.
+    match /training_posts/{postId} {
+      allow read: if signedIn();
+      allow write: if isFiorella();
+    }
     match /{document=**} {
       allow read, write: if false;
     }

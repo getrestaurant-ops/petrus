@@ -277,6 +277,8 @@ function loadWines(){
     .then(snap => {
       WINES = snap.docs.map(doc => Object.assign({ id: doc.id }, doc.data()))
         .sort((a,b) => (a.order||0) - (b.order||0));
+      // Link from Training (wine-btg.html#q=Wine name): fill the search box once, on first load.
+      if(!window.__qLinkDone){ window.__qLinkDone = true; const qh = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('q'); const sb = document.getElementById('wn-search'); if(qh && sb) sb.value = qh; }
       renderTabs(); renderWines();
     })
     .catch(err => {

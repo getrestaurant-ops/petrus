@@ -15,42 +15,145 @@
   --soft: #f5f3e3;
   --line: #e7e4cf;
   --ink: #23210f;
+  --err: #b03a2e;
   --serif: 'Cormorant Garamond', 'Georgia', serif;
   --sans: 'Inter', 'Segoe UI', sans-serif;
 }
 body { font-family: var(--sans); background: #ffffff; color: var(--ink); min-height: 100vh; }
 .container { max-width: 1180px; width: 100%; margin: 0 auto; padding: 0 48px 28px; min-height: 100vh; display: flex; flex-direction: column; }
-.stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; }
+.stage { flex: 1; display: flex; flex-direction: column; padding: 0 0 24px; }
 .site-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 26px 0 0; }
 .logo img { display: block; height: 60px; width: auto; }
 .back { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold-dark); text-decoration: none; padding: 8px 0; border-bottom: 1px solid var(--gold-light); transition: color .2s, border-color .2s; }
 .back:hover { color: var(--gold); border-color: var(--gold); }
-.hero { padding-top: clamp(28px, 8vh, 72px); }
+.hero { padding-top: clamp(28px, 6vh, 56px); display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
 .eyebrow { font-size: 12px; font-weight: 500; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; }
-.hero h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(42px, min(6.4vw, 9.5vh), 82px); line-height: 1.02; letter-spacing: -1px; color: var(--ink); margin: 12px 0 22px; }
+.hero h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(42px, 6.4vw, 72px); line-height: 1.02; letter-spacing: -1px; color: var(--ink); margin: 12px 0 22px; }
 .hero h1 em { color: var(--gold); font-style: italic; }
-.rows { counter-reset: sec; border-top: 1px solid var(--line); margin-top: clamp(20px, 4vh, 34px); }
+
+/* ---- buttons ---- */
+.btn { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; background: #c8c28d; color: #2f2c14; border: 0; border-radius: 99px; padding: 11px 20px; cursor: pointer; transition: background .2s; }
+.btn:hover { background: #b9b27a; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.ghost { background: transparent; border: 1px solid var(--gold-light); color: var(--gold-dark); }
+.btn.ghost:hover { background: var(--soft); }
+.btn.danger { background: transparent; border: 1px solid #e3b9b3; color: var(--err); }
+.hero .btn { margin-bottom: 26px; display: none; }
+
+/* ---- carousel ---- */
+.carousel { position: relative; margin-top: 4px; }
+.slides { position: relative; overflow-x: clip; }
+.slide { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; opacity: 0; visibility: hidden; transform: translateX(26px); transition: opacity .6s ease, transform .6s ease, visibility 0s linear .6s; }
+.slide.back-dir { transform: translateX(-26px); }
+.slide.on { position: relative; pointer-events: auto; opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease, transform .6s ease, visibility 0s; }
+.today { display: grid; grid-template-columns: 1fr 340px; gap: 44px; padding: 8px 0; }
+.tag { display: inline-block; font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--gold); font-weight: 500; }
+.draft-tag { margin-left: 10px; color: var(--err); }
+.today h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(42px, 6vw, 68px); line-height: 1; letter-spacing: -1px; margin: 12px 0 18px; overflow-wrap: anywhere; }
+.today h2 em { color: var(--gold); }
+.today p.sum { font-size: 16px; line-height: 1.65; color: #4a4730; max-width: 640px; white-space: pre-line; }
+.photo { border-radius: 18px; min-height: 280px; background: linear-gradient(135deg, #c9c48a, #8f8846 60%, #5e5829) center/cover no-repeat; }
+.today .photo { align-self: stretch; }
+.tips-wrap { margin-top: 26px; }
+.sub { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); }
+.tips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 12px; }
+.tip { border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 18px; background: linear-gradient(180deg, var(--soft), #fff); }
+.tip b { display: block; font-family: var(--serif); font-size: 26px; font-weight: 500; color: var(--gold); line-height: 1; margin-bottom: 8px; font-variant-numeric: lining-nums; }
+.tip span { font-size: 14px; line-height: 1.5; color: #3a381f; overflow-wrap: anywhere; }
+.links-wrap { margin-top: 24px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.chip { display: inline-flex; align-items: center; border: 1px solid var(--gold-light); border-radius: 999px; padding: 9px 18px; font-size: 12px; color: var(--gold-dark); background: #fff; text-decoration: none; transition: background .2s, border-color .2s; }
+.chip b { font-family: var(--serif); font-size: 18px; font-weight: 500; color: var(--ink); margin-right: 8px; }
+.chip::after { content: "\2192"; margin-left: 8px; color: var(--gold); }
+a.chip:hover { background: var(--soft); border-color: var(--gold); }
+.slide-edit { margin-top: 18px; display: none; }
+.ctl { display: flex; justify-content: space-between; align-items: center; margin-top: 26px; }
+.dots { display: flex; gap: 8px; align-items: center; }
+.dots button { width: 8px; height: 8px; border-radius: 50%; border: 0; padding: 0; background: var(--gold-light); cursor: pointer; transition: width .3s, background .3s; }
+.dots button.on { width: 26px; border-radius: 8px; background: var(--gold); }
+.arrows { display: flex; gap: 10px; }
+.arrows button { width: 42px; height: 42px; border: 1px solid var(--gold-light); border-radius: 50%; background: #fff; color: var(--gold-dark); font-size: 18px; cursor: pointer; transition: background .2s; }
+.arrows button:hover { background: var(--soft); }
+.empty { border: 1px dashed var(--gold-light); border-radius: 16px; padding: 34px; text-align: center; color: var(--gold-dark); font-family: var(--serif); font-size: 26px; }
+
+/* ---- library + archive ---- */
+h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 46px 0 4px; }
+.rows { counter-reset: sec; border-top: 1px solid var(--line); margin-top: 14px; }
 .row { counter-increment: sec; display: flex; align-items: center; padding: clamp(9px, 1.7vh, 15px) 4px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: background .25s ease, padding .25s ease, color .25s ease; }
 .row::before { content: counter(sec, decimal-leading-zero); width: 70px; flex: 0 0 auto; font-size: 12px; font-weight: 500; letter-spacing: 2px; color: var(--gold); }
-.row .name { font-family: var(--serif); font-size: clamp(32px, 4.4vw, 44px); font-weight: 500; letter-spacing: -.5px; flex: 1 1 auto; }
+.row .name { font-family: var(--serif); font-size: clamp(32px, 4.4vw, 40px); font-weight: 500; letter-spacing: -.5px; flex: 1 1 auto; }
 .row::after { content: "\2192"; margin-left: auto; font-size: 26px; color: var(--gold-light); transition: color .25s ease, transform .25s ease; }
 .row:hover { background: linear-gradient(90deg, var(--soft), #ffffff); padding-left: 22px; color: var(--gold-dark); }
 .row:hover::after { color: var(--gold); transform: translateX(-8px); }
+.arch { border-top: 1px solid var(--line); margin-top: 14px; }
+.arch button { display: flex; width: 100%; gap: 22px; align-items: baseline; padding: 13px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; color: var(--ink); transition: background .25s; }
+.arch button:hover { background: linear-gradient(90deg, var(--soft), #fff); }
+.arch small { width: 110px; flex: 0 0 auto; font-size: 12px; letter-spacing: 1px; color: var(--gold); text-transform: uppercase; }
+.arch b { font-family: var(--serif); font-size: 24px; font-weight: 500; flex: 1; }
+.arch em { font-size: 12px; color: var(--gold-dark); font-style: normal; }
 .footer { margin-top: auto; padding-top: 16px; text-align: center; font-size: 10px; letter-spacing: 1px; color: rgba(94, 88, 41, 0.6); }
 .footer div + div { margin-top: 6px; }
+
+/* ---- dialogs (same pattern as the other pick-lists) ---- */
+.ov { position: fixed; inset: 0; z-index: 9000; background: rgba(35, 33, 15, .45); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 18px; }
+.ov.top { z-index: 9100; }
+.box { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 70px rgba(35, 33, 15, .28); width: min(760px, 100%); max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; }
+.box.narrow { width: min(560px, 100%); }
+.box header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 26px 14px; }
+.box header h4 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1.05; color: var(--gold-dark); }
+.box header p { font-size: 12px; color: #6d6a45; margin-top: 4px; }
+.box .body { padding: 4px 26px 18px; overflow-y: auto; flex: 1 1 auto; }
+.box footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 26px; border-top: 1px solid var(--line); }
+.box footer .grp { display: flex; gap: 10px; align-items: center; }
+.fld { margin-top: 14px; }
+.fld label { display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+.fld input[type=text], .fld input[type=date], .fld textarea, .pk-search { width: 100%; font: inherit; font-size: 14px; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; outline: none; }
+.fld input:focus, .fld textarea:focus, .pk-search:focus { border-color: var(--gold); }
+.fld textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+.fld .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ph-row { display: flex; gap: 14px; align-items: center; }
+.ph-prev { width: 110px; height: 74px; border-radius: 10px; background: var(--soft) center/cover no-repeat; border: 1px solid var(--line); flex: 0 0 auto; }
+.tip-in { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.tip-in i { font-style: normal; font-family: var(--serif); color: var(--gold); font-size: 22px; width: 26px; }
+.lk-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.lk { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--gold-light); border-radius: 99px; padding: 6px 8px 6px 14px; font-size: 13px; }
+.lk button { border: 0; background: var(--soft); border-radius: 50%; width: 20px; height: 20px; cursor: pointer; color: var(--gold-dark); line-height: 1; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--gold-dark); cursor: pointer; }
+.err { color: var(--err); font-size: 12px; min-height: 16px; }
+.pk-tools { padding: 0 26px 10px; display: flex; align-items: center; gap: 16px; }
+.pk-search { border-radius: 99px; padding: 9px 16px; }
+.pk-count { font-size: 12px; color: var(--gold-dark); white-space: nowrap; }
+.pk-list { padding: 0 26px 12px; overflow-y: auto; flex: 1 1 auto; }
+.pk-grp { font-family: var(--serif); font-size: 22px; color: var(--gold-dark); border-bottom: 1px solid var(--line); margin: 14px 0 4px; padding-bottom: 2px; }
+.pk-row { display: flex; align-items: center; gap: 12px; padding: 8px 6px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.pk-row:hover { background: var(--soft); }
+.pk-row small { margin-left: auto; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); }
+.view .box { width: min(1040px, 100%); }
+.view .body { padding: 0 26px 22px; }
+
+@media (max-width: 900px) {
+  .today { grid-template-columns: 1fr; gap: 22px; }
+  .today .photo { order: -1; min-height: 210px; }
+  .tips { grid-template-columns: repeat(2, 1fr); }
+  .tips .tip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 @media (max-width: 700px) {
   .container { padding: 0 22px 24px; }
   .site-header { flex-direction: column; gap: 12px; padding: 24px 0 0; }
   .logo img { height: 56px; margin: 0 auto; }
-  .hero { padding-top: 44px; }
-  .hero h1 { margin: 12px 0 20px; letter-spacing: -.5px; }
-  .rows { margin-top: 26px; }
+  .hero { padding-top: 34px; }
   .row { padding: 16px 2px; }
   .row::before { width: 44px; }
   .row .name { font-size: 32px; }
   .row::after { font-size: 22px; }
   .row:hover { padding-left: 14px; }
+  .arch small { width: 70px; }
+  .arch b { font-size: 20px; }
+  .box { max-height: 92vh; }
+  .box header, .box .body, .box footer, .pk-tools, .pk-list { padding-left: 18px; padding-right: 18px; }
+  .fld .two { grid-template-columns: 1fr; }
 }
+@media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition: none; } }
 </style>
 <script src="platform.js"></script><script src="brand.js"></script>
 </head>
@@ -62,14 +165,35 @@ body { font-family: var(--sans); background: #ffffff; color: var(--ink); min-hei
     <a class="back" href="index.html">&larr; Back</a>
   </header>
   <section class="hero">
-    <p class="eyebrow">Front of House</p>
-    <h1>Training<em>.</em></h1>
+    <div>
+      <p class="eyebrow">Front of House</p>
+      <h1>Training<em>.</em></h1>
+    </div>
+    <button class="btn" id="newBtn" type="button">+ New post</button>
   </section>
+
+  <section id="carouselWrap" style="display:none">
+    <div class="carousel" id="carousel" tabindex="-1" aria-roledescription="carousel" aria-label="Training posts">
+      <div class="slides" id="slides"></div>
+      <div class="ctl" id="ctl">
+        <div class="dots" id="dots"></div>
+        <div class="arrows"><button type="button" id="prevBtn" aria-label="Previous post">&larr;</button><button type="button" id="nextBtn" aria-label="Next post">&rarr;</button></div>
+      </div>
+    </div>
+  </section>
+  <div class="empty" id="emptyBox" style="display:none">No training posts yet.</div>
+
+  <h3 class="sec">Library</h3><span class="sub">Everything we have already</span>
   <nav class="rows">
     <a href="food-net.html" class="row"><span class="name">Food</span></a>
     <a href="wine-btg.html" class="row"><span class="name">Wine</span></a>
     <a href="drinks.html" class="row"><span class="name">Drinks</span></a>
   </nav>
+
+  <div id="archWrap" style="display:none">
+    <h3 class="sec">Previous trainings</h3><span class="sub">Archive</span>
+    <div class="arch" id="arch"></div>
+  </div>
 </main>
 <div class="footer">
   <div>&copy; 2026 &mdash; Internal Use Only</div>
@@ -84,9 +208,255 @@ body { font-family: var(--sans); background: #ffffff; color: var(--ink); min-hei
 <script src="watermark.js"></script>
 <script src="anti-capture.js"></script>
 <script>
+/* ============================================================
+   Training posts (collection training_posts). Only Fiorella writes.
+   post = { title, date 'YYYY-MM-DD', summary, tips[≤5], links[{label,url,kind}], photo (data URL), published }
+   ============================================================ */
+const POST_EDITOR = 'fiorella@petrus.local';
+const CAROUSEL_MAX = 6;          // newest posts shown in the carousel; older ones go to the archive
+const AUTO_MS = 8000;            // time each post stays before the carousel moves on
+const MAX_TIPS = 5;
+let isEditor = false, POSTS = [], CAR = [], cur = 0, timer = null, hovering = false;
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeUrl(u){ return /^[a-z0-9_\-\/.]+\.html(#[^\s"'<>]*)?$/i.test(String(u || '')) ? u : '#'; }
+function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if(!m) return ''; const d = new Date(+m[1], +m[2] - 1, +m[3]); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+function fmtShort(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] : ''; }
+function titleHtml(t){ t = String(t || '').trim(); const i = t.lastIndexOf(' '); return i < 0 ? '<em>' + esc(t) + '</em>' : esc(t.slice(0, i)) + ' <em>' + esc(t.slice(i + 1)) + '</em>'; }
+function kindOf(url){ return /^food-net/.test(url) ? 'Food' : /^wine/.test(url) ? 'Wine' : /^drinks/.test(url) ? 'Drinks' : 'Page'; }
+
+/* ---------- rendering ---------- */
+function slideHtml(p, forView){
+  const when = p.date === todayStr() ? "Today's training" : 'Training';
+  const tips = (p.tips || []).filter(Boolean).slice(0, MAX_TIPS);
+  const links = (p.links || []).filter(l => l && l.label);
+  const photo = p.photo ? ' style="background-image:url(' + "'" + String(p.photo).replace(/'/g, '%27') + "'" + ')"' : '';
+  return '<div class="today">' +
+    '<div><span class="tag">' + when + (p.date ? ' &middot; ' + esc(fmtDate(p.date)) : '') + '</span>' +
+      (p.published === false ? '<span class="tag draft-tag">Draft &mdash; only you see this</span>' : '') +
+      '<h2>' + titleHtml(p.title) + '</h2>' +
+      '<p class="sum">' + esc(p.summary) + '</p></div>' +
+    '<div class="photo"' + photo + '></div></div>' +
+    (tips.length ? '<div class="tips-wrap"><span class="sub">Tips</span><div class="tips">' +
+      tips.map((t, i) => '<div class="tip"><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(t) + '</span></div>').join('') + '</div></div>' : '') +
+    (links.length ? '<div class="links-wrap"><span class="sub">Go to the details</span><div class="chips">' +
+      links.map(l => '<a class="chip" href="' + esc(safeUrl(l.url)) + '"><b>' + esc(l.label) + '</b>' + esc(l.kind || kindOf(l.url)) + '</a>').join('') + '</div></div>' : '') +
+    (isEditor ? '<div class="slide-edit" style="display:block"><button class="btn ghost" type="button" data-edit="' + esc(p.id) + '">Edit this post</button></div>' : '');
+}
+function renderAll(){
+  const visible = POSTS.filter(p => isEditor || p.published !== false);
+  CAR = visible.slice(0, CAROUSEL_MAX);
+  const rest = visible.slice(CAROUSEL_MAX);
+  $('carouselWrap').style.display = CAR.length ? '' : 'none';
+  $('emptyBox').style.display = (!CAR.length && isEditor) ? '' : 'none';
+  $('emptyBox').textContent = 'No training posts yet. Press "+ New post" to write the first one.';
+  if(cur >= CAR.length) cur = 0;
+  $('slides').innerHTML = CAR.map((p, i) => '<div class="slide' + (i === cur ? ' on' : '') + '" data-i="' + i + '" aria-hidden="' + (i !== cur) + '">' + slideHtml(p) + '</div>').join('');
+  $('dots').innerHTML = CAR.map((p, i) => '<button type="button" data-go="' + i + '" class="' + (i === cur ? 'on' : '') + '" aria-label="Post ' + (i + 1) + '"></button>').join('');
+  $('ctl').style.display = CAR.length > 1 ? '' : 'none';
+  $('archWrap').style.display = rest.length ? '' : 'none';
+  $('arch').innerHTML = rest.map(p => '<button type="button" data-view="' + esc(p.id) + '"><small>' + esc(fmtShort(p.date)) + '</small><b>' + esc(p.title) + '</b><em>Read &rarr;</em></button>').join('');
+  startTimer();
+}
+function goTo(n, dir){
+  if(!CAR.length) return;
+  const next = (n + CAR.length) % CAR.length;           // loops: after the last one comes the first
+  if(next === cur) return;
+  const slides = $('slides').children;
+  const back = dir ? dir < 0 : next < cur;
+  for(let i = 0; i < slides.length; i++){
+    slides[i].classList.toggle('back-dir', i !== next && back);
+    slides[i].classList.toggle('on', i === next);
+    slides[i].setAttribute('aria-hidden', i !== next);
+  }
+  [].forEach.call($('dots').children, (b, i) => b.classList.toggle('on', i === next));
+  cur = next;
+  startTimer();
+}
+function startTimer(){
+  clearInterval(timer); timer = null;
+  if(CAR.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  timer = setInterval(() => { if(!hovering && !document.hidden && !document.querySelector('.ov')) goTo(cur + 1, 1); }, AUTO_MS);
+}
+$('prevBtn').onclick = () => goTo(cur - 1, -1);
+$('nextBtn').onclick = () => goTo(cur + 1, 1);
+const car = $('carousel');
+car.addEventListener('mouseenter', () => hovering = true);
+car.addEventListener('mouseleave', () => hovering = false);
+car.addEventListener('focusin', () => hovering = true);
+car.addEventListener('focusout', () => hovering = false);
+let tx = null;
+car.addEventListener('touchstart', e => { tx = e.touches[0].clientX; hovering = true; }, {passive:true});
+car.addEventListener('touchend', e => { hovering = false; if(tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if(Math.abs(dx) > 50) goTo(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }, {passive:true});
+document.addEventListener('keydown', e => {
+  if(document.querySelector('.ov') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return;
+  if(e.key === 'ArrowLeft') goTo(cur - 1, -1); else if(e.key === 'ArrowRight') goTo(cur + 1, 1);
+});
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if(g){ goTo(+g.dataset.go); return; }
+  const ed = e.target.closest('[data-edit]'); if(ed){ openEditor(POSTS.find(p => p.id === ed.dataset.edit)); return; }
+  const v = e.target.closest('[data-view]'); if(v){ openView(POSTS.find(p => p.id === v.dataset.view)); }
+});
+
+/* ---------- read view for archive posts ---------- */
+function openView(p){
+  if(!p) return;
+  const ov = document.createElement('div'); ov.className = 'ov view';
+  ov.innerHTML = '<div class="box" role="dialog" aria-modal="true"><header><div></div><button class="btn ghost" type="button" data-x>Close</button></header><div class="body">' + slideHtml(p, true) + '</div></div>';
+  ov.querySelector('.slide-edit') && ov.querySelector('.slide-edit').remove();
+  ov.addEventListener('click', e => { if(e.target === ov || e.target.hasAttribute('data-x')) closeOv(ov); });
+  if(isEditor){ const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = 'Edit this post'; b.onclick = () => { closeOv(ov); openEditor(p); }; ov.querySelector('.body').appendChild(b); }
+  document.body.appendChild(ov);
+}
+function closeOv(ov){ if(ov && ov.parentNode) ov.parentNode.removeChild(ov); }
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  const all = document.querySelectorAll('.ov'); if(!all.length) return;
+  e.preventDefault(); closeOv(all[all.length - 1]);          // Esc closes the top dialog first
+});
+
+/* ---------- editor (Fiorella only) ---------- */
+function resizePhoto(file){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error('Could not read the photo.'));
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = () => rej(new Error('That file is not a photo.'));
+      im.onload = () => {
+        const max = 1000, k = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.78));
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function openEditor(post){
+  if(!isEditor) return;
+  const p = post ? JSON.parse(JSON.stringify(post)) : { title:'', date: todayStr(), summary:'', tips:[], links:[], photo:'', published:true };
+  const ov = document.createElement('div'); ov.className = 'ov';
+  let tipsHtml = ''; for(let i = 0; i < MAX_TIPS; i++) tipsHtml += '<div class="tip-in"><i>' + (i + 1) + '</i><input type="text" maxlength="140" data-tip="' + i + '" placeholder="' + (i < 4 ? 'A short tip' : 'Optional') + '" value="' + esc((p.tips || [])[i] || '') + '"></div>';
+  ov.innerHTML = '<div class="box" role="dialog" aria-modal="true"><header><div><h4>' + (post ? 'Edit post' : 'New post') + '</h4><p>The newest posts appear at the top of Training. Tips and links are optional.</p></div><button class="btn ghost" type="button" data-x>Close</button></header>' +
+    '<div class="body">' +
+    '<div class="fld"><div class="two"><div><label>Title</label><input type="text" id="ePtitle" maxlength="80" placeholder="e.g. The canapés" value="' + esc(p.title) + '"></div><div><label>Date</label><input type="date" id="ePdate" value="' + esc(p.date) + '"></div></div></div>' +
+    '<div class="fld"><label>Photo</label><div class="ph-row"><div class="ph-prev" id="ePprev"></div><div><input type="file" id="ePfile" accept="image/*" style="display:none"><button class="btn ghost" type="button" id="ePpick">Choose photo</button> <button class="btn ghost" type="button" id="ePclr">Remove</button></div></div></div>' +
+    '<div class="fld"><label>Summary of what we talked about</label><textarea id="ePsum" maxlength="1500">' + esc(p.summary) + '</textarea></div>' +
+    '<div class="fld"><label>Tips (up to 5)</label>' + tipsHtml + '</div>' +
+    '<div class="fld"><label>Links to the details</label><div class="lk-list" id="eLinks"></div><div style="margin-top:10px"><button class="btn ghost" type="button" id="eAddLink">+ Add links</button></div></div>' +
+    '<div class="fld"><label class="chk" style="text-transform:none;letter-spacing:0;font-size:13px"><input type="checkbox" id="ePpub"> Visible to the team (untick to keep it as a draft)</label></div>' +
+    '<p class="err" id="eErr"></p></div>' +
+    '<footer><div class="grp">' + (post ? '<button class="btn danger" type="button" id="eDel">Delete post</button>' : '') + '</div><div class="grp"><button class="btn ghost" type="button" data-x>Cancel</button><button class="btn" type="button" id="eSave">Save</button></div></footer></div>';
+  document.body.appendChild(ov);
+  const q = id => ov.querySelector('#' + id);
+  q('ePpub').checked = p.published !== false;
+  const paintPhoto = () => { q('ePprev').style.backgroundImage = p.photo ? "url('" + String(p.photo).replace(/'/g, '%27') + "')" : ''; };
+  const paintLinks = () => {
+    const box = q('eLinks'); box.innerHTML = '';
+    (p.links || []).forEach((l, i) => { const s = document.createElement('span'); s.className = 'lk'; s.textContent = l.label + ' '; const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.setAttribute('aria-label', 'Remove ' + l.label); b.onclick = () => { p.links.splice(i, 1); paintLinks(); }; s.appendChild(b); box.appendChild(s); });
+    if(!p.links.length) box.innerHTML = '<span style="font-size:13px;color:#8a875f">No links yet.</span>';
+  };
+  p.links = p.links || []; paintPhoto(); paintLinks();
+  ov.addEventListener('click', e => { if(e.target === ov || e.target.hasAttribute('data-x')) closeOv(ov); });
+  q('ePpick').onclick = () => q('ePfile').click();
+  q('ePclr').onclick = () => { p.photo = ''; paintPhoto(); };
+  q('ePfile').onchange = async e => {
+    const f = e.target.files[0]; if(!f) return;
+    try { p.photo = await resizePhoto(f); paintPhoto(); q('eErr').textContent = ''; } catch(err){ q('eErr').textContent = err.message; }
+    e.target.value = '';
+  };
+  q('eAddLink').onclick = () => openLinkPicker(p.links, paintLinks);
+  q('eSave').onclick = () => {
+    const title = q('ePtitle').value.trim(), date = q('ePdate').value;
+    if(!title){ q('eErr').textContent = 'Please write a title.'; q('ePtitle').focus(); return; }
+    if(!date){ q('eErr').textContent = 'Please choose a date.'; return; }
+    const tips = [...ov.querySelectorAll('[data-tip]')].map(i => i.value.trim()).filter(Boolean).slice(0, MAX_TIPS);
+    const data = { title, date, summary: q('ePsum').value.trim(), tips, links: p.links, photo: p.photo || '', published: q('ePpub').checked,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : '' };
+    const btn = q('eSave'); btn.disabled = true; btn.textContent = 'Saving…';
+    const ref = post ? db.collection('training_posts').doc(post.id) : db.collection('training_posts').doc();
+    ref.set(data, { merge: true }).then(() => { closeOv(ov); return loadPosts(); })
+      .catch(err => { btn.disabled = false; btn.textContent = 'Save'; q('eErr').textContent = 'Could not save: ' + (err && err.message || err); });
+  };
+  const del = q('eDel');
+  if(del) del.onclick = () => {
+    if(!confirm('Delete "' + (post.title || 'this post') + '"? This cannot be undone.')) return;
+    db.collection('training_posts').doc(post.id).delete().then(() => { closeOv(ov); return loadPosts(); })
+      .catch(err => { q('eErr').textContent = 'Could not delete: ' + (err && err.message || err); });
+  };
+  setTimeout(() => { const t = q('ePtitle'); if(t && !post) t.focus(); }, 30);
+}
+
+/* ---------- link picker (pick-list) ---------- */
+let PICK_DATA = null;
+function loadPickData(){
+  if(PICK_DATA) return Promise.resolve(PICK_DATA);
+  const pages = [
+    { key:'p:food', label:'Food', url:'food-net.html', kind:'Food', grp:'Pages' },
+    { key:'p:allergy', label:'Allergy reference', url:'food-net.html#m=allergens', kind:'Food', grp:'Pages' },
+    { key:'p:wine', label:'Wine', url:'wine-btg.html', kind:'Wine', grp:'Pages' },
+    { key:'p:drinks', label:'Drinks', url:'drinks.html', kind:'Drinks', grp:'Pages' }
+  ];
+  const safe = p => p.then(s => s.docs.map(d => d.data())).catch(() => []);
+  return Promise.all([safe(db.collection('dishes').get()), safe(db.collection('wines').get())]).then(([dishes, wines]) => {
+    const names = (arr) => [...new Set(arr.filter(d => d && d.name && !d.hidden).map(d => String(d.name).trim()))].sort((a, b) => a.localeCompare(b));
+    PICK_DATA = pages
+      .concat(names(dishes).map(n => ({ key:'d:' + n, label:n, url:'food-net.html#q=' + encodeURIComponent(n), kind:'Food', grp:'Dishes' })))
+      .concat(names(wines).map(n => ({ key:'w:' + n, label:n, url:'wine-btg.html#q=' + encodeURIComponent(n), kind:'Wine', grp:'Wines' })));
+    return PICK_DATA;
+  });
+}
+function openLinkPicker(links, done){
+  const ov = document.createElement('div'); ov.className = 'ov top';
+  ov.innerHTML = '<div class="box narrow" role="dialog" aria-modal="true"><header><div><h4>Add links</h4><p>Tick what the team should open to study this topic.</p></div><button class="btn ghost" type="button" data-x>Close</button></header>' +
+    '<div class="pk-tools"><input type="search" class="pk-search" id="pkq" placeholder="Search a dish, wine or page…" aria-label="Search"><span class="pk-count" id="pkc"></span></div>' +
+    '<div class="pk-list" id="pkl"><p style="font-size:13px;color:#8a875f">Loading…</p></div>' +
+    '<footer><span></span><button class="btn" type="button" data-x>Done</button></footer></div>';
+  document.body.appendChild(ov);
+  const sel = new Map(links.map(l => [l.url, l]));           // chosen by URL, so filtering never loses ticks
+  let data = [];
+  const paint = () => {
+    const q = ov.querySelector('#pkq').value.trim().toLowerCase();
+    const list = data.filter(x => !q || x.label.toLowerCase().includes(q));
+    let html = '', last = '';
+    list.forEach(x => {
+      if(x.grp !== last){ html += '<div class="pk-grp">' + esc(x.grp) + '</div>'; last = x.grp; }
+      html += '<label class="pk-row"><input type="checkbox" data-k="' + esc(x.key) + '"' + (sel.has(x.url) ? ' checked' : '') + '><span>' + esc(x.label) + '</span><small>' + esc(x.kind) + '</small></label>';
+    });
+    ov.querySelector('#pkl').innerHTML = html || '<p style="font-size:13px;color:#8a875f">Nothing found.</p>';
+    ov.querySelector('#pkc').textContent = sel.size + ' selected';
+  };
+  const commit = () => { links.length = 0; sel.forEach(l => links.push(l)); done(); };
+  ov.addEventListener('change', e => {
+    const k = e.target.getAttribute && e.target.getAttribute('data-k'); if(!k) return;
+    const x = data.find(y => y.key === k); if(!x) return;
+    if(e.target.checked) sel.set(x.url, { label:x.label, url:x.url, kind:x.kind }); else sel.delete(x.url);
+    ov.querySelector('#pkc').textContent = sel.size + ' selected';
+  });
+  ov.addEventListener('input', e => { if(e.target.id === 'pkq') paint(); });
+  ov.addEventListener('click', e => { if(e.target === ov || e.target.hasAttribute('data-x')){ commit(); closeOv(ov); } });
+  loadPickData().then(d => { data = d; paint(); ov.querySelector('#pkq').focus(); });
+}
+
+/* ---------- data ---------- */
+function loadPosts(){
+  return db.collection('training_posts').get().then(snap => {
+    POSTS = snap.docs.map(d => Object.assign({ id: d.id }, d.data()))
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    renderAll();
+  }).catch(err => { console.warn('Training posts not loaded:', err && err.message); POSTS = []; renderAll(); });
+}
+$('newBtn').onclick = () => openEditor(null);
 auth.onAuthStateChanged((user) => {
   if (!user) { window.location.href = 'index.html'; return; }
   logAccess(user, 'page_view', 'training.html');
+  isEditor = user.email === POST_EDITOR;
+  $('newBtn').style.display = isEditor ? 'inline-block' : 'none';
+  loadPosts();
 });
 </script>
 </body>

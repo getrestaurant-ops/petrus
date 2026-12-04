@@ -1234,6 +1234,8 @@ function localDishes(){
 }
 
 function renderAll(){
+  // Link from Training (food-net.html#q=Dish name): fill the search box once, on first load.
+  if(!window.__qLinkDone){ window.__qLinkDone = true; const qh = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('q'); const sb = document.getElementById('fn-search'); if(qh && sb) sb.value = qh; }
   renderMenuTabs();
   renderDishes();
   renderAllergies();
