@@ -233,7 +233,7 @@ const PAPERS = {
 function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
 // Type size. The dish text prints at 15.5 css px * k, so k = pt / PT_PER_K. The size is chosen per menu, up to FONT_MAX,
 // and never larger than what still fits on one page.
-const PT_PER_K = 11.625, FONT_MIN = 7, FONT_MAX = 10, FONT_STEP = 0.2;
+const PT_PER_K = 11.625, FONT_MIN = 7, FONT_MAX = 16, FONT_STEP = 0.2;
 let FIT = { k:0.79, pt:9.2, maxPt:10, wantPt:9.2 };
 function defaultPt(m){ return Math.round(paperOf(m).k * PT_PER_K * 10) / 10; }
 function wantedPt(m){
