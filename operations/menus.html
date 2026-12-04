@@ -31,6 +31,12 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .btn.pri:hover { background:#7f783d; }
 .btn:disabled { opacity:.45; cursor:default; }
 .state { font-size:12px; color:#8a8450; }
+.dsug { position:fixed; z-index:60; background:#fff; border:1px solid var(--gold-light); border-radius:12px; box-shadow:0 12px 34px rgba(35,33,15,.2); max-height:272px; overflow:auto; display:none; }
+.dsug div { padding:9px 14px; cursor:pointer; border-bottom:1px solid var(--line); }
+.dsug div:last-child { border-bottom:none; }
+.dsug div.on, .dsug div:hover { background:var(--soft); }
+.dsug b { display:block; font-size:13px; color:var(--ink); font-weight:600; }
+.dsug span { display:block; font-size:12px; color:#8a8450; line-height:1.4; margin-top:1px; }
 .vtabs { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
 .vtabs .vl { font:600 10px var(--sans); letter-spacing:2px; text-transform:uppercase; color:var(--gold-dark); margin-right:4px; }
 .vt { border:1px solid var(--line); border-radius:40px; padding:7px 16px; font:500 12px var(--sans); color:var(--gold-dark); background:#fff; cursor:pointer; }
@@ -238,6 +244,93 @@ let canEdit = false, dirty = false, me = null;
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
+/* ── Dish library ──
+   Every dish typed in any menu is kept (name, description, note, price). Typing a name in a menu shows the
+   matching dishes; picking one fills in the rest. It is saved in the document print_menus/dish_library
+   every time a menu is saved, and it is also rebuilt from the saved menus, so nothing has to be imported. */
+let LIB = {};
+const libKey = n => String(n || '').trim().toLowerCase();
+function libPut(o, fillOnly){
+  const k = libKey(o && o.n);
+  if(!k) return;
+  if(fillOnly && LIB[k]) return;
+  LIB[k] = { n:String(o.n).trim(), d:o.d || '', note:o.note || '', price:o.price || '' };
+}
+function collectLib(m, fillOnly){
+  const lists = [];
+  (m.sections || []).forEach(s => lists.push(s.type === 'spec' ? (s.items || []) : (s.dishes || [])));
+  (m.variants || []).forEach(v => Object.keys(v.secs || {}).forEach(k => lists.push((v.secs[k] && v.secs[k].list) || [])));
+  lists.forEach(l => l.forEach(x => libPut(x, fillOnly)));
+}
+function loadLib(docs){
+  docs.forEach(d => { if(d.id === 'dish_library'){ const x = d.data() || {}; (x.items || []).forEach(o => libPut(o, true)); } });
+  docs.forEach(d => { const x = d.data(); if(x && x.data && Array.isArray(x.data.sections)) collectLib(x.data, true); });
+}
+function saveLib(){
+  if(!canEdit) return;
+  collectLib(M, false);
+  db.collection('print_menus').doc('dish_library').set({ items:Object.keys(LIB).map(k => LIB[k]), updatedAt:firebase.firestore.FieldValue.serverTimestamp() })
+    .catch(err => console.warn('Dish library not saved:', err && err.message));
+}
+
+/* ── Dish search while typing a name ── */
+const SUG = { el:null, tok:'', items:[], sel:-1, inp:null };
+function sugEl(){
+  if(!SUG.el){ const e = document.createElement('div'); e.className = 'dsug'; document.body.appendChild(e); SUG.el = e; }
+  return SUG.el;
+}
+function sugClose(){ if(SUG.el) SUG.el.style.display = 'none'; SUG.items = []; SUG.sel = -1; }
+function sugBlur(){ setTimeout(sugClose, 140); }
+function sugOpen(inp, tok){
+  const q = libKey(inp.value);
+  if(!q){ sugClose(); return; }
+  const items = Object.keys(LIB).map(k => LIB[k]).filter(x => libKey(x.n).indexOf(q) >= 0)
+    .sort((a, b) => (libKey(a.n).indexOf(q) === 0 ? 0 : 1) - (libKey(b.n).indexOf(q) === 0 ? 0 : 1) || a.n.localeCompare(b.n)).slice(0, 8);
+  if(!items.length){ sugClose(); return; }
+  SUG.items = items; SUG.tok = tok; SUG.sel = 0; SUG.inp = inp;
+  const e = sugEl();
+  e.innerHTML = items.map((x, i) => `<div class="${i === 0 ? 'on' : ''}" onmousedown="sugPick(${i},event)"><b>${esc(x.n)}</b>${x.d ? `<span>${esc(x.d)}</span>` : ''}</div>`).join('');
+  e.style.display = 'block';
+  sugPlace();
+}
+function sugPlace(){
+  const e = SUG.el, inp = SUG.inp;
+  if(!e || !inp || !SUG.items.length) return;
+  const r = inp.getBoundingClientRect();
+  if(r.bottom < 0 || r.top > window.innerHeight){ sugClose(); return; }
+  e.style.minWidth = Math.max(r.width, 300) + 'px';
+  e.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 330)) + 'px';
+  const h = e.offsetHeight;
+  e.style.top = ((r.bottom + h + 8 > window.innerHeight && r.top > h + 8) ? (r.top - h - 4) : (r.bottom + 4)) + 'px';
+}
+function sugMark(){ Array.prototype.forEach.call(SUG.el.children, (c, i) => { c.className = i === SUG.sel ? 'on' : ''; }); }
+function sugKey(ev){
+  if(!SUG.items.length) return;
+  if(ev.key === 'ArrowDown'){ ev.preventDefault(); SUG.sel = Math.min(SUG.items.length - 1, SUG.sel + 1); sugMark(); }
+  else if(ev.key === 'ArrowUp'){ ev.preventDefault(); SUG.sel = Math.max(0, SUG.sel - 1); sugMark(); }
+  else if(ev.key === 'Enter'){ ev.preventDefault(); sugPick(SUG.sel, ev); }
+  else if(ev.key === 'Escape'){ ev.stopPropagation(); sugClose(); }
+}
+function refOfTok(tok){
+  const p = tok.split(':');
+  if(p[0] === 'b'){ const s = M.sections[+p[1]]; return { o:(p[3] === 'items' ? s.items : s.dishes)[+p[2]], spec:p[3] === 'items' }; }
+  const s = M.sections.find(x => x.id === p[1]);
+  return { o:activeVariant(M).secs[s.id].list[+p[2]], spec:s.type === 'spec' };
+}
+function sugPick(i, ev){
+  if(ev && ev.preventDefault) ev.preventDefault();
+  const x = SUG.items[i];
+  if(!x) return;
+  const r = refOfTok(SUG.tok);
+  if(!r.o) return;
+  r.o.n = x.n; r.o.d = x.d || '';
+  if(r.spec) r.o.price = x.price || ''; else r.o.note = x.note || '';
+  sugClose();
+  structural();
+}
+document.addEventListener('scroll', sugPlace, true);
+window.addEventListener('resize', sugPlace);
+
 /* ── Variants ──
    A variant (Vegetarian, No Seafood, Pescatarian...) is stored as the differences from the base menu:
    a dish can be hidden or replaced in place, and extra dishes can be added. The base is edited once. ── */
@@ -257,9 +350,11 @@ function resolveMenu(m){
   if(!v) return m;
   const r = clone(m);
   r.sections = m.sections.map(s => {
-    const c = clone(s);
-    if(s.type === 'spec'){ c.items = applyVariant(s.items, v, s.id); if(v.hideSec && v.hideSec[s.id]) c.on = false; }
-    else c.dishes = applyVariant(s.dishes, v, s.id);
+    const c = clone(s), vs = v.secs && v.secs[s.id];
+    if(vs){
+      if(s.type === 'spec'){ c.items = clone(vs.list); c.on = vs.on !== false; }
+      else c.dishes = clone(vs.list);
+    }
     return c;
   });
   return r;
@@ -271,7 +366,7 @@ function viewName(){ const v = activeVariant(M); return (M.name || 'Menu') + (v 
    by the same gap, so the space before the next title is always the same. Empty dish slots keep the
    titles of the sections below in the same place when a section has fewer dishes than its space.
    A note (for example the supplement) adds its own line, so the space around it stays the same. ── */
-function sheetHtml(m, forPrint){
+function sheetHtml(m, forPrint, noShift){
   const P = paperOf(m), bal = m.layout !== 'fixed';
   const size = forPrint ? `width:${P.wcss};height:calc(${P.hcss} - 1px)` : `width:${P.w}px;height:${P.h}px`;
   let z = '';
@@ -290,7 +385,7 @@ function sheetHtml(m, forPrint){
     }
   });
   const notes = String(m.notes || '').split('\n').map(esc).join('<br>');
-  const open = forPrint ? `<div style="transform:translateX(${shiftOf(m.paper in PAPERS ? m.paper : 'card')}mm)">` : '', close = forPrint ? '</div>' : '';
+  const open = forPrint ? `<div style="transform:translateX(${noShift ? 0 : shiftOf(m.paper in PAPERS ? m.paper : 'card')}mm)">` : '', close = forPrint ? '</div>' : '';
   return `<div class="mn-sheet" style="${size};padding:${P.padY}px ${P.padX}px">${open}<div class="mn-inner"><div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}<div class="mn-notes">${notes}</div></div></div>${close}</div>`;
 }
 // Scale the content so it fits the page. Measured on the real layout, so wrapped lines are counted too.
@@ -362,6 +457,7 @@ function renderList(){
 }
 function loadList(){
   return db.collection('print_menus').get().then(snap => {
+    loadLib(snap.docs);
     LIST = snap.docs.map(d => Object.assign({ id:d.id }, d.data())).filter(x => x.data && Array.isArray(x.data.sections)).map(x => ({ id:x.id, name:x.name || (x.data && x.data.name) || 'Untitled', updatedAt:x.updatedAt, updatedBy:x.updatedBy, vars:((x.data && x.data.variants) || []).map(v => v.name).filter(Boolean) }));
     LIST.sort((a, b) => ((b.updatedAt && b.updatedAt.seconds) || 0) - ((a.updatedAt && a.updatedAt.seconds) || 0));
     if(!M) renderList();
@@ -380,7 +476,21 @@ function normalise(m){
     else { s.dishes = s.dishes || []; s.slots = s.slots || 4; s.dishes.forEach(d => { if(!d.id) d.id = uid(); }); }
   });
   if(!Array.isArray(m.variants)) m.variants = [];
-  m.variants.forEach(v => { if(!v.id) v.id = uid(); v.ov = v.ov || {}; v.add = v.add || {}; v.hideSec = v.hideSec || {}; });
+  m.variants.forEach(v => {
+    if(!v.id) v.id = uid();
+    if(!v.secs){
+      // A variant keeps its own list of dishes per section. The first version stored only the differences;
+      // those are turned into full lists here.
+      const legacy = !!(v.ov || v.add || v.hideSec);
+      v.secs = {};
+      m.sections.forEach(s => {
+        const spec = s.type === 'spec', base = spec ? s.items : s.dishes;
+        const list = legacy ? applyVariant(base, { ov:v.ov || {}, add:v.add || {} }, s.id) : base;
+        v.secs[s.id] = { on:spec ? (s.on !== false && !(v.hideSec && v.hideSec[s.id])) : true, list:clone(list).map(x => Object.assign(x, { id:uid() })) };
+      });
+      delete v.ov; delete v.add; delete v.hideSec;
+    }
+  });
   return m;
 }
 function enterEditor(m, id){
@@ -437,7 +547,7 @@ function renderEditor(){
   back.textContent = '\u2190 All menus'; back.setAttribute('href', '#');
   back.onclick = ev => { ev.preventDefault(); history.back(); };
   document.getElementById('acts').innerHTML = (canEdit ? `<span class="state" id="state">${dirty ? 'Unsaved changes' : 'Saved'}</span><button type="button" class="btn pri" id="btnSave" onclick="saveMenu()">Save</button>` : '')
-    + `<label class="shift" title="Moves the print sideways. Negative moves it to the left. Saved on this computer.">Print shift <input type="number" id="shiftIn" step="1" value="${shiftOf(M.paper)}" onchange="setShift(this.value)" aria-label="Print shift in millimetres"> mm</label>`
+    + `<label class="shift" title="Moves what the Print button sends to the printer sideways (not the PDF). Negative moves it to the left. Saved on this computer.">Print shift <input type="number" id="shiftIn" step="1" value="${shiftOf(M.paper)}" onchange="setShift(this.value)" aria-label="Print shift in millimetres"> mm</label>`
     + `<select class="psel" id="paperSel" onchange="setPaper(this.value)" aria-label="Paper size">${Object.keys(PAPERS).map(k => `<option value="${k}"${M.paper === k ? ' selected' : ''}>${esc(PAPERS[k].label)}</option>`).join('')}</select>`
     + `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>`;
   document.getElementById('view').innerHTML = `<div class="vtabs" id="vtabs"></div><div class="ed${canEdit ? '' : ' ro'}"><div class="pl" id="pl"></div><div class="pr"><div class="pvbar"><span id="pvtxt"></span><button type="button" class="mini" id="pvb1" onclick="setPv('page')">Whole page</button><button type="button" class="mini" id="pvb2" onclick="setPv('width')">Full size</button></div><div class="pvs"><div class="pv-page" id="pv"></div></div></div></div>`;
@@ -462,11 +572,21 @@ function setActive(id){
   if(canEdit) renderForm();
   drawPreviewNow();
 }
+function copySecs(m){
+  const secs = {};
+  m.sections.forEach(s => {
+    const spec = s.type === 'spec';
+    secs[s.id] = { on:spec ? s.on !== false : true, list:clone(spec ? s.items : s.dishes).map(x => Object.assign(x, { id:uid() })) };
+  });
+  return secs;
+}
 function addVariant(){
   if(!canEdit) return;
   const name = (window.prompt('Name of the variant (for example Vegetarian)') || '').trim();
   if(!name) return;
-  const v = { id:uid(), name:name, ov:{}, add:{}, hideSec:{} };
+  const withBase = window.confirm('Start with a copy of the base dishes?\n\nOK: copy them, then remove or change what differs.\nCancel: start with empty sections.');
+  const v = { id:uid(), name:name, secs:copySecs(M) };
+  if(!withBase) Object.keys(v.secs).forEach(k => { v.secs[k].list = []; });
   M.variants.push(v); setDirty(true); setActive(v.id);
 }
 function renameVariant(val){ const v = activeVariant(M); if(!v) return; v.name = val; setDirty(true); renderTabs(); drawPreview(); }
@@ -476,40 +596,30 @@ function deleteVariant(){
   M.variants = M.variants.filter(x => x.id !== v.id); setDirty(true); setActive(null);
 }
 function field(label, html){ return `<div class="lbl" style="margin:12px 0 5px">${label}</div>${html}`; }
+function ensureVs(v, s){
+  v.secs = v.secs || {};
+  if(!v.secs[s.id]){
+    const spec = s.type === 'spec';
+    v.secs[s.id] = { on:spec ? s.on !== false : true, list:clone(spec ? s.items : s.dishes).map(x => Object.assign(x, { id:uid() })) };
+  }
+  return v.secs[s.id];
+}
 function renderVarForm(){
   const v = activeVariant(M);
-  const others = LIST.filter(x => x.id !== MENU_ID);
   let h = `<div class="vh"><div class="lbl">Variant</div><div class="vrow2"><input class="in b" value="${esc(v.name)}" oninput="renameVariant(this.value)" aria-label="Variant name"><button type="button" class="mini del" onclick="deleteVariant()">Delete</button></div>
-    <p>Only what is different from the base. Everything else follows the base menu, so a change there reaches every variant. Titles, order, the specialities intro, the closing line and the notes are edited in <b>Base</b>.</p>
-    ${others.length ? `<div class="vimp"><select class="in" id="impSel"><option value="">Copy the differences from a saved menu\u2026</option>${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><button type="button" class="btn" onclick="importVariant()">Import</button></div>` : ''}</div>`;
+    <p>Fill it in like the base. Type a dish name and pick it from the list to fill in the description too. Titles, order, the specialities intro, the closing line and the notes come from <b>Base</b>.</p>
+    <button type="button" class="mini" style="margin-top:8px" onclick="vCopyBase()">Copy all dishes from Base</button></div>`;
   M.sections.forEach(s => {
-    const spec = s.type === 'spec';
-    const list = spec ? s.items : s.dishes, k3 = spec ? 'price' : 'note', ph3 = spec ? 'Price' : '(£15 supplement)';
-    h += `<div class="vsec"><h3>${spec ? 'Chef&rsquo;s specialities box' : esc(s.title)}</h3>`;
-    if(spec) h += `<label class="tg" style="margin-bottom:8px"><input type="checkbox" ${v.hideSec[s.id] ? '' : 'checked'} onchange="varBox('${s.id}',this.checked)"> Show the box in this variant</label>`;
-    if(!spec || !v.hideSec[s.id]){
-      list.forEach(d => {
-        const o = v.ov[d.id] || {};
-        if(o.hide){
-          h += `<div class="vr hid"><div class="vtx"><b>${esc(d.n)}</b><span>${esc(d.d)}</span></div><div class="vb"><button type="button" class="mini" onclick="varClear('${d.id}')">Show</button></div></div>`;
-        } else if(o.rep){
-          h += `<div class="vr rep"><div class="vf"><span class="badge2">Replaced</span>
-            <input class="in b" value="${esc(o.rep.n)}" placeholder="Dish" oninput="varRep('${d.id}','n',this.value)">
-            <input class="in" value="${esc(o.rep.d)}" placeholder="Description" oninput="varRep('${d.id}','d',this.value)">
-            <input class="in" value="${esc(o.rep[k3])}" placeholder="${ph3}" oninput="varRep('${d.id}','${k3}',this.value)"></div>
-            <div class="vb"><button type="button" class="mini" onclick="varClear('${d.id}')">Back to base</button></div></div>`;
-        } else {
-          h += `<div class="vr"><div class="vtx"><b>${esc(d.n)}</b><span>${esc(d.d)}</span></div><div class="vb"><button type="button" class="mini" onclick="varStartRep('${s.id}','${d.id}')">Replace</button><button type="button" class="mini" onclick="varHide('${d.id}')">Hide</button></div></div>`;
-        }
-      });
-      ((v.add[s.id]) || []).forEach((a, j) => {
-        h += `<div class="vr rep"><div class="vf"><span class="badge2">Only in this variant</span>
-          <input class="in b" value="${esc(a.dish.n)}" placeholder="Dish" oninput="varAddSet('${s.id}',${j},'n',this.value)">
-          <input class="in" value="${esc(a.dish.d)}" placeholder="Description" oninput="varAddSet('${s.id}',${j},'d',this.value)">
-          <input class="in" value="${esc(a.dish[k3])}" placeholder="${ph3}" oninput="varAddSet('${s.id}',${j},'${k3}',this.value)"></div>
-          <div class="vb"><button type="button" class="mini del" onclick="varAddDel('${s.id}',${j})">Remove</button></div></div>`;
-      });
-      h += `<button type="button" class="mini" style="margin-top:8px" onclick="varAdd('${s.id}')">+ Add a dish only for this variant</button>`;
+    const spec = s.type === 'spec', vs = ensureVs(v, s), k3 = spec ? 'price' : 'note', ph3 = spec ? 'Price' : '(£15 supplement)';
+    h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">${spec ? 'Chef&rsquo;s specialities box' : esc(s.title)}</span></div>${spec ? `<label class="tg"><input type="checkbox" ${vs.on ? 'checked' : ''} onchange="vBox('${s.id}',this.checked)"> Show</label>` : ''}</div>`;
+    if(!spec || vs.on){
+      h += `<div class="cols${spec ? ' sp' : ''} h"><span></span><span>Dish</span><span>Description</span><span>${spec ? 'Price' : 'Note'}</span><span></span></div>`
+        + vs.list.map((d, j) => `<div class="cols${spec ? ' sp' : ''}"><div class="mv"><button type="button" onclick="vMove('${s.id}',${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="vMove('${s.id}',${j},1)" ${j === vs.list.length - 1 ? 'disabled' : ''}>&darr;</button></div>
+          <input class="in b" value="${esc(d.n)}" placeholder="Dish" autocomplete="off" oninput="vSet('${s.id}',${j},'n',this.value);sugOpen(this,'v:${s.id}:${j}')" onkeydown="sugKey(event)" onblur="sugBlur()">
+          <input class="in" value="${esc(d.d)}" placeholder="Description" oninput="vSet('${s.id}',${j},'d',this.value)">
+          <input class="in" value="${esc(d[k3])}" placeholder="${ph3}" oninput="vSet('${s.id}',${j},'${k3}',this.value)">
+          <button type="button" class="ib x" onclick="vDel('${s.id}',${j})" aria-label="Remove dish">&times;</button></div>`).join('')
+        + `<button type="button" class="mini" style="margin-top:6px" onclick="vAdd('${s.id}')">+ Add dish</button>`;
     }
     h += '</div>';
   });
@@ -517,72 +627,20 @@ function renderVarForm(){
   pl.innerHTML = h;
   pl.scrollTop = top;
 }
-function varEdited(){ setDirty(true); drawPreview(); }
-function varStructural(){ setDirty(true); renderForm(); drawPreview(); }
-function varHide(did){ activeVariant(M).ov[did] = { hide:true }; varStructural(); }
-function varClear(did){ delete activeVariant(M).ov[did]; varStructural(); }
-function varStartRep(sid, did){
-  const s = M.sections.find(x => x.id === sid), spec = s.type === 'spec', d = (spec ? s.items : s.dishes).find(x => x.id === did);
-  const o = { n:d.n, d:d.d }; o[spec ? 'price' : 'note'] = (spec ? d.price : d.note) || '';
-  activeVariant(M).ov[did] = { rep:o }; varStructural();
+function vList(sid){ return activeVariant(M).secs[sid].list; }
+function vSet(sid, j, f, val){ vList(sid)[j][f] = val; edited(); }
+function vMove(sid, j, d){ const a = vList(sid), k = j + d; if(k < 0 || k >= a.length) return; const x = a[j]; a[j] = a[k]; a[k] = x; structural(); }
+function vDel(sid, j){ vList(sid).splice(j, 1); structural(); }
+function vAdd(sid){
+  const s = M.sections.find(x => x.id === sid);
+  vList(sid).push(s.type === 'spec' ? { id:uid(), n:'', d:'', price:'' } : dish(''));
+  structural();
 }
-function varRep(did, f, val){ activeVariant(M).ov[did].rep[f] = val; varEdited(); }
-function varBox(sid, on){ const v = activeVariant(M); if(on) delete v.hideSec[sid]; else v.hideSec[sid] = true; varStructural(); }
-function varAdd(sid){
-  const v = activeVariant(M), s = M.sections.find(x => x.id === sid);
-  (v.add[sid] = v.add[sid] || []).push({ after:'', dish: s.type === 'spec' ? { id:uid(), n:'', d:'', price:'' } : dish('') });
-  varStructural();
-}
-function varAddSet(sid, j, f, val){ activeVariant(M).add[sid][j].dish[f] = val; varEdited(); }
-function varAddDel(sid, j){ activeVariant(M).add[sid].splice(j, 1); varStructural(); }
-
-/* Copy the differences between a saved menu and the base into the open variant, so an existing menu
-   (for example "ALC Vegetarian") does not have to be typed again. Dishes are matched by name. */
-function diffList(B, O, kind){
-  const key = x => String(x.n || '').trim().toLowerCase();
-  const pick = o => { const r = { n:o.n, d:o.d || '' }; r[kind] = o[kind] || ''; return r; };
-  const same = (a, b) => (a.d || '') === (b.d || '') && (a[kind] || '') === (b[kind] || '');
-  const ov = {}, add = [], oBy = {}, bKeys = new Set(B.map(key));
-  O.forEach(x => { oBy[key(x)] = x; });
-  const ub = [], uo = O.filter(x => !bKeys.has(key(x))), toBase = {};
-  B.forEach(b => {
-    const o = oBy[key(b)];
-    if(o){ toBase[key(o)] = b.id; if(!same(b, o)) ov[b.id] = { rep:pick(o) }; } else ub.push(b);
-  });
-  const pairs = Math.min(ub.length, uo.length);
-  for(let i = 0; i < pairs; i++){ ov[ub[i].id] = { rep:pick(uo[i]) }; toBase[key(uo[i])] = ub[i].id; }
-  for(let i = pairs; i < ub.length; i++) ov[ub[i].id] = { hide:true };
-  for(let i = pairs; i < uo.length; i++){
-    const at = O.indexOf(uo[i]);
-    let after = '';
-    for(let j = at - 1; j >= 0; j--){ if(toBase[key(O[j])]){ after = toBase[key(O[j])]; break; } }
-    const dsh = { id:uid(), n:uo[i].n, d:uo[i].d || '' }; dsh[kind] = uo[i][kind] || '';
-    add.push({ after:after, dish:dsh });
-  }
-  return { ov:ov, add:add };
-}
-function importVariant(){
-  const v = activeVariant(M), sel = document.getElementById('impSel');
-  if(!v || !sel || !sel.value) return;
-  const hasAny = Object.keys(v.ov).length || Object.keys(v.add).length || Object.keys(v.hideSec).length;
-  if(hasAny && !window.confirm('This replaces what this variant already has. Continue?')) return;
-  db.collection('print_menus').doc(sel.value).get().then(doc => {
-    const d = doc.exists && doc.data(), other = d && d.data;
-    if(!other || !Array.isArray(other.sections)){ alert('That menu could not be read.'); return; }
-    v.ov = {}; v.add = {}; v.hideSec = {};
-    let nRep = 0, nHide = 0, nAdd = 0, skipped = 0;
-    M.sections.forEach(s => {
-      const spec = s.type === 'spec';
-      const os = other.sections.find(x => spec ? x.type === 'spec' : (x.type !== 'spec' && String(x.title || '').trim().toLowerCase() === String(s.title || '').trim().toLowerCase()));
-      if(!os){ skipped++; return; }
-      if(spec && os.on === false){ v.hideSec[s.id] = true; return; }
-      const r = diffList(spec ? s.items : s.dishes, spec ? (os.items || []) : (os.dishes || []), spec ? 'price' : 'note');
-      Object.keys(r.ov).forEach(k => { v.ov[k] = r.ov[k]; if(r.ov[k].hide) nHide++; else nRep++; });
-      if(r.add.length){ v.add[s.id] = r.add; nAdd += r.add.length; }
-    });
-    setDirty(true); renderForm(); drawPreview();
-    alert('Imported from \u201c' + (d.name || 'that menu') + '\u201d: ' + nRep + ' replaced, ' + nHide + ' hidden, ' + nAdd + ' added' + (skipped ? ' (' + skipped + ' section(s) not found in the base were skipped)' : '') + '. Check the preview.');
-  }).catch(err => alert('Could not import: ' + (err && err.message)));
+function vBox(sid, on){ activeVariant(M).secs[sid].on = on; structural(); }
+function vCopyBase(){
+  const v = activeVariant(M);
+  if(!window.confirm('Replace every dish in this variant with a copy of the base dishes?')) return;
+  v.secs = copySecs(M); structural();
 }
 
 function renderForm(){
@@ -604,7 +662,7 @@ function renderForm(){
           + (fixed && over ? `<div class="warn">${s.items.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.items.length}</button></div>` : '')
           + `<div class="cols sp h"><span></span><span>Dish</span><span>Description</span><span>Price</span><span></span></div>`
           + s.items.map((it, j) => `<div class="cols sp"><div class="mv"><button type="button" onclick="moveItem(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="moveItem(${i},${j},1)" ${j === s.items.length - 1 ? 'disabled' : ''}>&darr;</button></div>
-            <input class="in b" value="${esc(it.n)}" placeholder="Dish" oninput="M.sections[${i}].items[${j}].n=this.value;edited()">
+            <input class="in b" value="${esc(it.n)}" placeholder="Dish" autocomplete="off" oninput="M.sections[${i}].items[${j}].n=this.value;edited();sugOpen(this,'b:${i}:${j}:items')" onkeydown="sugKey(event)" onblur="sugBlur()">
             <input class="in" value="${esc(it.d)}" placeholder="Description" oninput="M.sections[${i}].items[${j}].d=this.value;edited()">
             <input class="in" value="${esc(it.price)}" placeholder="£" oninput="M.sections[${i}].items[${j}].price=this.value;edited()">
             <button type="button" class="ib x" onclick="delItem(${i},${j})" aria-label="Remove dish">&times;</button></div>`).join('')
@@ -618,7 +676,7 @@ function renderForm(){
         + (fixed && over ? `<div class="warn">${s.dishes.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.dishes.length}</button></div>` : '')
         + `<div class="cols h"><span></span><span>Dish</span><span>Description</span><span>Note</span><span></span></div>`
         + s.dishes.map((d, j) => `<div class="cols"><div class="mv"><button type="button" onclick="moveDish(${i},${j},-1)" ${j === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" onclick="moveDish(${i},${j},1)" ${j === s.dishes.length - 1 ? 'disabled' : ''}>&darr;</button></div>
-          <input class="in b" value="${esc(d.n)}" placeholder="Dish" oninput="M.sections[${i}].dishes[${j}].n=this.value;edited()">
+          <input class="in b" value="${esc(d.n)}" placeholder="Dish" autocomplete="off" oninput="M.sections[${i}].dishes[${j}].n=this.value;edited();sugOpen(this,'b:${i}:${j}:dishes')" onkeydown="sugKey(event)" onblur="sugBlur()">
           <input class="in" value="${esc(d.d)}" placeholder="Description" oninput="M.sections[${i}].dishes[${j}].d=this.value;edited()">
           <input class="in" value="${esc(d.note)}" placeholder="(£15 supplement)" oninput="M.sections[${i}].dishes[${j}].note=this.value;edited()">
           <button type="button" class="ib x" onclick="delDish(${i},${j})" aria-label="Remove dish">&times;</button></div>`).join('')
@@ -667,6 +725,7 @@ function saveMenu(){
   ref.set(payload).then(() => {
     MENU_ID = ref.id; setDirty(false); btn.disabled = false;
     history.replaceState({ menu:MENU_ID }, '');
+    saveLib();
     return loadList();
   }).catch(err => { btn.disabled = false; alert('Could not save: ' + ((err && err.message) || 'no permission')); });
 }
@@ -685,11 +744,22 @@ function setShift(v){
 }
 
 /* ── Print / PDF (on the chosen paper) ── */
+function toast(msg){
+  let el = document.getElementById('toast');
+  if(!el){
+    el = document.createElement('div'); el.id = 'toast';
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#23210f;color:#fff;font:500 12px Inter,sans-serif;padding:10px 18px;border-radius:40px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 7000);
+}
 function printMenu(asPdf){
   if(!M) return;
+  if(asPdf) toast('PDF: in the print window choose \u201cSave as PDF\u201d as the destination.');
   const root = document.getElementById('printRoot');
   const RM = resolveMenu(M);
-  root.innerHTML = sheetHtml(RM, true);
+  root.innerHTML = sheetHtml(RM, true, !!asPdf);   // the print shift is for the printer only; a PDF stays centred
   root.style.cssText = 'display:block;position:absolute;left:-10000px;top:0';   // measure it while it is laid out
   fitSheet(root.firstChild, RM);
   root.style.cssText = '';
