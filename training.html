@@ -51,7 +51,15 @@ body { font-family: var(--sans); background: #ffffff; color: var(--ink); min-hei
 .draft-tag { margin-left: 10px; color: var(--err); }
 .today h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(42px, 6vw, 68px); line-height: 1; letter-spacing: -1px; margin: 12px 0 18px; overflow-wrap: anywhere; }
 .today h2 em { color: var(--gold); }
-.today p.sum { font-size: 16px; line-height: 1.65; color: #4a4730; max-width: 640px; white-space: pre-line; }
+.today p.sum { font-size: 16px; line-height: 1.65; color: #4a4730; max-width: 640px; }
+.today p.sum + .sum-list, .sum ul { margin: 6px 0 6px 20px; }
+.sum strong, .tip strong { font-weight: 600; color: var(--ink); }
+.sum u, .tip u { text-decoration-color: var(--gold); text-underline-offset: 3px; }
+.sum mark, .tip mark { background: #efeab9; color: inherit; padding: 0 3px; border-radius: 3px; }
+.fmt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.fmt-bar button { min-width: 34px; height: 32px; padding: 0 10px; border: 1px solid var(--gold-light); border-radius: 8px; background: #fff; color: var(--gold-dark); font: 500 14px var(--sans); cursor: pointer; }
+.fmt-bar button:hover { background: var(--soft); }
+.fmt-bar small { font-size: 11px; color: #8a875f; margin-left: 6px; }
 .photo { border-radius: 18px; min-height: 280px; background: linear-gradient(135deg, #c9c48a, #8f8846 60%, #5e5829) center/cover no-repeat; }
 .today .photo { align-self: stretch; }
 .tips-wrap { margin-top: 26px; }
@@ -221,6 +229,26 @@ const MAX_TIPS = 5;
 let isEditor = false, POSTS = [], CAR = [], cur = 0, timer = null, hovering = false;
 const $ = id => document.getElementById(id);
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+/* Simple formatting typed in the editor: **bold**  *italic*  __underline__  ==highlight==  and lines starting with '- ' as bullets. Text is escaped first, so no HTML can get in. */
+function inlineFmt(s){
+  s = esc(s);
+  s = s.replace(/\*\*([^\s*](?:[^*]*[^\s*])?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, '<em>$1</em>');
+  s = s.replace(/__([^\s_](?:[^_]*[^\s_])?)__/g, '<u>$1</u>');
+  s = s.replace(/==([^\s=](?:[^=]*[^\s=])?)==/g, '<mark>$1</mark>');
+  return s;
+}
+function fmt(text){
+  const lines = String(text == null ? '' : text).split(/\r?\n/);
+  let out = '', list = false, first = true;
+  lines.forEach(l => {
+    const m = /^\s*[-\u2022]\s+(.*)$/.exec(l);
+    if(m){ if(!list){ out += '<ul>'; list = true; } out += '<li>' + inlineFmt(m[1]) + '</li>'; first = false; return; }
+    if(list){ out += '</ul>'; list = false; } else if(!first){ out += '<br>'; }
+    out += inlineFmt(l); first = false;
+  });
+  return out + (list ? '</ul>' : '');
+}
 function safeUrl(u){ return /^[a-z0-9_\-\/.]+\.html(#[^\s"'<>]*)?$/i.test(String(u || '')) ? u : '#'; }
 function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -239,10 +267,10 @@ function slideHtml(p, forView){
     '<div><span class="tag">' + when + (p.date ? ' &middot; ' + esc(fmtDate(p.date)) : '') + '</span>' +
       (p.published === false ? '<span class="tag draft-tag">Draft &mdash; only you see this</span>' : '') +
       '<h2>' + titleHtml(p.title) + '</h2>' +
-      '<p class="sum">' + esc(p.summary) + '</p></div>' +
+      '<div class="sum" style="font-size:16px;line-height:1.65;color:#4a4730;max-width:640px">' + fmt(p.summary) + '</div></div>' +
     '<div class="photo"' + photo + '></div></div>' +
     (tips.length ? '<div class="tips-wrap"><span class="sub">Tips</span><div class="tips">' +
-      tips.map((t, i) => '<div class="tip"><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(t) + '</span></div>').join('') + '</div></div>' : '') +
+      tips.map((t, i) => '<div class="tip"><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + fmt(t) + '</span></div>').join('') + '</div></div>' : '') +
     (links.length ? '<div class="links-wrap"><span class="sub">Go to the details</span><div class="chips">' +
       links.map(l => '<a class="chip" href="' + esc(safeUrl(l.url)) + '"><b>' + esc(l.label) + '</b>' + esc(l.kind || kindOf(l.url)) + '</a>').join('') + '</div></div>' : '') +
     (isEditor ? '<div class="slide-edit" style="display:block"><button class="btn ghost" type="button" data-edit="' + esc(p.id) + '">Edit this post</button></div>' : '');
@@ -347,7 +375,7 @@ function openEditor(post){
     '<div class="body">' +
     '<div class="fld"><div class="two"><div><label>Title</label><input type="text" id="ePtitle" maxlength="140" placeholder="e.g. The canapés" value="' + esc(p.title) + '"></div><div><label>Date</label><input type="date" id="ePdate" value="' + esc(p.date) + '"></div></div></div>' +
     '<div class="fld"><label>Photo</label><div class="ph-row"><div class="ph-prev" id="ePprev"></div><div><input type="file" id="ePfile" accept="image/*" style="display:none"><button class="btn ghost" type="button" id="ePpick">Choose photo</button> <button class="btn ghost" type="button" id="ePclr">Remove</button></div></div></div>' +
-    '<div class="fld"><label>Summary of what we talked about</label><textarea id="ePsum" maxlength="8000">' + esc(p.summary) + '</textarea></div>' +
+    '<div class="fld"><label>Summary of what we talked about</label><div class="fmt-bar" id="eFmt"><button type="button" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-f="i" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-f="u" title="Underline (Ctrl+U)"><u>U</u></button><button type="button" data-f="h" title="Highlight">Highlight</button><button type="button" data-f="l" title="Bullet list">&bull; List</button><small>Select some text, then press a button. Works in the summary and in the tips.</small></div><textarea id="ePsum" maxlength="8000">' + esc(p.summary) + '</textarea></div>' +
     '<div class="fld"><label>Tips (up to 5)</label>' + tipsHtml + '</div>' +
     '<div class="fld"><label>Links to the details</label><div class="lk-list" id="eLinks"></div><div style="margin-top:10px"><button class="btn ghost" type="button" id="eAddLink">+ Add links</button></div></div>' +
     '<div class="fld"><label class="chk" style="text-transform:none;letter-spacing:0;font-size:13px"><input type="checkbox" id="ePpub"> Visible to the team (untick to keep it as a draft)</label></div>' +
@@ -363,6 +391,33 @@ function openEditor(post){
     if(!p.links.length) box.innerHTML = '<span style="font-size:13px;color:#8a875f">No links yet.</span>';
   };
   p.links = p.links || []; paintPhoto(); paintLinks();
+  let lastField = q('ePsum');
+  ov.addEventListener('focusin', e => { if(e.target.id === 'ePsum' || e.target.hasAttribute('data-tip')) lastField = e.target; });
+  const applyFmt = (kind, ta) => {
+    ta = ta || lastField; if(!ta) return;
+    const v = ta.value; let s = ta.selectionStart, e2 = ta.selectionEnd;
+    if(kind !== 'l'){ while(s < e2 && /\s/.test(v[s])) s++; while(e2 > s && /\s/.test(v[e2 - 1])) e2--; }   // keep spaces outside the markers
+    const sel = v.slice(s, e2);
+    const mark = { b:'**', i:'*', u:'__', h:'==' }[kind];
+    let ins, cs, ce;
+    if(kind === 'l'){
+      const a = v.lastIndexOf('\n', s - 1) + 1, b = (v.indexOf('\n', e2) < 0 ? v.length : v.indexOf('\n', e2));
+      const block = v.slice(a, b).split('\n').map(x => /^\s*-\s/.test(x) ? x : '- ' + x).join('\n');
+      ta.value = v.slice(0, a) + block + v.slice(b); ta.focus(); ta.setSelectionRange(a, a + block.length); return;
+    }
+    if(sel && v.slice(s - mark.length, s) === mark && v.slice(e2, e2 + mark.length) === mark){   // already marked: take it off
+      ta.value = v.slice(0, s - mark.length) + sel + v.slice(e2 + mark.length); ta.focus(); ta.setSelectionRange(s - mark.length, e2 - mark.length); return;
+    }
+    ins = mark + sel + mark; cs = s + mark.length; ce = cs + sel.length;
+    ta.value = v.slice(0, s) + ins + v.slice(e2); ta.focus(); ta.setSelectionRange(cs, ce);
+  };
+  ov.querySelector('#eFmt').addEventListener('mousedown', e => e.preventDefault());   // keep the selection while pressing a button
+  ov.querySelector('#eFmt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if(b) applyFmt(b.dataset.f); });
+  ov.addEventListener('keydown', e => {
+    if(!(e.ctrlKey || e.metaKey) || !(e.target.id === 'ePsum' || e.target.hasAttribute('data-tip'))) return;
+    const k = { b:'b', i:'i', u:'u' }[e.key.toLowerCase()]; if(!k) return;
+    e.preventDefault(); applyFmt(k, e.target);
+  });
   ov.addEventListener('click', e => { if(e.target === ov || e.target.hasAttribute('data-x')) closeOv(ov); });
   q('ePpick').onclick = () => q('ePfile').click();
   q('ePclr').onclick = () => { p.photo = ''; paintPhoto(); };
