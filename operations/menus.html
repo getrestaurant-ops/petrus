@@ -93,18 +93,19 @@ textarea.in { resize:vertical; line-height:1.45; }
 /* ── The menu sheet. Same markup for the preview and for printing; size comes from the paper. ── */
 .mn-sheet { background:#fff; color:#111; font-family:'Goudy Old Style','Sorts Mill Goudy',Georgia,serif; font-variant-numeric:lining-nums; font-feature-settings:'lnum' 1; text-align:center;  overflow:hidden; transform-origin:top left; position:relative; }
 .mn-inner { display:flex; flex-direction:column; }
-.mn-sec { font-weight:700; font-size:14.8px; letter-spacing:.16em; text-transform:uppercase; display:flex; align-items:flex-end; justify-content:center; padding-bottom:14px; }
+.mn-sec { font-weight:700; font-size:16.5px; letter-spacing:.16em; text-transform:uppercase; display:flex; align-items:flex-end; justify-content:center; padding-bottom:14px; }
 .mn-dish { overflow:visible; }
 .mn-dn { font-weight:700; font-size:15.5px; line-height:1.25; }
 .mn-dd { font-size:15.5px; line-height:1.3; margin-top:1px; }
-.mn-nt { font-size:13.3px; font-style:italic; margin-top:2px; }
+.mn-nt { font-size:14.2px; font-style:italic; line-height:1.15; margin-top:2px; }
 .mn-spec { padding:20px 0 0; }
 .mn-frame { height:100%; padding:0 17%; display:flex; flex-direction:column; }
 .mn-rule { display:flex; align-items:center; gap:14px; height:26px; flex:0 0 auto; }
 .mn-rule i { flex:1; height:.7px; background:#555; }
 .mn-rule span { font-size:12px; letter-spacing:.3em; font-weight:700; padding-left:.3em; }
-.mn-intro { font-style:italic; font-size:15.3px; height:44px; line-height:20px; }
-.mn-items { flex:1; }
+.mn-intro { font-style:italic; font-size:15.3px; height:38px; line-height:20px; }
+.mn-mid { flex:1; display:flex; flex-direction:column; justify-content:center; }
+.mn-items { flex:0 0 auto; }
 .mn-price { font-size:15.5px; margin-top:2px; }
 .mn-foot { margin-top:auto; }
 .mn-close { font-weight:700; font-size:18px; padding-top:14px; }
@@ -166,7 +167,7 @@ const PAPERS = {
   letter: { label:'Letter 8.5 \u00d7 11 in',        w:816,              h:1056,              wcss:'8.5in',  hcss:'11in',   page:'letter',        padX:150, padY:56 }
 };
 function paperOf(m){ return PAPERS[m && m.paper] || PAPERS.card; }
-const SLOT = 60, HEAD = 56, SPEC_SLOT = 64, SPEC_FIX = 134, FOOT = 124;
+const SLOT = 60, HEAD = 56, SPEC_SLOT = 64, SPEC_FIX = 150, FOOT = 124;
 
 const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
 function dish(n, d, note){ return { n:n, d:d || '', note:note || '' }; }
@@ -219,7 +220,7 @@ function sheetHtml(m, forPrint){
       if(!s.on) return;
       const items = s.items.map(it => `<div style="height:${SPEC_SLOT}px"><div class="mn-dn">${esc(it.n)}</div><div class="mn-dd">${esc(it.d)}</div>${it.price ? `<div class="mn-price">${esc(it.price)}</div>` : ''}</div>`).join('');
       const rule = '<div class="mn-rule"><i></i><span>&bull;&nbsp;&#9670;&nbsp;&bull;</span><i></i></div>';
-      z += `<div class="mn-spec" style="height:${zoneH(s)}px"><div class="mn-frame">${rule}<div class="mn-intro">${esc(s.intro)}</div><div class="mn-items">${items}</div>${rule}</div></div>`;
+      z += `<div class="mn-spec" style="height:${zoneH(s)}px"><div class="mn-frame">${rule}<div class="mn-mid"><div class="mn-intro">${esc(s.intro)}</div><div class="mn-items">${items}</div></div>${rule}</div></div>`;
     } else {
       const ds = s.dishes.map(d => `<div class="mn-dish" style="height:${SLOT}px"><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>`).join('');
       z += `<div style="height:${zoneH(s)}px"><div class="mn-sec" style="height:${HEAD}px">${esc(s.title)}</div>${ds}</div>`;
