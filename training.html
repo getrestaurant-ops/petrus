@@ -97,7 +97,7 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
 /* ---- dialogs (same pattern as the other pick-lists) ---- */
 .ov { position: fixed; inset: 0; z-index: 9000; background: rgba(35, 33, 15, .45); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 18px; }
 .ov.top { z-index: 9100; }
-.box { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 70px rgba(35, 33, 15, .28); width: min(760px, 100%); max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; }
+.box { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 70px rgba(35, 33, 15, .28); width: min(860px, 100%); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
 .box.narrow { width: min(560px, 100%); }
 .box header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 26px 14px; }
 .box header h4 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1.05; color: var(--gold-dark); }
@@ -109,11 +109,13 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
 .fld label { display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
 .fld input[type=text], .fld input[type=date], .fld textarea, .pk-search { width: 100%; font: inherit; font-size: 14px; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; outline: none; }
 .fld input:focus, .fld textarea:focus, .pk-search:focus { border-color: var(--gold); }
-.fld textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+.fld textarea { min-height: 260px; resize: vertical; line-height: 1.5; }
 .fld .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ph-row { display: flex; gap: 14px; align-items: center; }
 .ph-prev { width: 110px; height: 74px; border-radius: 10px; background: var(--soft) center/cover no-repeat; border: 1px solid var(--line); flex: 0 0 auto; }
-.tip-in { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.tip-in { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }
+.fld textarea.tip-ta { min-height: 64px; }
+.tip-in i { padding-top: 6px; }
 .tip-in i { font-style: normal; font-family: var(--serif); color: var(--gold); font-size: 22px; width: 26px; }
 .lk-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .lk { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--gold-light); border-radius: 99px; padding: 6px 8px 6px 14px; font-size: 13px; }
@@ -340,12 +342,12 @@ function openEditor(post){
   if(!isEditor) return;
   const p = post ? JSON.parse(JSON.stringify(post)) : { title:'', date: todayStr(), summary:'', tips:[], links:[], photo:'', published:true };
   const ov = document.createElement('div'); ov.className = 'ov';
-  let tipsHtml = ''; for(let i = 0; i < MAX_TIPS; i++) tipsHtml += '<div class="tip-in"><i>' + (i + 1) + '</i><input type="text" maxlength="140" data-tip="' + i + '" placeholder="' + (i < 4 ? 'A short tip' : 'Optional') + '" value="' + esc((p.tips || [])[i] || '') + '"></div>';
+  let tipsHtml = ''; for(let i = 0; i < MAX_TIPS; i++) tipsHtml += '<div class="tip-in"><i>' + (i + 1) + '</i><textarea class="tip-ta" rows="2" maxlength="600" data-tip="' + i + '" placeholder="' + (i < 4 ? 'A short tip' : 'Optional') + '" >' + esc((p.tips || [])[i] || '') + '</textarea></div>';
   ov.innerHTML = '<div class="box" role="dialog" aria-modal="true"><header><div><h4>' + (post ? 'Edit post' : 'New post') + '</h4><p>The newest posts appear at the top of Training. Tips and links are optional.</p></div><button class="btn ghost" type="button" data-x>Close</button></header>' +
     '<div class="body">' +
-    '<div class="fld"><div class="two"><div><label>Title</label><input type="text" id="ePtitle" maxlength="80" placeholder="e.g. The canapés" value="' + esc(p.title) + '"></div><div><label>Date</label><input type="date" id="ePdate" value="' + esc(p.date) + '"></div></div></div>' +
+    '<div class="fld"><div class="two"><div><label>Title</label><input type="text" id="ePtitle" maxlength="140" placeholder="e.g. The canapés" value="' + esc(p.title) + '"></div><div><label>Date</label><input type="date" id="ePdate" value="' + esc(p.date) + '"></div></div></div>' +
     '<div class="fld"><label>Photo</label><div class="ph-row"><div class="ph-prev" id="ePprev"></div><div><input type="file" id="ePfile" accept="image/*" style="display:none"><button class="btn ghost" type="button" id="ePpick">Choose photo</button> <button class="btn ghost" type="button" id="ePclr">Remove</button></div></div></div>' +
-    '<div class="fld"><label>Summary of what we talked about</label><textarea id="ePsum" maxlength="1500">' + esc(p.summary) + '</textarea></div>' +
+    '<div class="fld"><label>Summary of what we talked about</label><textarea id="ePsum" maxlength="8000">' + esc(p.summary) + '</textarea></div>' +
     '<div class="fld"><label>Tips (up to 5)</label>' + tipsHtml + '</div>' +
     '<div class="fld"><label>Links to the details</label><div class="lk-list" id="eLinks"></div><div style="margin-top:10px"><button class="btn ghost" type="button" id="eAddLink">+ Add links</button></div></div>' +
     '<div class="fld"><label class="chk" style="text-transform:none;letter-spacing:0;font-size:13px"><input type="checkbox" id="ePpub"> Visible to the team (untick to keep it as a draft)</label></div>' +
