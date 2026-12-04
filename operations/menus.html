@@ -146,7 +146,7 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-nt { font-size:14.2px; font-style:italic; line-height:20px; padding-bottom:1.2px; }
 .mn-pad { height:0; }
 .mn-head { font-weight:700; font-size:22px; line-height:28px; letter-spacing:.03em; padding-bottom:34px; }
-.mn-sep { font-size:15.5px; line-height:20px; height:20px; margin-bottom:30px; }
+.mn-sep { font-size:15.5px; line-height:20px; height:20px; }
 .mn-lines { padding-top:14px; }
 .mn-ln { font-size:15.5px; line-height:20px; }
 .mn-ln.b { font-weight:700; }
@@ -240,9 +240,10 @@ function wantedPt(m){
   const v = parseFloat(m.fontPt);
   return isNaN(v) ? defaultPt(m) : Math.max(FONT_MIN, Math.min(FONT_MAX, v));
 }
-const GAP = 18, SEPGAP = 30, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, SPEC_PAD = 36;   // px at full size, before the sheet is scaled to fit
+const GAP = 18, SEPGAP = 20, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, SPEC_PAD = 36;   // px at full size, before the sheet is scaled to fit
 
 const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
+function gapOf(s){ const g = parseFloat(s.gap); return isNaN(g) ? (s.sep ? SEPGAP : GAP) : Math.max(8, Math.min(40, g)); }
 function isList(s){ return s.type === 'spec' || s.type === 'dishes'; }
 function uid(){ return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3); }
 function dish(n, d, note){ return { id:uid(), n:n, d:d || '', note:note || '' }; }
@@ -446,9 +447,9 @@ function sheetHtml(m, forPrint, noShift){
     } else {
       // A separator (for example ~) goes between the dishes. Each dish then takes 40 + SEPGAP + 20 + SEPGAP px, and an empty slot
       // takes the same, so every dish stays at the same height on a facing page whatever the number of dishes.
-      const sep = s.sep ? String(s.sep) : '', n = s.dishes.length;
-      const ds = s.dishes.map((d, i) => `<div class="mn-dish"${sep ? ` style="margin-bottom:${SEPGAP}px"` : ''}><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>` + (sep && i < n - 1 ? `<div class="mn-sep">${esc(sep)}</div>` : '')).join('');
-      const per = sep ? 40 + 2 * SEPGAP + 20 : 40 + GAP, empty = bal ? 0 : Math.max(0, s.slots - n);
+      const sep = s.sep ? String(s.sep) : '', n = s.dishes.length, g = gapOf(s);
+      const ds = s.dishes.map((d, i) => `<div class="mn-dish" style="margin-bottom:${g}px"><div class="mn-dn">${esc(d.n)}</div>${d.d ? `<div class="mn-dd">${esc(d.d)}</div>` : ''}${d.note ? `<div class="mn-nt">${esc(d.note)}</div>` : ''}</div>` + (sep && i < n - 1 ? `<div class="mn-sep" style="margin-bottom:${g}px">${esc(sep)}</div>` : '')).join('');
+      const per = sep ? 40 + 2 * g + 20 : 40 + g, empty = bal ? 0 : Math.max(0, s.slots - n);
       z += `<div class="mn-zone">${s.hideTitle ? '' : `<div class="mn-sec">${esc(s.title)}</div>`}${ds}<div class="mn-pad" style="height:${empty * per}px"></div></div>`;
     }
   });
@@ -792,7 +793,7 @@ function renderForm(){
     } else {
       const over = s.dishes.length > s.slots;
       h += `<div class="card"><div class="ch"><div class="tt"><input value="${esc(s.title)}" placeholder="Section title" oninput="M.sections[${i}].title=this.value;edited()" aria-label="Section title"></div>${mv}<button type="button" class="ib x" onclick="delSec(${i})" aria-label="Remove section">&times;</button></div>
-        <div class="opts"><label class="tg"><input type="checkbox" ${s.hideTitle ? '' : 'checked'} onchange="setHideTitle(${i},!this.checked)"> Show the title</label><label class="tg">Separator between dishes <input class="in sepin" value="${esc(s.sep || '')}" maxlength="3" placeholder="none" oninput="setSep(${i},this.value)"></label></div>
+        <div class="opts"><label class="tg"><input type="checkbox" ${s.hideTitle ? '' : 'checked'} onchange="setHideTitle(${i},!this.checked)"> Show the title</label><label class="tg">Separator between dishes <input class="in sepin" value="${esc(s.sep || '')}" maxlength="3" placeholder="none" oninput="setSep(${i},this.value)"></label><span class="fontc">Space between dishes <button type="button" class="ib" onclick="gapStep(${i},-1)" aria-label="Less space">&minus;</button><b style="min-width:30px">${gapOf(s)}</b><button type="button" class="ib" onclick="gapStep(${i},1)" aria-label="More space">+</button></span></div>
         ${fixed ? `<div class="slots">Space for <button type="button" class="ib" onclick="setSlots(${i},-1)">&minus;</button><b>${s.slots}</b><button type="button" class="ib" onclick="setSlots(${i},1)">+</button> dishes</div>` : ''}`
         + (fixed && over ? `<div class="warn">${s.dishes.length} dishes but space for ${s.slots}. The layout shifts until you reserve more space. <button type="button" class="mini" onclick="reserve(${i})">Reserve ${s.dishes.length}</button></div>` : '')
         + `<div class="cols h"><span></span><span>Dish</span><span>Description</span><span>Note</span><span></span></div>`
@@ -850,6 +851,7 @@ function addSection(){ M.sections.push({ type:'dishes', title:'New section', slo
 function addHeading(){ M.sections.unshift({ id:uid(), type:'heading', text:'MENU' }); structural(); }
 function addLines(){ M.sections.push({ id:uid(), type:'lines', lines:[{ t:'\u00a3 per person', b:true, big:true }] }); structural(); }
 function setHideTitle(i, v){ M.sections[i].hideTitle = !!v; structural(); }
+function gapStep(i, d){ const s = M.sections[i]; s.gap = Math.max(8, Math.min(40, gapOf(s) + d * 2)); structural(); }
 function setSep(i, v){ M.sections[i].sep = v; edited(); }
 function setLn(i, j, f, v){ M.sections[i].lines[j][f] = !!v; edited(); }
 function addLn(i, blank){ M.sections[i].lines.push({ t:blank ? '' : 'New line' }); structural(); }
