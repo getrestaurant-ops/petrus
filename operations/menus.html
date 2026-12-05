@@ -940,6 +940,7 @@ function toggleNew(ev){
 }
 document.addEventListener('click', () => { const el = document.getElementById('newpop'); if(el) el.style.display = 'none'; });
 function openMenu(id){
+  if(!canEdit){ lockedMsg(); return; }
   db.collection('print_menus').doc(id).get().then(doc => {
     if(!doc.exists) return;
     const d = doc.data();
@@ -1615,7 +1616,24 @@ function toast(msg){
   el.textContent = msg; el.style.display = 'block';
   clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 7000);
 }
-function printMenu(asPdf){
+/* Everyone except Fiorella: the list is only shown. Nothing can be opened, searched or filtered. */
+const LOCK_MSG = 'This project hasn\u2019t been finalized, is still in development. Fiorella';
+function lockedMsg(){ toast(LOCK_MSG); }
+function lockMenus(){
+  document.body.classList.add('mn-locked');
+  const st = document.createElement('style');
+  st.textContent = 'body.mn-locked #view *{cursor:default !important} body.mn-locked #view{user-select:none;-webkit-user-select:none}';
+  document.head.appendChild(st);
+  const guard = e => {
+    const v = document.getElementById('view');
+    if(!v || !v.contains(e.target)) return;
+    if(e.type === 'keydown' && (e.key === 'Tab' || e.key === 'Shift')) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    if(e.target && e.target.blur) e.target.blur();
+    if(e.type !== 'keydown' || e.key === 'Enter' || e.key === ' ') lockedMsg();
+  };
+  ['click','dblclick','mousedown','keydown','focusin','input','contextmenu','dragstart'].forEach(n => document.addEventListener(n, guard, true));
+}function printMenu(asPdf){
   if(!canEdit) return;
   if(!M) return;
   if(asPdf) toast('PDF: in the print window choose \u201cSave as PDF\u201d as the destination.');
@@ -1733,6 +1751,7 @@ auth.onAuthStateChanged(user => {
   if(typeof logAccess === 'function') logAccess(user, 'page_view', 'menus.html');
   canEdit = MN_EDITORS.indexOf(user.email) >= 0;
   if(!canEdit) document.body.classList.add('mn-noprint');
+  if(!canEdit) lockMenus();
   loadLogo();
   loadList().then(() => { if(!M) renderList(); });
 });
