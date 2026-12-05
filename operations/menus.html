@@ -359,6 +359,14 @@ function prestigeSeed(){
 function discoverySeed(){
   return tastingMenu('Discovery', 'DISCOVERY MENU', [], '\u00a3 per person', []);
 }
+function kitchenMenu(){
+  // Kitchen Table: 7 courses like Prestige and Discovery, on the Statement sheet (same size as the Lunch menu).
+  const m = tastingMenu('Kitchen Table', 'KITCHEN TABLE', [], '\u00a3 per person', [
+    { n:'Non-alcoholic pairing', p:'' }, { n:'Kitchen Table wines', p:'' }, { n:'The Connoisseur matching wines', p:'' }, { n:'The Indulgence matching wines', p:'' }
+  ]);
+  m.paper = 'statement'; m.hasBg = false;
+  return m;
+}
 function lunchMenu(){
   return { name:'New menu', kind:'lunch', paper:'statement', layout:'balanced', close:'', notes:'', hasBg:false, sections:[
     { type:'heading', text:'LUNCH MENU' },
@@ -368,6 +376,7 @@ function lunchMenu(){
 }
 function templateFor(kind){
   if(kind === 'lunch') return lunchMenu();
+  if(kind === 'kt') return kitchenMenu();
   if(kind === 'tasting' || kind === 'prestige' || kind === 'discovery') return tastingMenu('New menu', 'PRESTIGE MENU', [], '\u00a3 per person', []);
   return blankMenu();
 }
@@ -649,6 +658,7 @@ function renderList(){
   acts.innerHTML = canEdit ? `<div style="position:relative"><button type="button" class="btn pri" onclick="toggleNew(event)">+ New menu</button><div class="newpop" id="newpop" style="display:none">
       <button type="button" onclick="newMenu('alc')">ALC<small>Starters, specialities box, main courses, desserts. Menu card</small></button>
       <button type="button" onclick="newMenu('tasting')">Prestige &amp; Discovery<small>Courses with ~ between them, menu price and wine pairings. Menu card</small></button>
+      <button type="button" onclick="newMenu('kt')">Kitchen Table<small>7 courses with ~ between them, menu price and wine pairings. Statement</small></button>
       <button type="button" onclick="newMenu('lunch')">Lunch<small>Courses with a wine line, boxed course, optional background. Statement</small></button></div></div>` : '';
   document.getElementById('view').innerHTML = LIST.length ? listHtml() : `<div class="empty">No menus yet.${canEdit ? ' Use + New menu to start.' : ''}</div>`;
   drawThumbs();
@@ -987,12 +997,12 @@ function pgKey(name){
   if(/indulgence/.test(n)) return 'indulgence';
   if(/3\s*wines|three wines/.test(n)) return '3wines';
   if(/non[-\s]?alc/.test(n)) return 'nonalc';
-  if(/matching/.test(n)) return 'matching';
+  if(/matching|kitchen/.test(n)) return 'matching';
   return '';
 }
 function menuKey(){
   const t = ((M.name || '') + ' ' + M.sections.filter(s => s.type === 'heading').map(s => s.text).join(' ')).toLowerCase();
-  return /discovery/.test(t) ? 'discovery' : /prestige/.test(t) ? 'prestige' : '';
+  return /discovery/.test(t) ? 'discovery' : /prestige/.test(t) ? 'prestige' : /kitchen/.test(t) ? 'kitchentable' : '';
 }
 function wineLine(c, k){
   const sf = k ? '2' : '';
@@ -1005,7 +1015,7 @@ async function fillWines(itemId){
   let item = null; M.sections.forEach(s => { if(s.type === 'pairings') (s.items || []).forEach(x => { if(x.id === itemId) item = x; }); });
   const key = item ? pgKey(item.n) : '', mk = menuKey();
   if(!key) return;
-  if(!mk && (key === 'matching' || key === '3wines')){ toast('Name the menu Prestige or Discovery so its Matching wines can be found.'); return; }
+  if(!mk && (key === 'matching' || key === '3wines')){ toast('Name the menu Prestige, Discovery or Kitchen Table so its wines can be found.'); return; }
   // Lists live in Wine Department > Wine Pairings (collection somm_pairings). 3 Wines uses Matching wines 1, 4 and 5.
   const id = 'list_' + (key === 'matching' || key === '3wines' ? 'matching_' + mk : key);
   let wines = null;

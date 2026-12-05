@@ -75,6 +75,7 @@ var TABS = [
   { id:'matching', label:'Matching wines' }, { id:'connoisseur', label:'The Connoisseur' },
   { id:'indulgence', label:'The Indulgence' }, { id:'nonalc', label:'Non-alcoholic' }, { id:'3wines', label:'3 Wines' }
 ];
+var MENU_NAMES = { prestige:'Prestige', discovery:'Discovery', kitchentable:'Kitchen Table' };
 var SLOTS = ['2nd course', '3rd course', '4th course', 'Main course', 'Dessert'];
 var tab = 'matching', menu = 'prestige', data = {}, dirty = false, U = null;
 function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -109,17 +110,17 @@ function load(id){
 function render(){
   document.getElementById('tabs').innerHTML = TABS.map(function(t){ return '<button type="button" class="wp-tab' + (t.id === tab ? ' on' : '') + '" onclick="setTab(\'' + t.id + '\')">' + esc(t.label) + '</button>'; }).join('');
   var needMenu = tab === 'matching' || tab === '3wines';
-  document.getElementById('sub').innerHTML = needMenu ? '<div class="wp-sub"><button type="button" class="' + (menu === 'prestige' ? 'on' : '') + '" onclick="setMenu(\'prestige\')">Prestige</button><button type="button" class="' + (menu === 'discovery' ? 'on' : '') + '" onclick="setMenu(\'discovery\')">Discovery</button></div>' : '';
+  document.getElementById('sub').innerHTML = needMenu ? '<div class="wp-sub"><button type="button" class="' + (menu === 'prestige' ? 'on' : '') + '" onclick="setMenu(\'prestige\')">Prestige</button><button type="button" class="' + (menu === 'discovery' ? 'on' : '') + '" onclick="setMenu(\'discovery\')">Discovery</button><button type="button" class="' + (menu === 'kitchentable' ? 'on' : '') + '" onclick="setMenu(\'kitchentable\')">Kitchen Table</button></div>' : '';
   var id = cur(), v = document.getElementById('view');
   if(!data[id]){ v.innerHTML = '<p class="wp-note">Loading…</p>'; load(id).then(render); return; }
   var d = data[id];
   if(tab === '3wines'){
     var pick = [0, 3, 4];
-    v.innerHTML = '<p class="wp-note">3 Wines is not written separately. It uses these wines from the Matching wines list of ' + (menu === 'prestige' ? 'Prestige' : 'Discovery') + ': the 2nd course, the main course and the dessert. To change them, edit Matching wines.</p><div class="wp-card wp-three">'
+    v.innerHTML = '<p class="wp-note">3 Wines is not written separately. It uses these wines from the Matching wines list of ' + MENU_NAMES[menu] + ': the 2nd course, the main course and the dessert. To change them, edit Matching wines.</p><div class="wp-card wp-three">'
       + pick.map(function(i){ var w = d.wines[i], t = line(w, ''); return '<div class="wp-row"><div class="wp-lbl">' + SLOTS[i] + '</div><div class="v' + (t ? '' : ' e') + '">' + (t ? esc(t) : 'Not filled in yet') + '</div></div>'; }).join('') + '</div>';
     return;
   }
-  var note = tab === 'matching' ? 'Prestige and Discovery have their own Matching wines.' : tab === 'nonalc' ? 'The same list is used for Prestige and Discovery.' : 'The same list is used for Prestige and Discovery. Add a second wine on a row if the course has two.';
+  var note = tab === 'matching' ? 'Prestige, Discovery and Kitchen Table each have their own list (the Kitchen Table pairing is special).' : tab === 'nonalc' ? 'The same list is used for Prestige and Discovery.' : 'The same list is used for Prestige and Discovery. Add a second wine on a row if the course has two.';
   var h = '<p class="wp-note">' + note + '</p><div class="wp-card"><div class="wp-row h"><span></span><span>Producer</span><span>Wine</span><span>Region</span><span>Vintage</span><span></span></div>';
   d.wines.forEach(function(w, i){
     h += row(w, i, '', true);
