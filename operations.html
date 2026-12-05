@@ -181,7 +181,7 @@ body {
     <a href="operations/seating.html" class="row">
       <span class="name">Events</span>
     </a>
-    <a href="operations/menus.html" class="row">
+    <a href="operations/menus.html" class="row" id="rowMenus" style="display:none">
       <span class="name">Menus</span>
     </a>
     <a href="operations/rota.html" class="row">
@@ -202,5 +202,9 @@ body {
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="auth.js"></script>
 <script src="guard.js"></script>
+<script>
+// Menus is still in development: only Fiorella sees it here.
+auth.onAuthStateChanged(function(u){ var r = document.getElementById('rowMenus'); if(r) r.style.display = (u && u.email === 'fiorella@petrus.local') ? '' : 'none'; });
+</script>
 </body>
 </html>
