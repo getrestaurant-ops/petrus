@@ -82,6 +82,7 @@ a.chip:hover { background: var(--soft); border-color: var(--gold); }
 .arrows { display: flex; gap: 10px; }
 .arrows button { width: 42px; height: 42px; border: 1px solid var(--gold-light); border-radius: 50%; background: #fff; color: var(--gold-dark); font-size: 18px; cursor: pointer; transition: background .2s; }
 .arrows button:hover { background: var(--soft); }
+.arrows button:disabled { opacity: .35; cursor: default; background: #fff; }
 .empty { border: 1px dashed var(--gold-light); border-radius: 16px; padding: 34px; text-align: center; color: var(--gold-dark); font-family: var(--serif); font-size: 26px; }
 
 /* ---- library + archive ---- */
@@ -224,7 +225,6 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
    ============================================================ */
 const POST_EDITOR = 'fiorella@petrus.local';
 const CAROUSEL_MAX = 6;          // newest posts shown in the carousel; older ones go to the archive
-const AUTO_MS = 8000;            // time each post stays before the carousel moves on
 const MAX_TIPS = 5;
 let isEditor = false, POSTS = [], CAR = [], cur = 0, timer = null, hovering = false;
 const $ = id => document.getElementById(id);
@@ -292,7 +292,8 @@ function renderAll(){
 }
 function goTo(n, dir){
   if(!CAR.length) return;
-  const next = (n + CAR.length) % CAR.length;           // loops: after the last one comes the first
+  const next = n;                                           // no loop: stops at the first and the last post
+  if(next < 0 || next >= CAR.length) return;
   if(next === cur) return;
   const slides = $('slides').children;
   const back = dir ? dir < 0 : next < cur;
@@ -305,11 +306,8 @@ function goTo(n, dir){
   cur = next;
   startTimer();
 }
-function startTimer(){
-  clearInterval(timer); timer = null;
-  if(CAR.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  timer = setInterval(() => { if(!hovering && !document.hidden && !document.querySelector('.ov')) goTo(cur + 1, 1); }, AUTO_MS);
-}
+function updateArrows(){ $('prevBtn').disabled = cur <= 0; $('nextBtn').disabled = cur >= CAR.length - 1; }
+function startTimer(){ updateArrows(); }   // no autoplay: the carousel only moves when you press an arrow, a dot or swipe
 $('prevBtn').onclick = () => goTo(cur - 1, -1);
 $('nextBtn').onclick = () => goTo(cur + 1, 1);
 const car = $('carousel');
