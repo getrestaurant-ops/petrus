@@ -784,7 +784,8 @@ function linesToPairings(s){
 }
 function normalise(m){
   if(m.layout !== 'fixed') m.layout = 'balanced';
-  if(!PAPERS[m.paper]) m.paper = 'card';
+  // The paper follows the type of sheet: menu cards (Prestige, Discovery, A la carte) are 17.8 x 29.6 cm; Lunch, Kitchen Table and every guest copy / outside display are Statement.
+  m.paper = (kindOf(m) === 'lunch' || m.gs) ? 'statement' : 'card';
   if(m.fontPt !== undefined && isNaN(parseFloat(m.fontPt))) delete m.fontPt;
   // Older menus: free text lines, or a pairings block that also held the menu price. The menu price is its own block.
   for(let i = 0; i < m.sections.length; i++){
@@ -806,6 +807,7 @@ function normalise(m){
   m.variants.forEach(v => {
     if(!v.id) v.id = uid();
     if(!v.opt) v.opt = {};
+    if(isKeep(v)) v.opt.paper = 'statement'; else delete v.opt.paper;
     if(v.opt.hidePairings){
       v.opt.hideP = v.opt.hideP || {};
       m.sections.forEach(s => { if(s.type === 'pairings') s.items.forEach(x => { v.opt.hideP[x.id] = true; }); });
@@ -897,7 +899,6 @@ function renderEditor(){
   document.getElementById('acts').innerHTML = (canEdit ? `<span class="state" id="state">${dirty ? 'Unsaved changes' : 'Saved'}</span><button type="button" class="btn pri" id="btnSave" onclick="saveMenu()">Save</button>` : '')
     + (canEdit ? `<span class="fontc" title="Size of the dish text, in points as printed. Scales the whole menu in proportion, except the prices and conditions, which keep their size. Up to ${fontMax(M)} pt, and never larger than what fits on one page. Use the same size on menus that face each other.">Font <button type="button" class="ib" id="fontDn" onclick="fontStep(-1)" aria-label="Smaller">&minus;</button><b id="fontVal"></b><button type="button" class="ib" id="fontUp" onclick="fontStep(1)" aria-label="Larger">+</button></span>` : '')
     + `<label class="shift" title="Moves what the Print button sends to the printer sideways (not the PDF). Negative moves it to the left. Saved on this computer.">Print shift <input type="number" id="shiftIn" step="1" value="${shiftOf(resolveMenu(M).paper)}" onchange="setShift(this.value)" aria-label="Print shift in millimetres"> mm</label>`
-    + `<select class="psel" id="paperSel" onchange="setPaper(this.value)" aria-label="Paper size">${Object.keys(PAPERS).map(k => `<option value="${k}"${resolveMenu(M).paper === k ? ' selected' : ''}>${esc(PAPERS[k].label)}</option>`).join('')}</select>`
     + (canEdit ? `<button type="button" class="btn" onclick="printMenu(false)">Print</button><button type="button" class="btn" onclick="printMenu(true)">PDF</button>` : '');
   document.getElementById('view').innerHTML = `<div class="vtabs" id="vtabs"></div><div class="ed${canEdit ? '' : ' ro'}"><div class="pl" id="pl"></div><div class="pr"><div class="pvbar"><span id="pvtxt"></span><button type="button" class="mini" id="pvb1" onclick="setPv('page')">Whole page</button><button type="button" class="mini" id="pvb2" onclick="setPv('width')">Full size</button></div><div class="pvs"><div class="pv-page" id="pv"></div></div></div></div>`;
   renderTabs();
@@ -1151,14 +1152,14 @@ function varSettings(v){
   const o = v.opt, chk = (k, label) => `<label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="vOpt('${k}',this.checked,true)"> ${label}</label>`;
   const txt = (k, ph) => `<input class="in" value="${esc(o[k] || '')}" placeholder="${ph}" oninput="vOpt('${k}',this.value,false)">`;
   return `<div class="vh"><div class="lbl">Settings for this sheet</div>
-    <p>Paper size, font size and the print shift above apply to this sheet only.</p>
+    <p>The font size and the print shift above apply to this sheet only.</p>
     <div class="lbl" style="margin:10px 0 4px">Layout</div>
     <select class="in" onchange="vOpt('layout',this.value,true)"><option value="">Same as Base</option><option value="balanced"${o.layout === 'balanced' ? ' selected' : ''}>Balanced (centred)</option><option value="fixed"${o.layout === 'fixed' ? ' selected' : ''}>Fixed positions</option></select>
     ${chk('wineLines', 'Wine under each dish')}${o.wineLines ? `<div style="margin:0 0 6px 24px"><button type="button" class="mini" onclick="vAllWines(true)">Print all wines</button> <button type="button" class="mini" onclick="vAllWines(false)">Hide all wines</button></div>` : ''}<label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${o.hidePrice ? '' : 'checked'} onchange="vOpt('hidePrice',!this.checked,true)"> Show the menu price</label>${chk('hideNotes', 'Hide the notes (VAT and service charge)')}${chk('showLogo', 'Logo at the top')}
     ${o.showLogo ? `<div class="ed-photo" style="margin:6px 0"><div class="ed-thumb" style="width:54px;height:54px;background-size:contain;background-repeat:no-repeat;background-position:center;background-image:url('${LOGO || '../petrus-logo-seal.png'}')"></div>
       <label class="btn" for="logo-file" style="padding:7px 16px">Choose logo</label><input type="file" id="logo-file" accept="image/*" onchange="pickLogo(this)">${LOGO ? `<button type="button" class="btn" style="padding:7px 16px" onclick="removeLogo()">Remove</button>` : ''}
       <label class="shift" style="margin-left:8px">Height <input type="number" min="30" max="220" step="5" value="${parseFloat(o.logoH) || 90}" onchange="vOpt('logoH',parseFloat(this.value),false)"> px</label></div>
-      <p>The logo is shared by every keepsake. Choose your logo file once; until then the standard Petrus logo with the red seal is shown.</p>` : ''}
+      <p>The logo is shared by every guest copy. Choose your logo file once; until then the standard Petrus logo with the red seal is shown.</p>` : ''}
     ${chk('sigOn', 'Signature at the foot')}
     ${o.sigOn ? `<div style="display:grid;gap:6px;margin-top:4px">${txt('sigName', 'Name')}${txt('sigTitle', 'Title')}</div>` : ''}
     ${chk('dateOn', 'Date under the title')}${o.dateOn ? `<div style="display:flex;gap:10px;align-items:center;margin:2px 0 6px 24px;flex-wrap:wrap"><input type="date" class="in" style="width:auto" value="${esc(o.dateVal || '')}" onchange="vOpt('dateVal',this.value,false)"><label class="tg"><input type="checkbox" ${o.dateYear ? 'checked' : ''} onchange="vOpt('dateYear',this.checked,false)"> Show the year</label></div><p class="hint" style="margin:0 0 6px 24px">Leave the date empty to print the date of the day, whenever you print.</p>` : ''}</div>`;
@@ -1338,7 +1339,6 @@ function fontStep(d){
 }
 function setLayout(v){ M.layout = v === 'fixed' ? 'fixed' : 'balanced'; structural(); }
 function edited(){ setDirty(true); drawPreview(); }
-function setPaper(k){ if(!PAPERS[k]) return; const av = activeVariant(M); if(av) av.opt.paper = k; else M.paper = k; if(canEdit) setDirty(true); const si = document.getElementById('shiftIn'); if(si) si.value = shiftOf(k); drawPreviewNow(); }
 function structural(){ setDirty(true); renderForm(); drawPreview(); }
 function setName(v){ M.name = v; document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>'; edited(); }
 function moveSec(i, d){ const j = i + d; if(j < 0 || j >= M.sections.length) return; const t = M.sections[i]; M.sections[i] = M.sections[j]; M.sections[j] = t; structural(); }
