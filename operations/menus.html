@@ -570,6 +570,7 @@ function resolveMenu(m, vv){
   if(o.supp){
     // A supplements card: only the heading and the specialities box (the ALC "cuadro") with this version's items.
     const sp = r.sections.find(x => x.type === 'spec'), hd = r.sections.find(x => x.type === 'heading');
+    r.sigOn = false;   // the supplements card carries no sommelier signature
     r.sections = [];
     if(hd){ hd.text = o.suppTitle || 'SUPPLEMENTS'; r.sections.push(hd); }
     if(sp){ sp.on = true; if(o.suppIntro !== undefined) sp.intro = o.suppIntro; r.sections.push(sp); }
