@@ -59,10 +59,10 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isManager();
     }
-    // Printed menus (operations/menus.html, collection print_menus): the printed menus. The Operations team
-    // can read; only Fiorella can write.
+    // Printed menus (operations/menus.html, collection print_menus): the printed menus. Only Fiorella
+    // reads and writes while it is in development.
     match /print_menus/{menuId} {
-      allow read: if canOperations();
+      allow read: if isFiorella();   // still in development: only Fiorella
       allow write: if isFiorella();
     }
     // Wines: any signed-in user can read; managers can write.
