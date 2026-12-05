@@ -387,6 +387,13 @@ function kitchenMenu(){
   Object.assign(m, { gs:true, paper:'statement', layout:'balanced', hasBg:false, notes:'', showLogo:true, logoH:90, sigOn:true, sigName:'Fiorella Atencio', sigTitle:'Senior Sommelier' });
   return m;
 }
+function eventsMenu(){
+  // Events: the guest-copy layout (logo, wines under each dish, signature) on Statement, with bespoke dishes and wines written by hand.
+  const m = kitchenMenu();
+  m.name = 'Events'; m.ev = true;
+  m.sections.forEach(x => { if(x.type === 'heading') x.text = 'EVENTS'; });
+  return m;
+}
 function lunchMenu(){
   return { name:'New menu', kind:'lunch', paper:'statement', layout:'balanced', close:'', notes:'', hasBg:false, sections:[
     { type:'heading', text:'LUNCH MENU' },
@@ -397,6 +404,7 @@ function lunchMenu(){
 function templateFor(kind){
   if(kind === 'lunch') return lunchMenu();
   if(kind === 'kt') return kitchenMenu();
+  if(kind === 'events') return eventsMenu();
   if(kind === 'tasting' || kind === 'prestige' || kind === 'discovery') return tastingMenu('New menu', 'PRESTIGE MENU', [], '\u00a3 per person', []);
   return blankMenu();
 }
@@ -706,6 +714,7 @@ function renderList(){
       <button type="button" onclick="newMenu('alc')">ALC<small>Starters, specialities box, main courses, desserts. Menu card</small></button>
       <button type="button" onclick="newMenu('tasting')">Prestige &amp; Discovery<small>Courses with ~ between them, menu price and wine pairings. Menu card</small></button>
       <button type="button" onclick="newMenu('kt')">Kitchen Table<small>7 courses with ~ between them, menu price and wine pairings. Statement</small></button>
+      <button type="button" onclick="newMenu('events')">Events<small>Bespoke dishes and wines, laid out like a guest copy. Statement</small></button>
       <button type="button" onclick="newMenu('lunch')">Lunch<small>Courses with a wine line, boxed course, optional background. Statement</small></button></div></div>` : '';
   document.getElementById('view').innerHTML = LIST.length ? listHtml() : `<div class="empty">No menus yet.${canEdit ? ' Use + New menu to start.' : ''}</div>`;
   drawThumbs();
@@ -723,7 +732,7 @@ function verChips(x){
   return h;
 }
 function listHtml(){
-  const info = x => { const d = x.data || {}, k = kindOf(d); return { kind:KIND_LABEL[k] || 'Menu', paper:(PAPERS[d.paper] || PAPERS.card) === PAPERS.statement ? 'Statement' : 'Menu card' }; };
+  const info = x => { const d = x.data || {}, k = kindOf(d); return { kind:(d.ev ? 'Events' : d.gs ? 'Kitchen Table' : (KIND_LABEL[k] || 'Menu')), paper:(PAPERS[d.paper] || PAPERS.card) === PAPERS.statement ? 'Statement' : 'Menu card' }; };
   const dt = x => (x.updatedAt ? fmtDate(x.updatedAt) : '') + (x.updatedBy ? ' \u00b7 ' + x.updatedBy : '');
   const hero = LIST[0], rest = LIST.slice(1), hi = info(hero);
   const act = x => canEdit ? `<span class="ra"><button type="button" class="mini" onclick="event.stopPropagation();openPrintAll('${esc(x.id)}')">Print\u2026</button><button type="button" class="mini" onclick="event.stopPropagation();dupMenu('${esc(x.id)}')">Duplicate</button><button type="button" class="mini del" onclick="event.stopPropagation();delMenu('${esc(x.id)}')">Delete</button></span>` : '';
@@ -915,7 +924,7 @@ function renderTabs(){
   const src = curSrc(), av = activeVariant(M), cur = av && isKeep(av) ? sheetOf(av) : 'menu';
   const srcs = [{ id:'base', name:'Normal' }].concat(vs.filter(v => !isKeep(v)).map(v => ({ id:v.id, name:v.name || 'Variant' })));
   const opts = srcs.map(x => `<option value="${esc(x.id)}"${x.id === src ? ' selected' : ''}>${esc(x.name)}</option>`).join('')
-    + (canEdit && kind !== 'lunch' ? '<option value="__add">+ Add dietary\u2026</option>' : '') + (canEdit && M.gs ? '<option value="__supp">+ Supplements card\u2026</option>' : '');
+    + (canEdit && kind !== 'lunch' ? '<option value="__add">+ Add dietary\u2026</option>' : '') + (canEdit && M.gs && !M.ev ? '<option value="__supp">+ Supplements card\u2026</option>' : '');
   const sheets = ['menu'].concat(tast ? ['guest'] : []).concat(disp ? ['display'] : []).filter(k => k === 'menu' || canEdit || guestOf(src, k));
   const sopts = sheets.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${SHEET_NAME[k]}${k === 'menu' || guestOf(src, k) ? '' : ' (create)'}</option>`).join('');
   const eb = document.getElementById('eyebrow'); if(eb) eb.textContent = cur === 'menu' ? 'Menus' : 'Menus \u00b7 ' + SHEET_NAME[cur];
@@ -1077,8 +1086,8 @@ function gsCard(v){
   const dctl = `${chk('dateOn', 'Date under the title')}${m.dateOn ? `<div style="display:flex;gap:10px;align-items:center;margin:2px 0 6px 24px;flex-wrap:wrap"><input type="date" class="in" style="width:auto" value="${esc(m.dateVal || '')}" onchange="mSet('dateVal',this.value,false)"><label class="tg"><input type="checkbox" ${m.dateYear ? 'checked' : ''} onchange="mSet('dateYear',this.checked,false)"> Show the year</label></div><p class="hint" style="margin:0 0 6px 24px">Leave the date empty to print the date of the day, whenever you print.</p>` : ''}`;
   const btn = (key, label) => `<button type="button" class="mini" onclick="fillWinesKey('${key}','${esc(label)}')">${esc(label)}</button>`;
   return `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Wines under the dishes</span></div></div>
-    <p class="hint" style="margin:0 0 8px">Fill every dish from the lists in Wine Department &gt; Wine Pairings, then change any wine by hand. The first course and the sorbet get no wine.</p>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${btn('matching', 'Kitchen Table wines')}${btn('connoisseur', 'The Connoisseur')}${btn('indulgence', 'The Indulgence')}${btn('nonalc', 'Non-alcoholic')}${btn('3wines', '3 Wines')}</div>
+    ${M.ev ? `<p class="hint" style="margin:0 0 8px">Write the wine under each dish. Type to search the wines saved in Wine Department &gt; Wine Pairings, or write a new one.</p>` : `<p class="hint" style="margin:0 0 8px">Fill every dish from the lists in Wine Department &gt; Wine Pairings, then change any wine by hand. The first course and the sorbet get no wine.</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${btn('matching', 'Kitchen Table wines')}${btn('connoisseur', 'The Connoisseur')}${btn('indulgence', 'The Indulgence')}${btn('nonalc', 'Non-alcoholic')}${btn('3wines', '3 Wines')}</div>`}
     <div class="lbl" style="margin:14px 0 4px">Logo and signature</div>
     <label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${m.hidePrice ? '' : 'checked'} onchange="mSet('hidePrice',!this.checked,true)"> Show the menu price</label>
     ${chk('showLogo', 'Logo at the top')}
