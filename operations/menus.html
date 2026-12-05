@@ -853,7 +853,7 @@ function renderTabs(){
   const vs = M.variants || [];
   if(!vs.length && !canEdit){ el.style.display = 'none'; return; }
   el.style.display = '';
-  const tast = kindOf(M) === 'tasting', src = curSrc(), g = guestOf(src);
+  const tast = kindOf(M) !== 'lunch', src = curSrc(), g = guestOf(src);
   const srcs = [{ id:'base', name:'Base' }].concat(vs.filter(v => !isKeep(v)).map(v => ({ id:v.id, name:v.name || 'Variant' })));
   const opts = srcs.map(x => `<option value="${esc(x.id)}"${x.id === src ? ' selected' : ''}>${esc(x.name)}${tast && guestOf(x.id) ? ' \u00b7 Guest' : ''}</option>`).join('')
     + (canEdit && kindOf(M) !== 'lunch' ? '<option value="__add">+ Add variant\u2026</option>' : '');
@@ -977,8 +977,75 @@ function pgCard(v){
   const o = v.opt;
   return `<div class="vh"><div class="lbl">Wine pairings in the print</div>
     <p>Tick the pairings to print. The ones not ticked are hidden, and nothing needs deleting.</p>
-    ${items.map(x => `<label class="tg" style="display:block;margin:5px 0"><input type="checkbox" ${o.hideP && o.hideP[x.id] ? '' : 'checked'} onchange="vHideP('${x.id}',!this.checked)"> ${esc(x.n)}${x.p ? ' &middot; ' + esc(x.p) : ''}</label>`).join('')}
+    ${items.map(x => `<div style="display:flex;align-items:center;gap:10px;margin:5px 0"><label class="tg" style="flex:1"><input type="checkbox" ${o.hideP && o.hideP[x.id] ? '' : 'checked'} onchange="vHideP('${x.id}',!this.checked)"> ${esc(x.n)}${x.p ? ' &middot; ' + esc(x.p) : ''}</label>${isKeep(v) && kindOf(M) === 'tasting' && pgKey(x.n) ? `<button type="button" class="mini" onclick="fillWines('${x.id}')" title="Fill the wine under each dish from Wine Department > Wine Pairings">Fill wines</button>` : ''}</div>`).join('')}
     <div style="margin-top:6px"><button type="button" class="mini" onclick="vAllP(true)">Print all</button> <button type="button" class="mini" onclick="vAllP(false)">Print none</button></div></div>`;
+}
+/* Fill the wines of a Guest from Wine Department > Wine Pairings (collection somm_pairings, one document per menu and pairing). */
+function pgKey(name){
+  const n = String(name || '').toLowerCase();
+  if(/connoisseur/.test(n)) return 'connoisseur';
+  if(/indulgence/.test(n)) return 'indulgence';
+  if(/3\s*wines|three wines/.test(n)) return '3wines';
+  if(/non[-\s]?alc/.test(n)) return 'nonalc';
+  if(/matching/.test(n)) return 'matching';
+  return '';
+}
+function menuKey(){
+  const t = ((M.name || '') + ' ' + M.sections.filter(s => s.type === 'heading').map(s => s.text).join(' ')).toLowerCase();
+  return /discovery/.test(t) ? 'discovery' : /prestige/.test(t) ? 'prestige' : '';
+}
+function dietOf(v){
+  const src = v.from && v.from !== 'base' ? ((M.variants || []).find(x => x.id === v.from) || {}).name : '';
+  const n = String(src || '').toLowerCase();
+  return /pesc/.test(n) ? 'pescatarian' : /veget/.test(n) ? 'vegetarian' : /sea\s*food/.test(n) ? 'noseafood' : '';
+}
+function wineLine(c, k){
+  const sf = k ? '2' : '';
+  const prod = c['producer' + sf], wine = c['wine' + sf], reg = c['region' + sf], vin = c['vintage' + sf];
+  if(!prod && !wine) return '';
+  return [prod, wine, reg].filter(Boolean).join(', ') + (vin ? ' ' + vin : '');
+}
+async function pgDoc(ids){
+  for(const id of ids){
+    try { const d = await db.collection('somm_pairings').doc(id).get(); if(d.exists && d.data() && Array.isArray(d.data().courses)) return d.data(); } catch(e) {}
+  }
+  return null;
+}
+async function fillWines(itemId){
+  const v = activeVariant(M); if(!v) return;
+  let item = null; M.sections.forEach(s => { if(s.type === 'pairings') (s.items || []).forEach(x => { if(x.id === itemId) item = x; }); });
+  const key = item ? pgKey(item.n) : '', mk = menuKey();
+  if(!key) return;
+  if(!mk){ toast('Name the menu Prestige or Discovery so the wines can be found.'); return; }
+  const diet = dietOf(v), ids = [];
+  if(diet) ids.push(mk + '_' + diet + '_' + key);
+  ids.push(mk + '_' + key);
+  if(key === 'nonalc') ids.push((mk === 'prestige' ? 'discovery' : 'prestige') + '_nonalc');
+  const doc = await pgDoc(ids);
+  if(!doc){ toast('No wines saved yet for this pairing. In Wine Department > Wine Pairings, load it and press Save.'); return; }
+  const dishes = [];
+  M.sections.forEach(s => { if(s.type === 'dishes' && v.secs[s.id]) v.secs[s.id].list.forEach(d => dishes.push(d)); });
+  if(dishes.some(d => d.wine) && !window.confirm('Replace the wines already written in this version?')) return;
+  let rows = doc.courses.slice();
+  if(rows.length > dishes.length) rows = rows.slice(rows.length - dishes.length);
+  const off = dishes.length - rows.length;   // the first course is not in the pairing, so the rows line up from the end
+  dishes.forEach(d => { d.wine = ''; d.winePrice = ''; d.hideWine = false; });
+  rows.forEach((c, i) => { dishes[off + i].wine = [wineLine(c, 0), wineLine(c, 1)].filter(Boolean).join(' / '); });
+  v.opt.wineLines = true;
+  setDirty(true); renderVarForm(); drawPreviewNow();
+  toast(item.n + ': wines filled. You can still edit any of them.');
+}
+// Wine suggestions for the wine fields: every wine saved in Wine Pairings.
+let WINEDB = null;
+function loadWineDb(){
+  if(WINEDB) return;
+  WINEDB = [];
+  db.collection('somm_pairings').get().then(snap => {
+    const seen = {};
+    snap.forEach(d => { const x = d.data(); (x.courses || []).forEach(c => [0, 1].forEach(k => { const t = wineLine(c, k); if(t && !seen[t]){ seen[t] = 1; WINEDB.push(t); } })); });
+    WINEDB.sort();
+    const dl = document.getElementById('wineDb'); if(dl) dl.innerHTML = WINEDB.map(t => '<option value="' + esc(t) + '"></option>').join('');
+  }).catch(() => {});
 }
 function vAllP(on){
   const v = activeVariant(M); if(!v) return;
@@ -1032,14 +1099,15 @@ function renderVarForm(){
           <input class="in b" value="${esc(d.n)}" placeholder="Dish" autocomplete="off" oninput="vSet('${s.id}',${j},'n',this.value);sugOpen(this,'v:${s.id}:${j}')" onkeydown="sugKey(event)" onblur="sugBlur()">
           <input class="in" value="${esc(d.d)}" placeholder="Description" oninput="vSet('${s.id}',${j},'d',this.value)">
           ${nn ? '' : `<input class="in" value="${esc(d[k3])}" placeholder="${ph3}" oninput="vSet('${s.id}',${j},'${k3}',this.value)">`}
-          <button type="button" class="ib x" onclick="vDel('${s.id}',${j})" aria-label="Remove dish">&times;</button></div>${(v.opt.wineLines && !spec) ? `<div style="display:flex;gap:6px;align-items:center;margin:0 0 10px 54px"><input class="in" style="flex:1${d.hideWine ? ';opacity:.45' : ''}" value="${esc(d.wine || '')}" placeholder="Wine" oninput="vSet('${s.id}',${j},'wine',this.value)"><input class="in" style="width:84px" value="${esc(d.winePrice || '')}" placeholder="Price" onchange="this.value=fmtPrice(this.value);vSet('${s.id}',${j},'winePrice',this.value)"><label class="tg" style="white-space:nowrap" title="Untick to leave this wine out of the print. It stays saved."><input type="checkbox" ${d.hideWine ? '' : 'checked'} onchange="vSet('${s.id}',${j},'hideWine',!this.checked);renderVarForm()"> Print</label></div>` : ''}`).join('')
+          <button type="button" class="ib x" onclick="vDel('${s.id}',${j})" aria-label="Remove dish">&times;</button></div>${(v.opt.wineLines && !spec) ? `<div style="display:flex;gap:6px;align-items:center;margin:0 0 10px 54px"><input class="in" style="flex:1${d.hideWine ? ';opacity:.45' : ''}" value="${esc(d.wine || '')}" placeholder="Wine (type to search)" list="wineDb" oninput="vSet('${s.id}',${j},'wine',this.value)"><input class="in" style="width:84px" value="${esc(d.winePrice || '')}" placeholder="Price" onchange="this.value=fmtPrice(this.value);vSet('${s.id}',${j},'winePrice',this.value)"><label class="tg" style="white-space:nowrap" title="Untick to leave this wine out of the print. It stays saved."><input type="checkbox" ${d.hideWine ? '' : 'checked'} onchange="vSet('${s.id}',${j},'hideWine',!this.checked);renderVarForm()"> Print</label></div>` : ''}`).join('')
         + `<button type="button" class="mini" style="margin-top:6px" onclick="vAdd('${s.id}')">+ Add dish</button>`;
     }
     h += '</div>';
   });
   const pl = document.getElementById('pl'), top = pl.scrollTop;
-  pl.innerHTML = h;
+  pl.innerHTML = h + '<datalist id="wineDb">' + (WINEDB || []).map(t => '<option value="' + esc(t) + '"></option>').join('') + '</datalist>';
   pl.scrollTop = top;
+  loadWineDb();
 }
 function vList(sid){ return activeVariant(M).secs[sid].list; }
 function vSet(sid, j, f, val){ vList(sid)[j][f] = val; edited(); }

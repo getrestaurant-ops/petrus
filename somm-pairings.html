@@ -221,13 +221,13 @@ body { font-family: var(--sans); background: var(--cream); color: #2c2c2c; min-h
 <script>
 // ─── Config ─────────────────────────────────────────────────────
 const MENU_CONFIG = {
-  prestige:  { label:'PRESTIGE MENU', pairings:['matching','connoisseur','indulgence','3wines'], diets:['regular','pescatarian','vegetarian','noseafood'] },
-  discovery: { label:'DISCOVERY MENU', pairings:['matching','connoisseur','indulgence','3wines'], diets:['regular','pescatarian','vegetarian','noseafood'] },
+  prestige:  { label:'PRESTIGE MENU', pairings:['matching','connoisseur','indulgence','3wines','nonalc'], diets:['regular','pescatarian','vegetarian','noseafood'] },
+  discovery: { label:'DISCOVERY MENU', pairings:['matching','connoisseur','indulgence','3wines','nonalc'], diets:['regular','pescatarian','vegetarian','noseafood'] },
   lunch:     { label:'LUNCH MENU', pairings:['matching','connoisseur','indulgence','3wines'], diets:[] },
   alc:       { label:'À LA CARTE', pairings:['3wines'], diets:['regular','pescatarian','vegetarian'] },
   kt:        { label:'KITCHEN TABLE', pairings:['kt-matching','kt-connoisseur','kt-indulgence','kt-bespoke'], diets:['regular','pescatarian','vegetarian','noseafood'] }
 };
-const PAIRING_LABELS = {'matching':'Matching Pairing','connoisseur':'Connoisseur Pairing','indulgence':'Indulgence Pairing','3wines':'3 Wines Pairing','kt-matching':'Matching Wines','kt-connoisseur':'Connoisseur Wines','kt-indulgence':'Indulgence Wines','kt-bespoke':'Bespoke'};
+const PAIRING_LABELS = {'nonalc':'Non-alcoholic Pairing','matching':'Matching Pairing','connoisseur':'Connoisseur Pairing','indulgence':'Indulgence Pairing','3wines':'3 Wines Pairing','kt-matching':'Matching Wines','kt-connoisseur':'Connoisseur Wines','kt-indulgence':'Indulgence Wines','kt-bespoke':'Bespoke'};
 const SIZE_LABELS = {'statement':'Statement (5.5 × 8.5 in)','a4':'A4 (21 × 29.7 cm)'};
 
 // Defaults for the menu meta block (price / pairing options / legal footer)
