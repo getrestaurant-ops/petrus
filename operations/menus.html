@@ -510,6 +510,7 @@ function resolveMenu(m){
       if(s.type === 'spec'){ c.items = clone(vs.list); c.on = vs.on !== false; }
       else c.dishes = clone(vs.list);
       if(isKeep(v) && c.dishes) c.dishes.forEach(d => { d.note = ''; });
+      if(c.dishes) c.dishes.forEach(d => { if(d.hideWine){ d.wine = ''; d.winePrice = ''; } });
     }
     return c;
   });
@@ -932,6 +933,11 @@ function addKeepsake(src, quiet){
   const v = { id:uid(), name:'Guest', from:(from ? from.id : 'base'), secs:secs, opt:{ keepsake:true, paper:'statement', layout:'balanced', wineLines:true, hideP:hideP, hideNotes:true, showLogo:true, logoH:90, sigOn:true, sigName:'Fiorella Atencio', sigTitle:'Senior Sommelier' } };
   M.variants.push(v); setDirty(true); if(!quiet) setActive(v.id);
 }
+function vAllWines(on){
+  const v = activeVariant(M); if(!v) return;
+  Object.keys(v.secs).forEach(k => { const l = v.secs[k].list; if(l) l.forEach(d => { if('winePrice' in d || 'wine' in d || d.n !== undefined) d.hideWine = !on; }); });
+  setDirty(true); renderVarForm(); drawPreviewNow();
+}
 function vHideP(id, hidden){
   const v = activeVariant(M); if(!v) return;
   v.opt.hideP = v.opt.hideP || {};
@@ -987,7 +993,7 @@ function varSettings(v){
     <p>Paper size, font size and the print shift above apply to this version only.</p>
     <div class="lbl" style="margin:10px 0 4px">Layout</div>
     <select class="in" onchange="vOpt('layout',this.value,true)"><option value="">Same as Base</option><option value="balanced"${o.layout === 'balanced' ? ' selected' : ''}>Balanced (centred)</option><option value="fixed"${o.layout === 'fixed' ? ' selected' : ''}>Fixed positions</option></select>
-    ${chk('wineLines', 'Wine under each dish')}<label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${o.hidePrice ? '' : 'checked'} onchange="vOpt('hidePrice',!this.checked,true)"> Show the menu price</label>${chk('hideNotes', 'Hide the notes (VAT and service charge)')}${chk('showLogo', 'Logo at the top')}
+    ${chk('wineLines', 'Wine under each dish')}${o.wineLines ? `<div style="margin:0 0 6px 24px"><button type="button" class="mini" onclick="vAllWines(true)">Print all wines</button> <button type="button" class="mini" onclick="vAllWines(false)">Hide all wines</button></div>` : ''}<label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${o.hidePrice ? '' : 'checked'} onchange="vOpt('hidePrice',!this.checked,true)"> Show the menu price</label>${chk('hideNotes', 'Hide the notes (VAT and service charge)')}${chk('showLogo', 'Logo at the top')}
     ${o.showLogo ? `<div class="ed-photo" style="margin:6px 0"><div class="ed-thumb" style="width:54px;height:54px;background-size:contain;background-repeat:no-repeat;background-position:center;background-image:url('${LOGO || '../petrus-logo-seal.png'}')"></div>
       <label class="btn" for="logo-file" style="padding:7px 16px">Choose logo</label><input type="file" id="logo-file" accept="image/*" onchange="pickLogo(this)">${LOGO ? `<button type="button" class="btn" style="padding:7px 16px" onclick="removeLogo()">Remove</button>` : ''}
       <label class="shift" style="margin-left:8px">Height <input type="number" min="30" max="220" step="5" value="${parseFloat(o.logoH) || 90}" onchange="vOpt('logoH',parseFloat(this.value),false)"> px</label></div>
@@ -1026,7 +1032,7 @@ function renderVarForm(){
           <input class="in b" value="${esc(d.n)}" placeholder="Dish" autocomplete="off" oninput="vSet('${s.id}',${j},'n',this.value);sugOpen(this,'v:${s.id}:${j}')" onkeydown="sugKey(event)" onblur="sugBlur()">
           <input class="in" value="${esc(d.d)}" placeholder="Description" oninput="vSet('${s.id}',${j},'d',this.value)">
           ${nn ? '' : `<input class="in" value="${esc(d[k3])}" placeholder="${ph3}" oninput="vSet('${s.id}',${j},'${k3}',this.value)">`}
-          <button type="button" class="ib x" onclick="vDel('${s.id}',${j})" aria-label="Remove dish">&times;</button></div>${(v.opt.wineLines && !spec) ? `<div style="display:flex;gap:6px;margin:0 0 10px 54px"><input class="in" style="flex:1" value="${esc(d.wine || '')}" placeholder="Wine" oninput="vSet('${s.id}',${j},'wine',this.value)"><input class="in" style="width:84px" value="${esc(d.winePrice || '')}" placeholder="Price" onchange="this.value=fmtPrice(this.value);vSet('${s.id}',${j},'winePrice',this.value)"></div>` : ''}`).join('')
+          <button type="button" class="ib x" onclick="vDel('${s.id}',${j})" aria-label="Remove dish">&times;</button></div>${(v.opt.wineLines && !spec) ? `<div style="display:flex;gap:6px;align-items:center;margin:0 0 10px 54px"><input class="in" style="flex:1${d.hideWine ? ';opacity:.45' : ''}" value="${esc(d.wine || '')}" placeholder="Wine" oninput="vSet('${s.id}',${j},'wine',this.value)"><input class="in" style="width:84px" value="${esc(d.winePrice || '')}" placeholder="Price" onchange="this.value=fmtPrice(this.value);vSet('${s.id}',${j},'winePrice',this.value)"><label class="tg" style="white-space:nowrap" title="Untick to leave this wine out of the print. It stays saved."><input type="checkbox" ${d.hideWine ? '' : 'checked'} onchange="vSet('${s.id}',${j},'hideWine',!this.checked);renderVarForm()"> Print</label></div>` : ''}`).join('')
         + `<button type="button" class="mini" style="margin-top:6px" onclick="vAdd('${s.id}')">+ Add dish</button>`;
     }
     h += '</div>';
