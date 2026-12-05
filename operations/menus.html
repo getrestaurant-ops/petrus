@@ -249,20 +249,20 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-sig { text-align:center; margin-top:12px; }
 .mn-sig .n { font-size:14px; line-height:18px; }
 .mn-cl { text-align:center; font-size:15.5px; line-height:22px; padding-bottom:22px; }
-.mn-grid2 { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; align-items:start; padding-bottom:24px; }
+.mn-grid2 { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; align-items:start; padding-bottom:24px; max-width:448px; margin:0 auto; }
 .mn-chz { text-align:center; }
 /* Every description has the same width, so the left cheeses line up with each other and so do the right ones; the lines break evenly. */
 .mn-chz .mn-dd { font-size:14px; line-height:19px; max-width:15em; margin:0 auto; text-wrap:balance; }
 .mn-chz.full { grid-column:1 / -1; }
 .mn-chz.full .mn-dd { max-width:17em; }
-.mn-wl { padding-bottom:24px; }
+.mn-wl { padding-bottom:24px; max-width:490px; margin:0 auto; }
 .mn-wr { display:flex; justify-content:space-between; gap:14px; font-size:13.5px; line-height:20px; text-align:left; }
 .mn-wr b { font-weight:400; white-space:nowrap; }
 .cols.wl { grid-template-columns:34px 1fr 100px 28px; }
 .mn-head.hd { padding-bottom:8px; }
 .mn-date { text-align:center; font-size:13.5px; line-height:18px; letter-spacing:.02em; padding-bottom:34px; }
 .mn-sig .t { font-size:12px; font-style:italic; line-height:16px; }
-.mn-notes { font-size:12.8px; line-height:1.55; margin-top:5px; color:#222; }
+.mn-notes { font-size:12.8px; line-height:1.3; margin:5px auto 0; color:#222; }
 /* ── Print: only the sheet, on the chosen paper (the @page size is injected when printing) ── */
 #printRoot { display:none; }
 @media print {
@@ -340,7 +340,7 @@ function wantedPt(m){
 }
 const GAP = 18, SEPGAP = 20, EMPTY_SLOT = 58, SPEC_ITEM = 60, SPEC_INTRO = 38, SPEC_PAD = 36;   // px at full size, before the sheet is scaled to fit
 
-const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
+const SEED_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter about ingredients in our dishes before you order your meal.';
 function gapOf(s){ const g = parseFloat(s.gap); return isNaN(g) ? (s.sep ? SEPGAP : GAP) : Math.max(8, Math.min(40, g)); }
 // A price typed as 40 prints as \u00a340.00. Anything else (for example "market price") prints as typed.
 function fmtPrice(v){
@@ -378,7 +378,7 @@ function seedMenu(){
       dish('Vacherin','Passion fruit, curd, coconut'), dish('Selection of French cheeses','','(3 cheeses £10, 5 cheeses £20)') ] }
   ], close:'Three courses £125 per person', notes:SEED_NOTES };
 }
-const PRESTIGE_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal';
+const PRESTIGE_NOTES = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter about ingredients in our dishes before you order your meal';
 function tastingMenu(name, heading, dishes, price, pairs){
   return { name:name, kind:'tasting', paper:'card', layout:'fixed', close:'', notes:PRESTIGE_NOTES, sections:[
     { type:'heading', text:heading },
@@ -625,6 +625,23 @@ function dateText(m){
   const n = d.getDate(), suf = (n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1:'st', 2:'nd', 3:'rd' }[n % 10] || 'th');
   return D[d.getDay()] + ', ' + n + suf + ' ' + MO[d.getMonth()] + (m.dateYear ? ' ' + d.getFullYear() : '');
 }
+let NOTES_W = 0;
+function notesWidth(){
+  if(NOTES_W) return NOTES_W;
+  try {
+    const host = document.createElement('div');
+    host.className = 'mn-sheet';
+    host.style.cssText = 'position:absolute;left:-10000px;top:0;width:3000px;height:60px;visibility:hidden';
+    host.innerHTML = '<span class="mn-notes" style="white-space:nowrap;margin:0">If you have a food allergy, intolerance or sensitivity, please speak to your waiter</span>';
+    document.body.appendChild(host);
+    const w = host.firstChild.getBoundingClientRect().width;
+    document.body.removeChild(host);
+    if(w < 100) return 0;
+    const out = Math.ceil(w) + 10;
+    if(document.fonts && document.fonts.status === 'loaded') NOTES_W = out;   // keep it only once the fonts are in
+    return out;
+  } catch(e) { return 0; }
+}
 function sheetHtml(m, forPrint, noShift){
   const P = paperOf(m), bal = m.layout !== 'fixed';
   const size = forPrint ? `width:${P.wcss};height:calc(${P.hcss} - 1px)` : `width:${P.w}px;height:${P.h}px`;
@@ -676,7 +693,7 @@ function sheetHtml(m, forPrint, noShift){
   const bgImg = (m.hasBg && BGDATA) ? `<img class="mn-bg" src="${BGDATA}" alt="">` : '';
   const logo = m.showLogo ? `<div class="mn-fixed mn-logo"><img src="${m.logoKind === 'display' ? (LOGO2 || '../petrus-logo.png') : (LOGO || '../petrus-logo-seal.png')}" style="height:${Math.max(30, Math.min(220, parseFloat(m.logoH) || 90))}px" alt=""></div>` : '';
   const sig = (m.sigOn && (m.sigName || m.sigTitle)) ? `<div class="mn-sig">${m.sigName ? `<div class="n">${esc(m.sigName)}</div>` : ''}${m.sigTitle ? `<div class="t">${esc(m.sigTitle)}</div>` : ''}</div>` : '';
-  return `<div class="mn-sheet" style="${size}"><div class="mn-pg" style="padding:${P.padY}px ${P.padX}px${shift ? `;transform:translateX(${shift}mm)` : ''}">${bgImg}<div class="mn-inner">${logo}<div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot"><div class="mn-fixed">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}${notes ? `<div class="mn-notes">${notes}</div>` : ''}${sig}</div></div></div></div></div>`;
+  return `<div class="mn-sheet" style="${size}"><div class="mn-pg" style="padding:${P.padY}px ${P.padX}px${shift ? `;transform:translateX(${shift}mm)` : ''}">${bgImg}<div class="mn-inner">${logo}<div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot"><div class="mn-fixed">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}${notes ? `<div class="mn-notes"${notesWidth() ? ` style="max-width:${notesWidth()}px"` : ''}>${notes}</div>` : ''}${sig}</div></div></div></div></div>`;
 }
 // Scale the content so it fits the page. Measured on the real layout, so wrapped lines are counted too.
 // The sheet must be on screen (or off-screen but displayed) when this runs.
@@ -857,6 +874,8 @@ function linesToPairings(s){
   s.type = 'pairings'; s.price = price; s.items = items; delete s.lines;   // the price is split off into its own block by normalise
 }
 function normalise(m){
+  // The notes used to carry a manual line break after "waiter": it is now left to the page, which breaks the line there by itself.
+  if(typeof m.notes === 'string') m.notes = m.notes.replace(/(waiter)[ \t]*\n[ \t]*(about ingredients)/i, '$1 $2');
   if(m.layout !== 'fixed') m.layout = 'balanced';
   // The paper follows the type of sheet: menu cards (Prestige, Discovery, A la carte) are 17.8 x 29.6 cm; Lunch, Kitchen Table and every guest copy / outside display are Statement.
   m.paper = (kindOf(m) === 'lunch' || kindOf(m) === 'cheese' || m.gs) ? 'statement' : 'card';
