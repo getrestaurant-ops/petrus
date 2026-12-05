@@ -249,10 +249,12 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-sig { text-align:center; margin-top:12px; }
 .mn-sig .n { font-size:14px; line-height:18px; }
 .mn-cl { text-align:center; font-size:15.5px; line-height:22px; padding-bottom:22px; }
-.mn-grid2 { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; padding-bottom:24px; }
+.mn-grid2 { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; align-items:start; padding-bottom:24px; }
 .mn-chz { text-align:center; }
-.mn-chz .mn-dd { font-size:14px; line-height:19px; }
-.mn-chz.full { grid-column:1 / -1; width:64%; justify-self:center; }
+/* Every description has the same width, so the left cheeses line up with each other and so do the right ones; the lines break evenly. */
+.mn-chz .mn-dd { font-size:14px; line-height:19px; max-width:15em; margin:0 auto; text-wrap:balance; }
+.mn-chz.full { grid-column:1 / -1; }
+.mn-chz.full .mn-dd { max-width:17em; }
 .mn-wl { padding-bottom:24px; }
 .mn-wr { display:flex; justify-content:space-between; gap:14px; font-size:13.5px; line-height:20px; text-align:left; }
 .mn-wr b { font-weight:400; white-space:nowrap; }
