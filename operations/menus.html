@@ -222,6 +222,7 @@ textarea.in { resize:vertical; line-height:1.45; }
 .mn-logo img { display:block; margin:0 auto; width:auto; }
 .mn-sig { text-align:center; margin-top:12px; }
 .mn-sig .n { font-size:14px; line-height:18px; }
+.mn-date { text-align:center; margin-top:10px; font-size:12px; line-height:16px; letter-spacing:.02em; }
 .mn-sig .t { font-size:12px; font-style:italic; line-height:16px; }
 .mn-notes { font-size:12.8px; line-height:1.55; margin-top:5px; color:#222; }
 /* ── Print: only the sheet, on the chosen paper (the @page size is injected when printing) ── */
@@ -504,7 +505,7 @@ function resolveMenu(m){
   const v = activeVariant(m);
   if(!v) return m;
   const r = clone(m), o = v.opt || {};
-  ['paper', 'layout', 'fontPt', 'showLogo', 'logoH', 'sigOn', 'sigName', 'sigTitle'].forEach(k => { if(o[k] !== undefined) r[k] = o[k]; });
+  ['paper', 'layout', 'fontPt', 'showLogo', 'logoH', 'sigOn', 'sigName', 'sigTitle', 'dateOn', 'dateVal', 'dateYear'].forEach(k => { if(o[k] !== undefined) r[k] = o[k]; });
   if(r.paper !== m.paper){ if(o.fontPt === undefined) delete r.fontPt; r.hasBg = false; }
   if(o.hidePairings) r.sections = r.sections.filter(s => s.type !== 'pairings');
   if(o.hidePrice) r.sections = r.sections.filter(s => s.type !== 'price');
@@ -544,6 +545,14 @@ function viewName(){
    by the same gap, so the space before the next title is always the same. Empty dish slots keep the
    titles of the sections below in the same place when a section has fewer dishes than its space.
    A note (for example the supplement) adds its own line, so the space around it stays the same. ── */
+// "Saturday, 5th December": the date of the day it is printed, or the date chosen in the menu.
+function dateText(m){
+  const d = m.dateVal && /^\d{4}-\d{2}-\d{2}$/.test(m.dateVal) ? new Date(m.dateVal + 'T12:00:00') : new Date();
+  const D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const MO = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const n = d.getDate(), suf = (n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1:'st', 2:'nd', 3:'rd' }[n % 10] || 'th');
+  return D[d.getDay()] + ', ' + n + suf + ' ' + MO[d.getMonth()] + (m.dateYear ? ' ' + d.getFullYear() : '');
+}
 function sheetHtml(m, forPrint, noShift){
   const P = paperOf(m), bal = m.layout !== 'fixed';
   const size = forPrint ? `width:${P.wcss};height:calc(${P.hcss} - 1px)` : `width:${P.w}px;height:${P.h}px`;
@@ -584,7 +593,7 @@ function sheetHtml(m, forPrint, noShift){
   const bgImg = (m.hasBg && BGDATA) ? `<img class="mn-bg" src="${BGDATA}" alt="">` : '';
   const logo = m.showLogo ? `<div class="mn-fixed mn-logo"><img src="${LOGO || '../petrus-logo-seal.png'}" style="height:${Math.max(30, Math.min(220, parseFloat(m.logoH) || 90))}px" alt=""></div>` : '';
   const sig = (m.sigOn && (m.sigName || m.sigTitle)) ? `<div class="mn-sig">${m.sigName ? `<div class="n">${esc(m.sigName)}</div>` : ''}${m.sigTitle ? `<div class="t">${esc(m.sigTitle)}</div>` : ''}</div>` : '';
-  return `<div class="mn-sheet" style="${size}"><div class="mn-pg" style="padding:${P.padY}px ${P.padX}px${shift ? `;transform:translateX(${shift}mm)` : ''}">${bgImg}<div class="mn-inner">${logo}<div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot"><div class="mn-fixed">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}${notes ? `<div class="mn-notes">${notes}</div>` : ''}${sig}</div></div></div></div></div>`;
+  return `<div class="mn-sheet" style="${size}"><div class="mn-pg" style="padding:${P.padY}px ${P.padX}px${shift ? `;transform:translateX(${shift}mm)` : ''}">${bgImg}<div class="mn-inner">${logo}<div class="mn-body${bal ? ' bal' : ''}">${z}</div><div class="mn-foot"><div class="mn-fixed">${m.close ? `<div class="mn-close">${esc(m.close)}</div>` : ''}${notes ? `<div class="mn-notes">${notes}</div>` : ''}${sig}${m.dateOn ? `<div class="mn-date">${esc(dateText(m))}</div>` : ''}</div></div></div></div></div>`;
 }
 // Scale the content so it fits the page. Measured on the real layout, so wrapped lines are counted too.
 // The sheet must be on screen (or off-screen but displayed) when this runs.
@@ -1026,6 +1035,7 @@ function gsCard(v){
   const m = v ? resolveMenu(M) : M;
   const chk = (k, label) => `<label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${m[k] ? 'checked' : ''} onchange="mSet('${k}',this.checked,true)"> ${label}</label>`;
   const txt = (k, ph) => `<input class="in" value="${esc(m[k] || '')}" placeholder="${ph}" oninput="mSet('${k}',this.value,false)">`;
+  const dctl = `${chk('dateOn', 'Date at the foot')}${m.dateOn ? `<div style="display:flex;gap:10px;align-items:center;margin:2px 0 6px 24px;flex-wrap:wrap"><input type="date" class="in" style="width:auto" value="${esc(m.dateVal || '')}" onchange="mSet('dateVal',this.value,false)"><label class="tg"><input type="checkbox" ${m.dateYear ? 'checked' : ''} onchange="mSet('dateYear',this.checked,false)"> Show the year</label></div><p class="hint" style="margin:0 0 6px 24px">Leave the date empty to print the date of the day, whenever you print.</p>` : ''}`;
   const btn = (key, label) => `<button type="button" class="mini" onclick="fillWinesKey('${key}','${esc(label)}')">${esc(label)}</button>`;
   return `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Wines under the dishes</span></div></div>
     <p class="hint" style="margin:0 0 8px">Fill every dish from the lists in Wine Department &gt; Wine Pairings, then change any wine by hand. The first course and the sorbet get no wine.</p>
@@ -1037,7 +1047,8 @@ function gsCard(v){
       <label class="btn" for="logo-file2" style="padding:7px 16px">Choose logo</label><input type="file" id="logo-file2" accept="image/*" onchange="pickLogo(this)">${LOGO ? `<button type="button" class="btn" style="padding:7px 16px" onclick="removeLogo()">Remove</button>` : ''}
       <label class="shift" style="margin-left:8px">Height <input type="number" min="30" max="220" step="5" value="${parseFloat(m.logoH) || 90}" onchange="mSet('logoH',parseFloat(this.value),false)"> px</label></div>` : ''}
     ${chk('sigOn', 'Signature at the foot')}
-    ${m.sigOn ? `<div style="display:grid;gap:6px;margin-top:4px">${txt('sigName', 'Name')}${txt('sigTitle', 'Title')}</div>` : ''}</div>`;
+    ${m.sigOn ? `<div style="display:grid;gap:6px;margin-top:4px">${txt('sigName', 'Name')}${txt('sigTitle', 'Title')}</div>` : ''}
+    ${dctl}</div>`;
 }
 async function fillWines(itemId){
   let item = null; M.sections.forEach(s => { if(s.type === 'pairings') (s.items || []).forEach(x => { if(x.id === itemId) item = x; }); });
@@ -1099,7 +1110,8 @@ function varSettings(v){
       <label class="shift" style="margin-left:8px">Height <input type="number" min="30" max="220" step="5" value="${parseFloat(o.logoH) || 90}" onchange="vOpt('logoH',parseFloat(this.value),false)"> px</label></div>
       <p>The logo is shared by every keepsake. Choose your logo file once; until then the standard Petrus logo with the red seal is shown.</p>` : ''}
     ${chk('sigOn', 'Signature at the foot')}
-    ${o.sigOn ? `<div style="display:grid;gap:6px;margin-top:4px">${txt('sigName', 'Name')}${txt('sigTitle', 'Title')}</div>` : ''}</div>`;
+    ${o.sigOn ? `<div style="display:grid;gap:6px;margin-top:4px">${txt('sigName', 'Name')}${txt('sigTitle', 'Title')}</div>` : ''}
+    ${chk('dateOn', 'Date at the foot')}${o.dateOn ? `<div style="display:flex;gap:10px;align-items:center;margin:2px 0 6px 24px;flex-wrap:wrap"><input type="date" class="in" style="width:auto" value="${esc(o.dateVal || '')}" onchange="vOpt('dateVal',this.value,false)"><label class="tg"><input type="checkbox" ${o.dateYear ? 'checked' : ''} onchange="vOpt('dateYear',this.checked,false)"> Show the year</label></div><p class="hint" style="margin:0 0 6px 24px">Leave the date empty to print the date of the day, whenever you print.</p>` : ''}</div>`;
 }
 function addSupplements(){
   if(!canEdit) return;
