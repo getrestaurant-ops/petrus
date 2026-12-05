@@ -54,6 +54,7 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .vtabs { align-items:flex-start; }
 .vcol { display:flex; flex-direction:column; gap:6px; }
 select.vsel { border:1px solid var(--line); border-radius:10px; padding:8px 14px; background:#fff; font:500 13px var(--sans); color:var(--ink); min-width:170px; cursor:pointer; }
+.vsize { margin-left:14px; border:1px solid var(--line); border-radius:40px; padding:6px 14px; font:600 10px var(--sans); letter-spacing:1.6px; text-transform:uppercase; color:var(--gold-dark); background:var(--soft); }
 .vseg { display:inline-flex; border:1px solid var(--line); border-radius:40px; overflow:hidden; }
 .vseg button { border:0; background:#fff; padding:7px 18px; font:500 12px var(--sans); color:var(--gold-dark); cursor:pointer; }
 .vseg button.on { background:var(--gold); color:#fff; font-weight:600; }
@@ -298,8 +299,8 @@ body.mn-noprint > * { display:none !important; }
 const MN_EDITORS = ['fiorella@petrus.local'];   // edit + print + PDF; everyone else with access only views
 // Paper sizes. Pixels are CSS px (96 per inch). The menu card is 17.8 cm wide by 29.6 cm tall.
 const PAPERS = {
-  card:   { label:'Menu card 17.8 \u00d7 29.6 cm', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56, k:0.79 },
-  statement: { label:'Statement 5.5 \u00d7 8.5 in', w:528, h:816, wcss:'5.5in', hcss:'8.5in', page:'5.5in 8.5in', padX:62, padY:94, k:0.77 },
+  card:   { label:'Letter', w:17.8 / 2.54 * 96, h:29.6 / 2.54 * 96, wcss:'17.8cm', hcss:'29.6cm', page:'17.8cm 29.6cm', padX:62,  padY:56, k:0.79 },
+  statement: { label:'Statement', w:528, h:816, wcss:'5.5in', hcss:'8.5in', page:'5.5in 8.5in', padX:62, padY:94, k:0.77 },
 };
 function paperOf(m){
   const P = PAPERS[m && m.paper] || PAPERS.card;
@@ -711,8 +712,8 @@ function renderList(){
   back.textContent = '\u2190 Back'; back.setAttribute('href', '../operations.html'); back.onclick = null;
   const acts = document.getElementById('acts');
   acts.innerHTML = canEdit ? `<div style="position:relative"><button type="button" class="btn pri" onclick="toggleNew(event)">+ New menu</button><div class="newpop" id="newpop" style="display:none">
-      <button type="button" onclick="newMenu('alc')">ALC<small>Starters, specialities box, main courses, desserts. Menu card</small></button>
-      <button type="button" onclick="newMenu('tasting')">Prestige &amp; Discovery<small>Courses with ~ between them, menu price and wine pairings. Menu card</small></button>
+      <button type="button" onclick="newMenu('alc')">ALC<small>Starters, specialities box, main courses, desserts. Letter</small></button>
+      <button type="button" onclick="newMenu('tasting')">Prestige &amp; Discovery<small>Courses with ~ between them, menu price and wine pairings. Letter</small></button>
       <button type="button" onclick="newMenu('kt')">Kitchen Table<small>7 courses with ~ between them, menu price and wine pairings. Statement</small></button>
       <button type="button" onclick="newMenu('events')">Events<small>Bespoke dishes and wines, laid out like a guest copy. Statement</small></button>
       <button type="button" onclick="newMenu('lunch')">Lunch<small>Courses with a wine line, boxed course, optional background. Statement</small></button></div></div>` : '';
@@ -732,7 +733,7 @@ function verChips(x){
   return h;
 }
 function listHtml(){
-  const info = x => { const d = x.data || {}, k = kindOf(d); return { kind:(d.ev ? 'Events' : d.gs ? 'Kitchen Table' : (KIND_LABEL[k] || 'Menu')), paper:(PAPERS[d.paper] || PAPERS.card) === PAPERS.statement ? 'Statement' : 'Menu card' }; };
+  const info = x => { const d = x.data || {}, k = kindOf(d); return { kind:(d.ev ? 'Events' : d.gs ? 'Kitchen Table' : (KIND_LABEL[k] || 'Menu')), paper:(kindOf(d) === 'lunch' || d.gs) ? 'Statement' : 'Letter' }; };
   const dt = x => (x.updatedAt ? fmtDate(x.updatedAt) : '') + (x.updatedBy ? ' \u00b7 ' + x.updatedBy : '');
   const hero = LIST[0], rest = LIST.slice(1), hi = info(hero);
   const act = x => canEdit ? `<span class="ra"><button type="button" class="mini" onclick="event.stopPropagation();openPrintAll('${esc(x.id)}')">Print\u2026</button><button type="button" class="mini" onclick="event.stopPropagation();dupMenu('${esc(x.id)}')">Duplicate</button><button type="button" class="mini del" onclick="event.stopPropagation();delMenu('${esc(x.id)}')">Delete</button></span>` : '';
@@ -920,7 +921,7 @@ function renderTabs(){
   const vs = M.variants || [];
   if(!vs.length && !canEdit){ el.style.display = 'none'; return; }
   el.style.display = '';
-  const kind = kindOf(M), tast = kind !== 'lunch' && !M.gs, disp = !M.gs;
+  const kind = kindOf(M), tast = kind !== 'lunch' && !M.gs, disp = !M.gs && curSrc() === 'base';   // the window display only exists for the normal version
   const src = curSrc(), av = activeVariant(M), cur = av && isKeep(av) ? sheetOf(av) : 'menu';
   const srcs = [{ id:'base', name:'Normal' }].concat(vs.filter(v => !isKeep(v)).map(v => ({ id:v.id, name:v.name || 'Variant' })));
   const opts = srcs.map(x => `<option value="${esc(x.id)}"${x.id === src ? ' selected' : ''}>${esc(x.name)}</option>`).join('')
@@ -929,7 +930,8 @@ function renderTabs(){
   const sopts = sheets.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${SHEET_NAME[k]}${k === 'menu' || guestOf(src, k) ? '' : ' (create)'}</option>`).join('');
   const eb = document.getElementById('eyebrow'); if(eb) eb.textContent = cur === 'menu' ? 'Menus' : 'Menus \u00b7 ' + SHEET_NAME[cur];
   el.innerHTML = `<span class="vl">Dietary</span><select class="vsel" onchange="pickVersion(this.value)" aria-label="Dietary version">${opts}</select>`
-    + (sheets.length > 1 ? `<span class="vl" style="margin-left:14px">Version</span><select class="vsel" onchange="goSheet(this.value)" aria-label="Sheet">${sopts}</select>` : '');
+    + (sheets.length > 1 ? `<span class="vl" style="margin-left:14px">Version</span><select class="vsel" onchange="goSheet(this.value)" aria-label="Sheet">${sopts}</select>` : '')
+    + `<span class="vsize" title="Paper size of this sheet">${esc(PAPERS[resolveMenu(M).paper].label)}</span>`;
   document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>';
 }
 function curSrc(){
@@ -1510,7 +1512,7 @@ function sheetList(m){
   const menuWord = m.gs ? 'Guest Copy' : kindOf(m) === 'lunch' ? 'Menu' : SHEET_NAME.menu;
   push('base', menuWord + ' \u00b7 Normal', null);
   vs.filter(v => !isKeep(v)).forEach(v => push(v.id, (v.opt && v.opt.supp ? '' : menuWord + ' \u00b7 ') + (v.name || 'Variant'), v));
-  vs.filter(v => isKeep(v)).forEach(v => push(v.id, SHEET_NAME[sheetOf(v)] + ' \u00b7 ' + name(v.from && v.from !== 'base' ? v.from : 'base'), v));
+  vs.filter(v => isKeep(v) && !(sheetOf(v) === 'display' && v.from && v.from !== 'base')).forEach(v => push(v.id, SHEET_NAME[sheetOf(v)] + ' \u00b7 ' + name(v.from && v.from !== 'base' ? v.from : 'base'), v));
   return out;
 }
 async function openPrintAll(id){
