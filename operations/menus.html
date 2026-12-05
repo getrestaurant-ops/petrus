@@ -523,6 +523,13 @@ function resolveMenu(m){
     }
     return c;
   });
+  if(o.supp){
+    // A supplements card: only the heading and the specialities box (the ALC "cuadro") with this version's items.
+    const sp = r.sections.find(x => x.type === 'spec'), hd = r.sections.find(x => x.type === 'heading');
+    r.sections = [];
+    if(hd){ hd.text = o.suppTitle || 'SUPPLEMENTS'; r.sections.push(hd); }
+    if(sp){ sp.on = true; if(o.suppIntro !== undefined) sp.intro = o.suppIntro; r.sections.push(sp); }
+  }
   return r;
 }
 function viewName(){
@@ -545,14 +552,14 @@ function sheetHtml(m, forPrint, noShift){
     if(s.type === 'spec'){
       if(!s.on) return;
       const n = Math.max(s.slots, s.items.length);
-      const items = s.items.map(it => `<div class="mn-it"><div class="mn-dn">${esc(it.n)}</div><div class="mn-dd">${esc(it.d)}</div>${it.price ? `<div class="mn-price">${esc(it.price)}</div>` : ''}</div>`).join('');
+      const items = s.items.map(it => `<div class="mn-it"><div class="mn-dn">${esc(it.n)}</div><div class="mn-dd">${esc(it.d)}</div>${it.price ? `<div class="mn-price">${esc(m.gs ? fmtPrice(it.price) : it.price)}</div>` : ''}</div>`).join('');
       const minMid = bal ? 0 : SPEC_PAD + SPEC_INTRO + n * SPEC_ITEM + (n - 1) * GAP;
       const rule = '<div class="mn-rule"><i></i><span>&bull;&nbsp;&#9670;&nbsp;&bull;</span><i></i></div>';
-      z += `<div class="mn-spec mn-zone"><div class="mn-frame">${rule}<div class="mn-mid" style="min-height:${minMid}px"><div class="mn-intro">${esc(s.intro)}</div><div>${items}</div></div>${rule}</div></div>`;
+      z += `<div class="mn-spec mn-zone"><div class="mn-frame">${rule}<div class="mn-mid" style="min-height:${minMid}px">${s.intro ? `<div class="mn-intro">${esc(s.intro)}</div>` : ''}<div>${items}</div></div>${rule}</div></div>`;
     } else if(s.type === 'heading'){
       z += `<div class="mn-zone"><div class="mn-head">${esc(s.text)}</div></div>`;
     } else if(s.type === 'price'){
-      if(s.text) z += `<div class="mn-zone"><div class="mn-fixed mn-lines"><div class="mn-ln b big">${esc(s.text)}</div></div></div>`;
+      if(s.text && !m.hidePrice) z += `<div class="mn-zone"><div class="mn-fixed mn-lines"><div class="mn-ln b big">${esc(s.text)}</div></div></div>`;
     } else if(s.type === 'pairings'){
       const its = (s.items || []).filter(x => x.n || x.p);
       z += `<div class="mn-zone"><div class="mn-fixed mn-lines pg">${its.map(x => `<div class="mn-ln">${esc(x.n)}${x.p ? ' ' + esc(x.p) : ''}</div>`).join('')}</div></div>`;
@@ -866,7 +873,7 @@ function renderTabs(){
   const tast = kindOf(M) !== 'lunch' && !M.gs, src = curSrc(), g = guestOf(src);
   const srcs = [{ id:'base', name:'Base' }].concat(vs.filter(v => !isKeep(v)).map(v => ({ id:v.id, name:v.name || 'Variant' })));
   const opts = srcs.map(x => `<option value="${esc(x.id)}"${x.id === src ? ' selected' : ''}>${esc(x.name)}${tast && guestOf(x.id) ? ' \u00b7 Guest' : ''}</option>`).join('')
-    + (canEdit && kindOf(M) !== 'lunch' ? '<option value="__add">+ Add variant\u2026</option>' : '');
+    + (canEdit && kindOf(M) !== 'lunch' ? '<option value="__add">+ Add variant\u2026</option>' : '') + (canEdit && M.gs ? '<option value="__supp">+ Supplements card\u2026</option>' : '');
   const inGuest = !!(activeVariant(M) && isKeep(activeVariant(M)));
   const missing = tast && canEdit ? srcs.filter(x => !guestOf(x.id)).length : 0;
   el.innerHTML = `<span class="vl">Version</span><select class="vsel" onchange="pickVersion(this.value)" aria-label="Version of the menu">${opts}</select>`
@@ -886,6 +893,7 @@ function guestOf(id){
 }
 function pickVersion(val){
   if(val === '__add'){ renderTabs(); addVariant(); return; }
+  if(val === '__supp'){ renderTabs(); addSupplements(); return; }
   const wasGuest = !!(activeVariant(M) && isKeep(activeVariant(M))), g = guestOf(val);
   if(wasGuest && g) setActive(g.id); else setActive(val === 'base' ? null : val);
 }
@@ -1023,6 +1031,7 @@ function gsCard(v){
     <p class="hint" style="margin:0 0 8px">Fill every dish from the lists in Wine Department &gt; Wine Pairings, then change any wine by hand. The first course and the sorbet get no wine.</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${btn('matching', 'Kitchen Table wines')}${btn('connoisseur', 'The Connoisseur')}${btn('indulgence', 'The Indulgence')}${btn('nonalc', 'Non-alcoholic')}${btn('3wines', '3 Wines')}</div>
     <div class="lbl" style="margin:14px 0 4px">Logo and signature</div>
+    <label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${m.hidePrice ? '' : 'checked'} onchange="mSet('hidePrice',!this.checked,true)"> Show the menu price</label>
     ${chk('showLogo', 'Logo at the top')}
     ${m.showLogo ? `<div class="ed-photo" style="margin:6px 0"><div class="ed-thumb" style="width:54px;height:54px;background-size:contain;background-repeat:no-repeat;background-position:center;background-image:url('${LOGO || '../petrus-logo-seal.png'}')"></div>
       <label class="btn" for="logo-file2" style="padding:7px 16px">Choose logo</label><input type="file" id="logo-file2" accept="image/*" onchange="pickLogo(this)">${LOGO ? `<button type="button" class="btn" style="padding:7px 16px" onclick="removeLogo()">Remove</button>` : ''}
@@ -1092,6 +1101,23 @@ function varSettings(v){
     ${chk('sigOn', 'Signature at the foot')}
     ${o.sigOn ? `<div style="display:grid;gap:6px;margin-top:4px">${txt('sigName', 'Name')}${txt('sigTitle', 'Title')}</div>` : ''}</div>`;
 }
+function addSupplements(){
+  if(!canEdit) return;
+  const name = (window.prompt('Name of the card', 'Supplements') || '').trim();
+  if(!name) return;
+  let sp = M.sections.find(x => x.type === 'spec');
+  if(!sp){ sp = { id:uid(), type:'spec', on:false, intro:'', slots:3, items:[] }; M.sections.push(sp); }
+  const v = { id:uid(), name:name, secs:{}, opt:{ supp:true, suppTitle:'SUPPLEMENTS', suppIntro:'' } };
+  v.secs[sp.id] = { on:true, list:[] };
+  M.variants.push(v); setDirty(true); setActive(v.id);
+}
+function suppCard(v){
+  const o = v.opt;
+  return `<div class="vh"><div class="lbl">Supplements card</div>
+    <p>Printed like the specialities box of the &Agrave; la carte: the title, then the box with each supplement, its description and its price.</p>
+    <div class="lbl" style="margin:10px 0 4px">Title</div><input class="in b" value="${esc(o.suppTitle !== undefined ? o.suppTitle : 'SUPPLEMENTS')}" oninput="vOpt('suppTitle',this.value,false)">
+    <div class="lbl" style="margin:10px 0 4px">Line above the box (optional)</div><input class="in" value="${esc(o.suppIntro || '')}" placeholder="For example Prepared to order, with our compliments" oninput="vOpt('suppIntro',this.value,false)"></div>`;
+}
 function renameVariant(val){ const v = activeVariant(M); if(!v) return; v.name = val; setDirty(true); renderTabs(); drawPreview(); }
 function deleteVariant(){
   const v = activeVariant(M);
@@ -1110,12 +1136,13 @@ function ensureVs(v, s){
 function renderVarForm(){
   const v = activeVariant(M);
   let h = `<div class="vh"><div class="lbl">Variant</div><div class="vrow2"><input class="in b" value="${esc(v.name)}" oninput="renameVariant(this.value)" aria-label="Variant name"><button type="button" class="mini del" onclick="deleteVariant()">Delete</button></div>
-    <p>Fill it in like the base. Type a dish name and pick it from the list to fill in the description too. Titles, order, the specialities intro, the closing line and the notes come from <b>Base</b>.</p>
-    <button type="button" class="mini" style="margin-top:8px" onclick="vCopyBase()">Copy all dishes from Base</button></div>` + (M.gs ? gsCard(v) : pgCard(v) + varSettings(v));
+    <p>${v.opt.supp ? 'Add each supplement with its description and price. The logo and the signature come from <b>Base</b>.' : 'Fill it in like the base. Type a dish name and pick it from the list to fill in the description too. Titles, order, the specialities intro, the closing line and the notes come from <b>Base</b>.'}</p>
+    ${v.opt.supp ? '' : `<button type="button" class="mini" style="margin-top:8px" onclick="vCopyBase()">Copy all dishes from Base</button>`}</div>` + (v.opt.supp ? suppCard(v) : M.gs ? gsCard(v) : pgCard(v) + varSettings(v));
   M.sections.forEach(s => {
     if(!isList(s)) return;
+    if(v.opt.supp && s.type !== 'spec') return;
     const spec = s.type === 'spec', vs = ensureVs(v, s), k3 = spec ? 'price' : 'note', ph3 = spec ? 'Price' : '(£15 supplement)';
-    h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">${spec ? 'Chef&rsquo;s specialities box' : esc(s.title)}</span></div>${spec ? `<label class="tg"><input type="checkbox" ${vs.on ? 'checked' : ''} onchange="vBox('${s.id}',this.checked)"> Show</label>` : ''}</div>`;
+    h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">${spec ? (v.opt.supp ? 'Supplements' : 'Chef&rsquo;s specialities box') : esc(s.title)}</span></div>${spec && !v.opt.supp ? `<label class="tg"><input type="checkbox" ${vs.on ? 'checked' : ''} onchange="vBox('${s.id}',this.checked)"> Show</label>` : ''}</div>`;
     if(!spec || vs.on){
       const nn = !spec && isKeep(v), gs = nn ? ' style="grid-template-columns:34px 1fr 1.3fr 28px"' : '';
       h += `<div class="cols${spec ? ' sp' : ''} h"${gs}><span></span><span>Dish</span><span>Description</span>${nn ? '' : `<span>${spec ? 'Price' : 'Note'}</span>`}<span></span></div>`
@@ -1145,6 +1172,7 @@ function vAdd(sid){
 function vBox(sid, on){ activeVariant(M).secs[sid].on = on; structural(); }
 function vCopyBase(){
   const v = activeVariant(M);
+  if(v.opt && v.opt.supp) return;
   if(!window.confirm('Replace every dish in this variant with a copy of the base dishes?')) return;
   v.secs = copySecs(M); structural();
 }
@@ -1189,6 +1217,7 @@ function renderForm(){
         + `<button type="button" class="mini" style="margin-top:6px" onclick="addLn(${i})">+ Add line</button> <button type="button" class="mini" style="margin-top:6px" onclick="addLn(${i},true)">+ Blank space</button></div>`;
       return;
     }
+    if(M.gs && s.type === 'spec') return;   // the supplements box is edited inside its own version
     if(s.type === 'spec'){
       const over = s.items.length > s.slots;
       h += `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Chef&rsquo;s specialities box</span></div>
