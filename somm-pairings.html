@@ -4,1259 +4,167 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wine Pairings — Petrus</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-<style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --green: #5c1a1a; --green-dark: #2d0a0a;
-  --gold: #b89650; --gold-light: #d4b87a; --cream: #faf7f1;
-  --sans: 'Inter', sans-serif; --serif: 'Cormorant Garamond', serif;
-}
-body { font-family: var(--sans); background: var(--cream); color: #2c2c2c; min-height: 100vh; }
-.top-bar { background: var(--green-dark); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
-.top-bar a { color: var(--gold); text-decoration: none; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
-.top-bar a:hover { color: #fff; }
-.top-bar h2 { font-family: var(--serif); color: #fff; font-size: 18px; margin: 0; }
-.content { max-width: 1400px; margin: 32px auto; padding: 0 20px; }
-.content > h1 { font-family: var(--serif); font-size: 32px; color: var(--green); margin-bottom: 8px; }
-.content > .subtitle { font-size: 13px; color: #888; margin-bottom: 28px; }
-.selectors { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; align-items: flex-start; padding-bottom: 50px; }
-.selectors select { padding: 10px 14px; border: 1px solid #d4b87a; border-radius: 6px; font-family: var(--sans); font-size: 13px; background: #fff; color: #333; cursor: pointer; outline: none; min-width: 160px; }
-.selectors select:focus { border-color: var(--green); }
-.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px; }
-.btn { padding: 10px 20px; border-radius: 6px; font-family: var(--sans); font-size: 12px; letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; border: none; }
-.btn-gold { background: var(--green); color: #fff; }
-.btn-gold:hover { background: var(--green-dark); }
-.btn-outline { background: transparent; border: 1px solid var(--green); color: var(--green); }
-.btn-outline:hover { background: var(--green); color: #fff; }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.size-choice { position: absolute; top: 100%; left: 0; margin-top: 4px; display: flex; flex-direction: column; gap: 4px; z-index: 100; }
-.size-btn { padding: 8px 20px; width: 120px; border: 1px solid var(--green); border-radius: 4px; background: #fff; color: var(--green); font-family: var(--sans); font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; text-align: center; }
-.size-btn:hover { background: var(--green); color: #fff; }
-</style>
-<style>
-/* Preview */
-.split-view { display: flex; gap: 24px; align-items: flex-start; }
-.split-left { flex: 1; min-width: 0; position: sticky; top: 20px; }
-.split-right { flex: 1; min-width: 0; }
-.menu-preview { background: #fff; border: 1px solid #e8e0d4; border-radius: 8px; padding: 48px 32px; min-height: 500px; text-align: center; }
-.preview-logo { display: block; width: 120px; height: auto; margin: 0 auto 20px; }
-.menu-title { font-family: var(--serif); font-size: 18px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: #1a1a1a; margin-bottom: 6px; }
-.menu-subtitle { font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
-.menu-date { font-family: var(--serif); font-size: 12px; font-weight: 300; font-style: italic; color: #555; margin-bottom: 32px; }
-.no-date-spacer { margin-bottom: 36px; }
-.course-separator { font-size: 14px; color: #999; margin: 16px 0; user-select: none; }
-.course-dish { font-family: var(--serif); font-size: 17px; font-weight: 600; color: #1a1a1a; line-height: 1.3; }
-.course-desc { font-family: var(--serif); font-size: 15px; font-weight: 300; font-style: italic; color: #333; margin-top: 2px; }
-.course-wine { font-family: var(--serif); font-size: 13px; font-style: italic; color: var(--gold); margin-top: 6px; }
-.menu-price { font-family: var(--serif); font-size: 16px; color: #1a1a1a; margin-top: 8px; }
-.menu-pairings { margin-top: 20px; }
-.menu-pairings p { font-family: var(--serif); font-size: 14px; font-weight: 300; color: #333; line-height: 1.8; }
-.preview-footer { margin-top: 32px; }
-.preview-footer .name { font-family: var(--serif); font-size: 14px; font-weight: 600; color: #1a1a1a; }
-.preview-footer .role { font-family: var(--sans); font-size: 9px; color: #888; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
-.menu-legal { margin-top: 20px; padding-top: 14px; border-top: 1px solid #ddd; }
-.menu-legal p { font-family: var(--sans); font-size: 9px; color: #888; line-height: 1.6; }
-/* Editor */
-.editor-panel { background: #f5f0e8; border: 1px solid #e0d5c5; border-radius: 8px; padding: 20px; display: none; }
-.editor-panel h3 { font-family: var(--serif); font-size: 20px; color: var(--green); margin-bottom: 16px; }
-.editor-section { margin-bottom: 20px; }
-.editor-section h4 { font-family: var(--sans); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
-.course-editor { margin-bottom: 12px; padding: 12px; background: #fff; border-radius: 6px; border: 1px solid #e8e0d4; }
-.course-editor label { display: block; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #999; margin-bottom: 3px; }
-.course-editor input { width: 100%; padding: 7px 10px; border: 1px solid #ddd; border-radius: 4px; font-family: var(--sans); font-size: 13px; outline: none; margin-bottom: 6px; }
-.course-editor input:focus { border-color: var(--gold); }
-.wine-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed #e8e0d4; }
-.add-course-btn { width: 100%; padding: 10px; border: 2px dashed var(--gold); background: transparent; border-radius: 6px; color: var(--gold); font-size: 13px; cursor: pointer; margin-top: 8px; }
-.add-course-btn:hover { background: rgba(184, 150, 80,0.08); }
-.remove-course { float: right; background: none; border: none; color: #c0392b; font-size: 16px; cursor: pointer; }
-.course-dish-label { font-family: var(--serif); font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 2px; }
-.course-desc-label { font-family: var(--serif); font-size: 12px; font-style: italic; color: #555; margin-bottom: 8px; }
-.course-save-btn { margin-top: 6px; padding: 4px 12px; background: var(--green); color: #fff; border: none; border-radius: 4px; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
-.course-save-btn:hover { background: var(--green-dark); }
-.somm-selector { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e0d5c5; }
-.somm-selector h4 { font-family: var(--sans); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
-.somm-options { display: flex; gap: 8px; flex-wrap: wrap; }
-.somm-opt { padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; cursor: pointer; background: #fff; transition: all 0.15s; }
-.somm-opt:hover { border-color: var(--gold); }
-.somm-opt.active { background: var(--green); color: #fff; border-color: var(--green); }
-.meta-editor label { display: block; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #999; margin-bottom: 3px; }
-.meta-editor input, .meta-editor textarea { width: 100%; padding: 7px 10px; border: 1px solid #ddd; border-radius: 4px; font-family: var(--sans); font-size: 13px; outline: none; margin-bottom: 8px; }
-.meta-editor input:focus, .meta-editor textarea:focus { border-color: var(--gold); }
-.meta-editor textarea { resize: vertical; min-height: 60px; font-size: 12px; }
-.meta-info { font-size: 11px; color: #888; font-style: italic; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e0d5c5; }
-.status-msg { position: fixed; bottom: 24px; right: 24px; background: var(--green); color: var(--cream); padding: 12px 20px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity 0.3s; z-index: 9999; }
-.status-msg.show { opacity: 1; }
-</style>
-<style>
-@media print {
-  body { background: #fff !important; margin: 0; padding: 0; }
-  .top-bar, .content > h1, .content > .subtitle, .selectors, .actions, .editor-panel, .status-msg, .split-right, #menuPreviewPlaceholder { display: none !important; }
-  .content { max-width: 100%; margin: 0; padding: 0; }
-  .split-view { display: block !important; }
-  .split-left { position: static; }
-  .menu-preview { border: none !important; border-radius: 0 !important; padding: 0 !important; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .preview-logo { width: 90px; margin-bottom: 14px; }
-  .menu-title { font-size: 18px; margin-bottom: 4px; }
-  .menu-subtitle { font-size: 9px; margin-bottom: 28px; }
-  .course-dish { font-size: 15px; }
-  .course-desc { font-size: 13px; }
-  .course-wine { font-size: 11px; }
-  .course-separator { margin: 12px 0; }
-  .menu-price { font-size: 14px; }
-  .menu-pairings p { font-size: 12px; line-height: 1.6; }
-  .menu-legal p { font-size: 8px; }
-  .preview-footer .name { font-size: 12px; }
-}
-@media (max-width: 600px) {
-  .selectors { flex-direction: column; }
-  .selectors select { min-width: 100%; }
-  .menu-preview { padding: 32px 16px; }
-  .split-view { flex-direction: column; }
-  .split-left { position: static; }
-  .split-right { max-height: none; }
-  .wine-fields { grid-template-columns: 1fr; }
-}
-</style>
-<link rel="stylesheet" href="modern.css">
+<meta name="theme-color" content="#ffffff">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hub.css">
 <script src="platform.js"></script><script src="brand.js"></script>
+<style>
+.wp-intro { color:#8a8450; font-size:14px; max-width:640px; margin:0 0 22px; line-height:1.6; }
+.wp-tabs { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+.wp-tab, .wp-sub button { border:1px solid var(--line,#e7e4cf); border-radius:40px; padding:8px 18px; font:500 12px 'Inter',sans-serif; color:#5e5829; background:#fff; cursor:pointer; }
+.wp-tab.on, .wp-sub button.on { background:#f5f3e3; border-color:#9d9650; color:#23210f; font-weight:600; }
+.wp-sub { display:inline-flex; border:1px solid #e7e4cf; border-radius:40px; overflow:hidden; margin:0 0 14px; }
+.wp-sub button { border:0; border-radius:0; }
+.wp-sub button.on { background:#9d9650; color:#fff; }
+.wp-note { color:#8a8450; font-size:12px; margin:0 0 14px; line-height:1.6; }
+.wp-card { border:1px solid #e7e4cf; border-radius:16px; padding:6px 18px 14px; background:#fff; max-width:1000px; }
+.wp-row { display:grid; grid-template-columns:96px 1fr 1.3fr 1fr 70px 58px; gap:8px; align-items:center; padding:10px 0; border-bottom:1px solid #e7e4cf; }
+.wp-row.h { border-bottom:1px solid #e7e4cf; padding:12px 0 6px; font:600 9px 'Inter',sans-serif; letter-spacing:1.6px; text-transform:uppercase; color:#8a8450; }
+.wp-row:last-of-type { border-bottom:0; }
+.wp-row.two { padding-top:0; }
+.wp-lbl { font:italic 500 18px 'Cormorant Garamond',serif; color:#9d9650; }
+.wp-lbl small { display:block; font:500 10px 'Inter',sans-serif; font-style:normal; color:#8a8450; letter-spacing:.3px; }
+.wp-in { width:100%; min-width:0; border:1px solid #e7e4cf; border-radius:10px; padding:9px 11px; font:400 13px 'Inter',sans-serif; color:#23210f; background:#fff; outline:none; }
+.wp-in:focus { border-color:#9d9650; }
+.wp-x { border:1px solid #e7e4cf; background:#fff; border-radius:50%; width:26px; height:26px; color:#9d9650; cursor:pointer; font-size:14px; line-height:1; }
+.wp-add { white-space:nowrap; border:1px dashed #cfcaa0; background:#fff; border-radius:30px; padding:4px 12px; font:500 11px 'Inter',sans-serif; color:#5e5829; cursor:pointer; }
+.wp-bar { display:flex; align-items:center; gap:14px; margin-top:16px; flex-wrap:wrap; }
+.wp-save { background:#8f8846; color:#fff; border:0; border-radius:30px; padding:10px 26px; font:600 12px 'Inter',sans-serif; cursor:pointer; }
+.wp-save:disabled { opacity:.5; cursor:default; }
+.wp-meta { color:#8a8450; font-size:12px; }
+.wp-meta.dirty { color:#b03a2e; }
+.wp-three { max-width:1000px; }
+.wp-three .wp-row { grid-template-columns:96px 1fr; }
+.wp-three .v { font-size:14px; color:#23210f; }
+.wp-three .v.e { color:#b3ae82; }
+@media (max-width:760px){ .wp-row { grid-template-columns:1fr 1fr; } .wp-row.h { display:none; } .wp-lbl { grid-column:1 / -1; } }
+</style>
 </head>
 <body>
-<div class="top-bar">
-  <a href="somm-menus.html">&larr; Back</a>
-  <span></span>
+<div class="container">
+<main class="stage">
+  <header class="site-header">
+    <a class="logo" href="index.html"><img src="petrus-logo.png" alt="Petrus"></a>
+    <a class="back" href="somm-menus.html">&larr; Wine &amp; Bar Menus</a>
+  </header>
+  <section class="hero">
+    <p class="eyebrow">Wine Department</p>
+    <h1>Wine Pairings<em>.</em></h1>
+  </section>
+  <p class="wp-intro">The wines of each pairing, in order. The Guest menus in Operations &gt; Menus fill their wines from here, so each list is written once. The first course and the sorbet have no wine.</p>
+  <div class="wp-tabs" id="tabs"></div>
+  <div id="sub"></div>
+  <div id="view"></div>
+</main>
+<div class="footer">
+  <div>&copy; 2026 &mdash; Internal Use Only</div>
+  <div><em>Restaurant Ops &middot; Fiorella Atencio</em></div>
 </div>
-<div class="content">
-  <h1>Wine Pairings</h1>
-  <p class="subtitle">Select a menu and pairing to view, edit, or print for service.</p>
-  <div class="selectors" style="align-items:center">
-    <select id="menuType">
-      <option value="">— Select Menu —</option>
-      <option value="prestige">Prestige</option>
-      <option value="discovery">Discovery</option>
-      <option value="lunch">Lunch Menu</option>
-      <option value="alc">À la Carte</option>
-      <option value="kt">Kitchen Table</option>
-    </select>
-    <select id="menuDiet" style="display:none"><option value="regular">Regular</option></select>
-    <select id="menuVariant"><option value="">— Pairing —</option></select>
-    <button class="btn btn-outline" id="btnLoad" disabled onclick="loadMenu()">Load Menu</button>
-    <div style="position:relative;display:inline-block">
-      <button class="btn btn-gold" id="btnPrint" disabled onclick="showSizeChoice('print')">Print</button>
-      <div class="size-choice" id="sizeChoicePrint" style="display:none">
-        <button class="size-btn" onclick="execWithSize('statement')">Statement</button>
-        <button class="size-btn" onclick="execWithSize('a4')">A4</button>
-      </div>
-    </div>
-    <div style="position:relative;display:inline-block">
-      <button class="btn btn-gold" id="btnPdf" disabled onclick="showSizeChoice('pdf')">Download</button>
-      <div class="size-choice" id="sizeChoicePdf" style="display:none">
-        <button class="size-btn" onclick="execWithSize('statement')">Statement</button>
-        <button class="size-btn" onclick="execWithSize('a4')">A4</button>
-      </div>
-    </div>
-    <div style="position:relative;display:inline-block">
-      <button class="btn btn-gold" id="btnEmail" disabled onclick="showSizeChoice('email')">Email</button>
-      <div class="size-choice" id="sizeChoiceEmail" style="display:none">
-        <button class="size-btn" onclick="execWithSize('statement')">Statement</button>
-        <button class="size-btn" onclick="execWithSize('a4')">A4</button>
-      </div>
-    </div>
-    <button class="btn btn-gold" id="btnSave" style="display:none" onclick="saveMenu()">Save Changes</button>
-    <button class="btn btn-outline" id="btnEdit" style="display:none" onclick="showEditor()">Edit</button>
-    <button class="btn btn-outline" id="btnCloseEdit" style="display:none" onclick="hideEditor()">Close Editor</button>
-  </div>
-  <!-- List view (shown by default after load) -->
-  <div id="listView" style="display:none">
-    <div class="menu-preview" id="listPreview" style="max-width:600px;margin:0 auto"></div>
-  </div>
-  <!-- Edit view (hidden until Edit clicked) -->
-  <div class="split-view" id="splitView" style="display:none;">
-    <div class="split-left">
-      <div class="menu-preview" id="menuPreview"></div>
-    </div>
-    <div class="split-right">
-      <div class="editor-panel" id="editorPanel">
-        <div class="date-selector" style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #e0d5c5">
-          <h4 style="font-family:var(--sans);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:8px">Date (optional)</h4>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <button id="dateToggle" class="somm-opt" onclick="toggleDate()" style="font-size:10px">Show Date</button>
-            <input type="date" id="pairingDate" style="padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-family:var(--sans);font-size:12px;outline:none;display:none" onchange="setDate(this.value)">
-            <button id="dateClear" class="somm-opt" onclick="clearDate()" style="font-size:10px;display:none">Clear</button>
-          </div>
-        </div>
-        <h3>Edit Pairing</h3>
-        <div class="editor-section"><h4>Courses</h4><div id="courseEditors"></div>
-          <button class="add-course-btn" onclick="addCourseEditor()">+ Add Course</button>
-        </div>
-        <div class="somm-selector">
-          <h4>Sommelier</h4>
-          <div class="somm-options" id="sommOptions"></div>
-        </div>
-        <div class="editor-section meta-editor" id="metaEditor" style="margin-top:16px;padding-top:12px;border-top:1px solid #e0d5c5">
-          <h4>Price &amp; Pairings</h4>
-          <label>Price line</label>
-          <input type="text" id="editPrice" placeholder="e.g. £150 per person" oninput="updateMeta('price',this.value)">
-          <label>Pairing options (one per line)</label>
-          <textarea id="editPairings" oninput="updateMeta('pairings',this.value)"></textarea>
-          <label>Footer text (one line per line)</label>
-          <textarea id="editFooter" oninput="updateMeta('footer',this.value)"></textarea>
-        </div>
-        <div class="meta-info" id="metaInfo"></div>
-      </div>
-    </div>
-  </div>
-  <div class="menu-preview" id="menuPreviewPlaceholder">
-    <p style="font-family:var(--serif);font-size:18px;color:#aaa;padding:80px 20px;">Select a menu above to begin</p>
-  </div>
 </div>
-<div class="status-msg" id="statusMsg"></div>
-
-<!-- Firebase + Auth -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="auth.js"></script>
 <script>
-// ─── Config ─────────────────────────────────────────────────────
-const MENU_CONFIG = {
-  prestige:  { label:'PRESTIGE MENU', pairings:['matching','connoisseur','indulgence','3wines','nonalc'], diets:['regular','pescatarian','vegetarian','noseafood'] },
-  discovery: { label:'DISCOVERY MENU', pairings:['matching','connoisseur','indulgence','3wines','nonalc'], diets:['regular','pescatarian','vegetarian','noseafood'] },
-  lunch:     { label:'LUNCH MENU', pairings:['matching','connoisseur','indulgence','3wines'], diets:[] },
-  alc:       { label:'À LA CARTE', pairings:['3wines'], diets:['regular','pescatarian','vegetarian'] },
-  kt:        { label:'KITCHEN TABLE', pairings:['kt-matching','kt-connoisseur','kt-indulgence','kt-bespoke'], diets:['regular','pescatarian','vegetarian','noseafood'] }
-};
-const PAIRING_LABELS = {'nonalc':'Non-alcoholic Pairing','matching':'Matching Pairing','connoisseur':'Connoisseur Pairing','indulgence':'Indulgence Pairing','3wines':'3 Wines Pairing','kt-matching':'Matching Wines','kt-connoisseur':'Connoisseur Wines','kt-indulgence':'Indulgence Wines','kt-bespoke':'Bespoke'};
-const SIZE_LABELS = {'statement':'Statement (5.5 × 8.5 in)','a4':'A4 (21 × 29.7 cm)'};
-
-// Defaults for the menu meta block (price / pairing options / legal footer)
-const DEFAULT_FOOTER = 'All prices are inclusive of VAT.\nA 15% discretionary service charge will be added to your bill.\nIf you have a food allergy, intolerance or sensitivity, please speak to your waiter\nabout ingredients in our dishes before you order your meal.';
-const DEFAULT_PAIRINGS = 'Non-alcoholic pairing £80\n3 Wines £90\nMatching wines £150\nThe Connoisseur matching wines £325\nThe Indulgence matching wines £975';
-
-let currentMenu = null;
-let U = null;
-let pendingAction = null; // 'print' or 'pdf'
-const selType = document.getElementById('menuType');
-const selVariant = document.getElementById('menuVariant');
-const selDiet = document.getElementById('menuDiet');
-const btnLoad = document.getElementById('btnLoad');
-const btnPrint = document.getElementById('btnPrint');
-const btnSave = document.getElementById('btnSave');
-
-// ─── Auth ───────────────────────────────────────────────────────
-auth.onAuthStateChanged(function(user) {
-  if (!user) { window.location.href = 'index.html'; return; }
-  U = user;
-  logAccess(user, 'page_view', 'somm-pairings.html');
-});
-
-// ─── Selectors ──────────────────────────────────────────────────
-selType.addEventListener('change', () => {
-  const type = selType.value;
-  selVariant.innerHTML = '<option value="">— Pairing —</option>';
-  selDiet.style.display = 'none';
-  btnLoad.disabled = true; btnPrint.disabled = true;
-  if (!type) return;
-  const cfg = MENU_CONFIG[type];
-  cfg.pairings.forEach(p => { selVariant.innerHTML += `<option value="${p}">${PAIRING_LABELS[p]}</option>`; });
-  // Show diet selector if menu has diets
-  if (cfg.diets && cfg.diets.length > 0) {
-    selDiet.innerHTML = '';
-    const DIET_LABELS = {'regular':'Regular','pescatarian':'Pescatarian','vegetarian':'Vegetarian','noseafood':'No Seafood'};
-    cfg.diets.forEach(d => { selDiet.innerHTML += `<option value="${d}">${DIET_LABELS[d]}</option>`; });
-    selDiet.style.display = 'inline-block';
-  }
-  checkReady();
-});
-selVariant.addEventListener('change', checkReady);
-selDiet.addEventListener('change', checkReady);
-function checkReady() { btnLoad.disabled = !(selType.value && selVariant.value); }
-</script>
-<script>
-// ─── TEMPLATES (pre-loaded data) ────────────────────────────────
-const TEMPLATES = {
-  'discovery_matching': [
-    { dish:'Smoked Eel', desc:'Oscietra caviar, celeriac, apple', producer:'Oremus', wine:'"Mandolás" Furmint', region:'Tokaj, Hungary', vintage:'2023' },
-    { dish:'Lobster Raviolo', desc:'Finger lime, fennel, bisque', producer:'Pieropan', wine:'Soave Classico "Calvarino"', region:'Veneto, Italy', vintage:'2024' },
-    { dish:'Confit Turbot', desc:'Courgette, Niçoise olive, bouillabaisse', producer:'Olifantsberg', wine:'"Lark" Chenin Blanc', region:'South Africa', vintage:'2024' },
-    { dish:'100 Days Aged Blue Grey', desc:'Violet artichoke, pomme soufflé, girolles', producer:'El Grano', wine:'Carménère', region:'Valley Central, Chile', vintage:'2021' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  'discovery_connoisseur': [
-    { dish:'Smoked Eel', desc:'Oscietra caviar, celeriac, apple', producer:'Weingut Wittmann', wine:'Westhofener, Ersten Lagen, Riesling Trocken', region:'Rheinhessen, Germany', vintage:'2024' },
-    { dish:'Lobster Raviolo', desc:'Finger lime, fennel, bisque', producer:'Coudoulet de Beaucastel', wine:'Château de Beaucastel', region:'Rhône Valley, France', vintage:'2022' },
-    { dish:'Confit Turbot', desc:'Courgette, Niçoise olive, bouillabaisse', producer:'Kongsgaard', wine:'Chardonnay', region:'Napa Valley, USA', vintage:'2023' },
-    { dish:'100 Days Aged Blue Grey', desc:'Violet artichoke, pomme soufflé, girolles', producer:'Ferrando', wine:'Carema, Etichetta Nera', region:'Piedmont, Italy', vintage:'2018' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:'Hugel', wine:'Sélection de Grains Nobles, Gewürztraminer', region:'Alsace, France', vintage:'1999' }
-  ],
-  'discovery_indulgence': [
-    { dish:'Smoked Eel', desc:'Oscietra caviar, celeriac, apple', producer:'Domaine Zind-Humbrecht', wine:'Pinot Gris Grand Cru "Rangen de Thann"', region:'Alsace, France', vintage:'2005' },
-    { dish:'Lobster Raviolo', desc:'Finger lime, fennel, bisque', producer:'Domaine Paul Pillot', wine:'Chevalier-Montrachet Grand Cru', region:'Burgundy, France', vintage:'2019' },
-    { dish:'Confit Turbot', desc:'Courgette, Niçoise olive, bouillabaisse', producer:'Gaja', wine:'"Gaia & Rey", Langhe', region:'Piedmont, Italy', vintage:'2016' },
-    { dish:'100 Days Aged Blue Grey', desc:'Violet artichoke, pomme soufflé, girolles', producer:'Sine Qua Non', wine:'"Eleven Confessions"', region:'Sta. Rita Hills, California, USA', vintage:'2018', producer2:"Château Pétrus", wine2:'', region2:'Pomerol, Bordeaux, France', vintage2:'2003' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Château d'Yquem", wine:'1er Cru Classé Supérieur', region:'Bordeaux, France', vintage:'1999' }
-  ],
-  'discovery_3wines': [
-    { dish:'Smoked Eel', desc:'Oscietra caviar, celeriac, apple', producer:'Oremus', wine:'"Mandolás" Furmint', region:'Tokaj, Hungary', vintage:'2023' },
-    { dish:'Lobster Raviolo', desc:'Finger lime, fennel, bisque', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Confit Turbot', desc:'Courgette, Niçoise olive, bouillabaisse', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'100 Days Aged Blue Grey', desc:'Violet artichoke, pomme soufflé, girolles', producer:'Michele Chiarlo', wine:'Barbaresco "Reyna"', region:'Piedmont, Italy', vintage:'2022' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  'prestige_3wines': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Devon Monkfish', desc:'Celeriac, Iberico chorizo, dulse', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:'Nicolas Réau', wine:"Coteaux de l'Aubance", region:'Loire Valley, France', vintage:'2024' }
-  ],
-  'prestige_matching': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'Domaine de la Soufrandière', wine:'Pouilly-Vinzelles', region:'Mâconnais, Burgundy, France', vintage:'2022' },
-    { dish:'Devon Monkfish', desc:'Celeriac, Iberico chorizo, dulse', producer:'Azores Wine Company', wine:'"Tarelo", Arinto & Verdelho, Pico', region:'Açores, Portugal', vintage:'2019' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:'Nicolas Réau', wine:"Coteaux de l'Aubance", region:'Loire Valley, France', vintage:'2024' }
-  ],
-  'prestige_connoisseur': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Weingut Wittmann', wine:'Westhofener, Ersten Lagen, Riesling Trocken', region:'Rheinhessen, Germany', vintage:'2024' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'Coudoulet de Beaucastel', wine:'Château de Beaucastel', region:'Rhône Valley, France', vintage:'2022' },
-    { dish:'Devon Monkfish', desc:'Celeriac, Iberico chorizo, dulse', producer:'Kongsgaard', wine:'Chardonnay', region:'Napa Valley, USA', vintage:'2023' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'Ferrando', wine:'Carema, Etichetta Nera', region:'Piedmont, Italy', vintage:'2018' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:'Hugel', wine:'Sélection de Grains Nobles, Gewürztraminer', region:'Alsace, France', vintage:'1999' }
-  ],
-  'prestige_indulgence': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Domaine Zind-Humbrecht', wine:'Pinot Gris Grand Cru "Rangen de Thann"', region:'Alsace, France', vintage:'2005' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'Domaine de Montille', wine:'Puligny-Montrachet, "Les Folatières"', region:'Burgundy, France', vintage:'2022' },
-    { dish:'Devon Monkfish', desc:'Celeriac, Iberico chorizo, dulse', producer:'Gaja', wine:'"Gaia & Rey", Langhe', region:'Piedmont, Italy', vintage:'2016' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'Sine Qua Non', wine:'"Eleven Confessions"', region:'Sta. Rita Hills, California, USA', vintage:'2018', producer2:"Château Pétrus", wine2:'', region2:'Pomerol, Bordeaux, France', vintage2:'2008' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:"Château d'Yquem", wine:'1er Cru Classé Supérieur', region:'Bordeaux, France', vintage:'2008' }
-  ],
-  'lunch_matching': [
-    { dish:'Sladesdown Duck', desc:'Terrine, parfait, cherry', producer:'Umathum', wine:'Rosa', region:'Burgenland, Austria', vintage:'2022' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon (£25 supplement)', producer:'Château de Beauregard', wine:'Pouilly-Fuissé', region:'Burgundy, France', vintage:'2022' },
-    { dish:'Chicken Breast', desc:'Petits pois à la française, consommé', producer:'Cal Batlet', wine:'Gratallops, Escanya-Vella white', region:'Priorat, Spain', vintage:'2023' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Black Forest Parfait', desc:'Morello cherry, white chocolate', producer:'Nicolas Réau', wine:"Coteaux de l'Aubance doux", region:'Loire Valley, France', vintage:'2024' }
-  ],
-  // ─── DISCOVERY PESCATARIAN ─────────────────────────────────────
-  'discovery_pescatarian_matching': [
-    { dish:'Smoked Eel', desc:'Oscietra caviar, celeriac, apple', producer:'Oremus', wine:'"Mandolás" Furmint', region:'Tokaj, Hungary', vintage:'2023' },
-    { dish:'Lobster Raviolo', desc:'Finger lime, fennel, bisque', producer:'Pieropan', wine:'Soave Classico "Calvarino"', region:'Veneto, Italy', vintage:'2024' },
-    { dish:'Devon Monkfish', desc:'Celeriac, dulse', producer:'Olifantsberg', wine:'"Lark" Chenin Blanc', region:'South Africa', vintage:'2024' },
-    { dish:'Confit Turbot', desc:'Courgette, Niçoise olive, bouillabaisse', producer:'El Grano', wine:'Carménère', region:'Valley Central, Chile', vintage:'2021' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  'discovery_pescatarian_3wines': [
-    { dish:'Smoked Eel', desc:'Oscietra caviar, celeriac, apple', producer:'Oremus', wine:'"Mandolás" Furmint', region:'Tokaj, Hungary', vintage:'2023' },
-    { dish:'Lobster Raviolo', desc:'Finger lime, fennel, bisque', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Devon Monkfish', desc:'Celeriac, dulse', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Confit Turbot', desc:'Courgette, Niçoise olive, bouillabaisse', producer:'El Grano', wine:'Carménère', region:'Valley Central, Chile', vintage:'2021' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  // ─── DISCOVERY VEGETARIAN ──────────────────────────────────────
-  'discovery_vegetarian_matching': [
-    { dish:'Heirloom Courgette', desc:'Cucumber, tomato, herbs', producer:'Oremus', wine:'"Mandolás" Furmint', region:'Tokaj, Hungary', vintage:'2023' },
-    { dish:'Artichoke', desc:'Pomme soufflé, allium', producer:'Pieropan', wine:'Soave Classico "Calvarino"', region:'Veneto, Italy', vintage:'2024' },
-    { dish:'Sucrine', desc:'Mange tout, girolle, herbs', producer:'Olifantsberg', wine:'"Lark" Chenin Blanc', region:'South Africa', vintage:'2024' },
-    { dish:'Organic Spelt', desc:'Girolles, mushroom consommé', producer:'El Grano', wine:'Carménère', region:'Valley Central, Chile', vintage:'2021' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  'discovery_vegetarian_3wines': [
-    { dish:'Heirloom Courgette', desc:'Cucumber, tomato, herbs', producer:'Oremus', wine:'"Mandolás" Furmint', region:'Tokaj, Hungary', vintage:'2023' },
-    { dish:'Artichoke', desc:'Pomme soufflé, allium', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Sucrine', desc:'Mange tout, girolle, herbs', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Organic Spelt', desc:'Girolles, mushroom consommé', producer:'El Grano', wine:'Carménère', region:'Valley Central, Chile', vintage:'2021' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  // ─── DISCOVERY NO SEAFOOD ─────────────────────────────────────
-  'discovery_noseafood_matching': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Oremus', wine:'"Mandolás" Furmint', region:'Tokaj, Hungary', vintage:'2023' },
-    { dish:'Organic Spelt', desc:'Fines herbs, shiitake consommé', producer:'Pieropan', wine:'Soave Classico "Calvarino"', region:'Veneto, Italy', vintage:'2024' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'Olifantsberg', wine:'"Lark" Chenin Blanc', region:'South Africa', vintage:'2024' },
-    { dish:'100 Days Aged Blue Grey', desc:'Artichoke, pomme soufflé, girolles', producer:'El Grano', wine:'Carménère', region:'Valley Central, Chile', vintage:'2021' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  'discovery_noseafood_3wines': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Oremus', wine:'"Mandolás" Furmint', region:'Tokaj, Hungary', vintage:'2023' },
-    { dish:'Organic Spelt', desc:'Fines herbs, shiitake consommé', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'100 Days Aged Blue Grey', desc:'Artichoke, pomme soufflé, girolles', producer:'El Grano', wine:'Carménère', region:'Valley Central, Chile', vintage:'2021' },
-    { dish:'Sorbet', desc:'Rose, champagne', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  // ─── PRESTIGE PESCATARIAN ──────────────────────────────────────
-  'prestige_pescatarian_matching': [
-    { dish:'Sucrine', desc:'Mange tout, girolle, herbs', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'Domaine de la Soufrandière', wine:'Pouilly-Vinzelles', region:'Mâconnais, Burgundy, France', vintage:'2022' },
-    { dish:'Organic Spelt', desc:'Girolles, mushroom consommé', producer:'Azores Wine Company', wine:'"Tarelo", Arinto & Verdelho, Pico', region:'Açores, Portugal', vintage:'2019' },
-    { dish:'Devon Monkfish', desc:'Celeriac, dulse', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:'Nicolas Réau', wine:"Coteaux de l'Aubance", region:'Loire Valley, France', vintage:'2024' }
-  ],
-  'prestige_pescatarian_3wines': [
-    { dish:'Sucrine', desc:'Mange tout, girolle, herbs', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Organic Spelt', desc:'Girolles, mushroom consommé', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Devon Monkfish', desc:'Celeriac, dulse', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:'Nicolas Réau', wine:"Coteaux de l'Aubance", region:'Loire Valley, France', vintage:'2024' }
-  ],
-  // ─── PRESTIGE VEGETARIAN ───────────────────────────────────────
-  'prestige_vegetarian_matching': [
-    { dish:'Sucrine', desc:'Mange tout, girolle, herbs', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Artichoke', desc:'Pomme soufflé, allium', producer:'Domaine de la Soufrandière', wine:'Pouilly-Vinzelles', region:'Mâconnais, Burgundy, France', vintage:'2022' },
-    { dish:'Heirloom Courgette', desc:'Cucumber, tomato, herbs', producer:'Azores Wine Company', wine:'"Tarelo", Arinto & Verdelho, Pico', region:'Açores, Portugal', vintage:'2019' },
-    { dish:'Organic Spelt', desc:'Girolles, mushroom consommé', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:'Nicolas Réau', wine:"Coteaux de l'Aubance", region:'Loire Valley, France', vintage:'2024' }
-  ],
-  'prestige_vegetarian_3wines': [
-    { dish:'Sucrine', desc:'Mange tout, girolle, herbs', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Artichoke', desc:'Pomme soufflé, allium', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Heirloom Courgette', desc:'Cucumber, tomato, herbs', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Organic Spelt', desc:'Girolles, mushroom consommé', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:'Nicolas Réau', wine:"Coteaux de l'Aubance", region:'Loire Valley, France', vintage:'2024' }
-  ],
-  // ─── PRESTIGE NO SEAFOOD ───────────────────────────────────────
-  'prestige_noseafood_matching': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Heirloom Courgette', desc:'Cucumber, tomato, herbs', producer:'Domaine de la Soufrandière', wine:'Pouilly-Vinzelles', region:'Mâconnais, Burgundy, France', vintage:'2022' },
-    { dish:'Organic Spelt', desc:'Fines herbs, shiitake consommé', producer:'Azores Wine Company', wine:'"Tarelo", Arinto & Verdelho, Pico', region:'Açores, Portugal', vintage:'2019' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:'Nicolas Réau', wine:"Coteaux de l'Aubance", region:'Loire Valley, France', vintage:'2024' }
-  ],
-  'prestige_noseafood_3wines': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Heirloom Courgette', desc:'Cucumber, tomato, herbs', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Organic Spelt', desc:'Fines herbs, shiitake consommé', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Rum Baba', desc:'Fraise des bois, yoghurt, verbena', producer:'Nicolas Réau', wine:"Coteaux de l'Aubance", region:'Loire Valley, France', vintage:'2024' }
-  ],
-  // ─── KITCHEN TABLE (same as Prestige but Plaisir sucré instead of Rum Baba) ──
-  'kt_kt-matching': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'Domaine de la Soufrandière', wine:'Pouilly-Vinzelles', region:'Mâconnais, Burgundy, France', vintage:'2022' },
-    { dish:'Devon Monkfish', desc:'Celeriac, Iberico chorizo, dulse', producer:'Azores Wine Company', wine:'"Tarelo", Arinto & Verdelho, Pico', region:'Açores, Portugal', vintage:'2019' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  'kt_pescatarian_kt-matching': [
-    { dish:'Sucrine', desc:'Mange tout, girolle, herbs', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'Domaine de la Soufrandière', wine:'Pouilly-Vinzelles', region:'Mâconnais, Burgundy, France', vintage:'2022' },
-    { dish:'Organic Spelt', desc:'Girolles, mushroom consommé', producer:'Azores Wine Company', wine:'"Tarelo", Arinto & Verdelho, Pico', region:'Açores, Portugal', vintage:'2019' },
-    { dish:'Devon Monkfish', desc:'Celeriac, dulse', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  'kt_vegetarian_kt-matching': [
-    { dish:'Sucrine', desc:'Mange tout, girolle, herbs', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Artichoke', desc:'Pomme soufflé, allium', producer:'Domaine de la Soufrandière', wine:'Pouilly-Vinzelles', region:'Mâconnais, Burgundy, France', vintage:'2022' },
-    { dish:'Heirloom Courgette', desc:'Cucumber, tomato, herbs', producer:'Azores Wine Company', wine:'"Tarelo", Arinto & Verdelho, Pico', region:'Açores, Portugal', vintage:'2019' },
-    { dish:'Organic Spelt', desc:'Girolles, mushroom consommé', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  'kt_noseafood_kt-matching': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Weingut Schloss Gobelsburg', wine:'Grüner Veltliner Ried Lamm, Erste Lage', region:'Kamptal, Austria', vintage:'2021' },
-    { dish:'Heirloom Courgette', desc:'Cucumber, tomato, herbs', producer:'Domaine de la Soufrandière', wine:'Pouilly-Vinzelles', region:'Mâconnais, Burgundy, France', vintage:'2022' },
-    { dish:'Organic Spelt', desc:'Fines herbs, shiitake consommé', producer:'Azores Wine Company', wine:'"Tarelo", Arinto & Verdelho, Pico', region:'Açores, Portugal', vintage:'2019' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'By Farr', wine:'"Sangreal", Pinot Noir', region:'Geelong, Victoria, Australia', vintage:'2022' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Justino's", wine:'Fine Rich Reserve, 5 Years Old', region:'Madeira, Portugal', vintage:'NV' }
-  ],
-  // ─── KITCHEN TABLE CONNOISSEUR ─────────────────────────────────
-  'kt_kt-connoisseur': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Weingut Wittmann', wine:'Westhofener, Ersten Lagen, Riesling Trocken', region:'Rheinhessen, Germany', vintage:'2024' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'Coudoulet de Beaucastel', wine:'Château de Beaucastel', region:'Rhône Valley, France', vintage:'2022' },
-    { dish:'Devon Monkfish', desc:'Celeriac, Iberico chorizo, dulse', producer:'Kongsgaard', wine:'Chardonnay', region:'Napa Valley, USA', vintage:'2023' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'Ferrando', wine:'Carema, Etichetta Nera', region:'Piedmont, Italy', vintage:'2018' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:'Hugel', wine:'Sélection de Grains Nobles, Gewürztraminer', region:'Alsace, France', vintage:'1999' }
-  ],
-  // ─── KITCHEN TABLE INDULGENCE ──────────────────────────────────
-  'kt_kt-indulgence': [
-    { dish:'Sladesdown Chicken', desc:'Sucrine, ragout, parfait', producer:'Domaine Zind-Humbrecht', wine:'Pinot Gris Grand Cru "Rangen de Thann"', region:'Alsace, France', vintage:'2005' },
-    { dish:'Isle of Skye Scallop', desc:'Coastal herbs, lemon, olive oil sabayon', producer:'Domaine de Montille', wine:'Puligny-Montrachet, "Les Folatières"', region:'Burgundy, France', vintage:'2022' },
-    { dish:'Devon Monkfish', desc:'Celeriac, Iberico chorizo, dulse', producer:'Gaja', wine:'"Gaia & Rey", Langhe', region:'Piedmont, Italy', vintage:'2016' },
-    { dish:'Herdwick Rack of Lamb', desc:'Young peas, mint, Roves des Garrigues', producer:'Sine Qua Non', wine:'"Eleven Confessions"', region:'Sta. Rita Hills, California, USA', vintage:'2018', producer2:"Château Pétrus", wine2:'', region2:'Pomerol, Bordeaux, France', vintage2:'2008' },
-    { dish:'Sorbet', desc:'Basil, strawberry', producer:'', wine:'', region:'', vintage:'' },
-    { dish:'Plaisir sucré', desc:'Chocolate crémeux, hazelnut, milk', producer:"Château d'Yquem", wine:'1er Cru Classé Supérieur', region:'Bordeaux, France', vintage:'2008' }
-  ]
-};
-</script>
-<script>
-// ─── LOAD ───────────────────────────────────────────────────────
-async function loadMenu() {
-  const type = selType.value, variant = selVariant.value;
-  const diet = selDiet.value || 'regular';
-  const docId = `${type}_${variant}`;
-  // For Firestore, include diet in doc ID if not regular
-  const firestoreId = diet === 'regular' ? docId : `${type}_${diet}_${variant}`;
-  btnLoad.disabled = true; btnLoad.textContent = 'Loading...';
-
-  let data = null;
-  try { const doc = await db.collection('somm_pairings').doc(firestoreId).get(); if (doc.exists) data = doc.data(); } catch(e) { console.log('Firestore unavailable, using template'); }
-
-  if (data) {
-    currentMenu = { id: firestoreId, type, variant, diet, courses: data.courses || [], lastEditBy: data.lastEditBy || '', lastEditDate: data.lastEditDate || '', sommelier: data.sommelier || '', pairingDate: data.pairingDate || '', showDate: data.showDate || false,
-      price: data.price !== undefined ? data.price : '',
-      pairings: data.pairings !== undefined ? data.pairings : DEFAULT_PAIRINGS,
-      footer: data.footer !== undefined ? data.footer : DEFAULT_FOOTER };
-  } else {
-    // Try diet-specific template first, then fall back to regular
-    const tplKey = diet === 'regular' ? docId : `${type}_${diet}_${variant}`;
-    const tpl = TEMPLATES[tplKey] || TEMPLATES[docId];
-    currentMenu = {
-      id: firestoreId, type, variant, diet,
-      courses: tpl ? JSON.parse(JSON.stringify(tpl)) : [{ dish:'', desc:'', producer:'', wine:'', region:'', vintage:'' }],
-      lastEditBy: '', lastEditDate: '', sommelier: '', pairingDate: '', showDate: false,
-      price: '', pairings: DEFAULT_PAIRINGS, footer: DEFAULT_FOOTER
-    };
-  }
-  // Set alcDiet for ALC
-  if (type === 'alc') alcDiet = diet;
-
-  renderPreview();
-  renderEditor();
-  renderListView();
-  btnPrint.disabled = false;
-  document.getElementById('btnPdf').disabled = false;
-  document.getElementById('btnEmail').disabled = false;
-  document.getElementById('btnEdit').style.display = 'inline-block';
-  document.getElementById('btnSave').style.display = 'none';
-  document.getElementById('btnCloseEdit').style.display = 'none';
-  // Show list view, hide editor
-  document.getElementById('listView').style.display = 'block';
-  document.getElementById('splitView').style.display = 'none';
-  document.getElementById('menuPreviewPlaceholder').style.display = 'none';
-  btnLoad.disabled = false; btnLoad.textContent = 'Load Menu';
-  showStatus('Pairing loaded');
-}
-
-// ─── RENDER PREVIEW ─────────────────────────────────────────────
-const SOMMELIERS = [
-  { name: 'Fiorella Atencio', role: 'Sommelier' },
-  { name: 'Milena de Waele', role: 'Head Sommelier' }
+/* One document per list in the collection somm_pairings:
+   list_matching_prestige, list_matching_discovery, list_connoisseur, list_indulgence, list_nonalc
+   { wines:[{producer, wine, region, vintage, producer2, wine2, region2, vintage2} x 5], lastEditBy, lastEditDate }
+   Wine 1..5 go with the 2nd, 3rd and 4th course, the main course and the dessert.
+   3 Wines is not stored: it uses Matching wines 1 (2nd course), 4 (main course) and 5 (dessert). */
+var TABS = [
+  { id:'matching', label:'Matching wines' }, { id:'connoisseur', label:'The Connoisseur' },
+  { id:'indulgence', label:'The Indulgence' }, { id:'nonalc', label:'Non-alcoholic' }, { id:'3wines', label:'3 Wines' }
 ];
+var SLOTS = ['2nd course', '3rd course', '4th course', 'Main course', 'Dessert'];
+var tab = 'matching', menu = 'prestige', data = {}, dirty = false, U = null;
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function blank(){ var a = []; for(var i = 0; i < 5; i++) a.push({ producer:'', wine:'', region:'', vintage:'' }); return a; }
+function docId(t){ return 'list_' + t + (t === 'matching' ? '_' + menu : ''); }
+function cur(){ return docId(tab === '3wines' ? 'matching' : tab); }
+function author(){ if(!U) return ''; var n = U.displayName || U.email.split('@')[0].replace(/\./g,' '); return n.split(' ').map(function(w){ return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
 
-function renderPreview() {
-  if (!currentMenu) return;
-  const p = document.getElementById('menuPreview');
-  const menuLabel = MENU_CONFIG[currentMenu.type].label;
-  const pairingLabel = PAIRING_LABELS[currentMenu.variant];
-
-  // Get selected sommelier
-  const somm = SOMMELIERS.find(s => s.name === currentMenu.sommelier) || SOMMELIERS[0];
-
-  let h = `<img src="Petrus logo cmyk_01.jpg" alt="Petrus" class="preview-logo">`;
-  h += `<div class="menu-title">${menuLabel}</div>`;
-  h += `<div class="menu-subtitle">${pairingLabel}</div>`;
-  if (currentMenu.showDate && currentMenu.pairingDate) {
-    h += `<div class="menu-date">${formatDateFancy(currentMenu.pairingDate)}</div>`;
-  } else {
-    h += `<div class="no-date-spacer"></div>`;
+/* The first time a list is opened, fill it from the old pairing sheet (if it was saved) so nothing is typed twice. */
+function oldKey(id){
+  var m = { list_matching_prestige:'prestige_matching', list_matching_discovery:'discovery_matching', list_connoisseur:'prestige_connoisseur', list_indulgence:'prestige_indulgence' };
+  return m[id] || '';
+}
+function fromOld(courses){
+  var out = [];
+  (courses || []).forEach(function(c){ if(c && (c.producer || c.wine)) out.push({ producer:c.producer || '', wine:c.wine || '', region:c.region || '', vintage:c.vintage || '', producer2:c.producer2 || '', wine2:c.wine2 || '', region2:c.region2 || '', vintage2:c.vintage2 || '' }); });
+  while(out.length < 5) out.push({ producer:'', wine:'', region:'', vintage:'' });
+  return out.slice(0, 5);
+}
+function load(id){
+  if(data[id]) return Promise.resolve();
+  return db.collection('somm_pairings').doc(id).get().then(function(d){
+    if(d.exists && d.data() && Array.isArray(d.data().wines)){ var x = d.data(); var ws = x.wines.slice(0, 5).map(function(w){ return Object.assign({ producer:'', wine:'', region:'', vintage:'' }, w); }); while(ws.length < 5) ws.push({ producer:'', wine:'', region:'', vintage:'' }); data[id] = { wines:ws, by:x.lastEditBy || '', at:x.lastEditDate || '' }; return; }
+    var ok = oldKey(id);
+    if(!ok){ data[id] = { wines:blank(), by:'', at:'', fresh:true }; return; }
+    return db.collection('somm_pairings').doc(ok).get().then(function(o){
+      data[id] = { wines:(o.exists && o.data() && o.data().courses) ? fromOld(o.data().courses) : blank(), by:'', at:'', fresh:true, imported:!!(o.exists && o.data() && o.data().courses) };
+      if(data[id].imported) dirty = true;
+    }).catch(function(){ data[id] = { wines:blank(), by:'', at:'', fresh:true }; });
+  }).catch(function(){ data[id] = { wines:blank(), by:'', at:'', fresh:true }; });
+}
+function render(){
+  document.getElementById('tabs').innerHTML = TABS.map(function(t){ return '<button type="button" class="wp-tab' + (t.id === tab ? ' on' : '') + '" onclick="setTab(\'' + t.id + '\')">' + esc(t.label) + '</button>'; }).join('');
+  var needMenu = tab === 'matching' || tab === '3wines';
+  document.getElementById('sub').innerHTML = needMenu ? '<div class="wp-sub"><button type="button" class="' + (menu === 'prestige' ? 'on' : '') + '" onclick="setMenu(\'prestige\')">Prestige</button><button type="button" class="' + (menu === 'discovery' ? 'on' : '') + '" onclick="setMenu(\'discovery\')">Discovery</button></div>' : '';
+  var id = cur(), v = document.getElementById('view');
+  if(!data[id]){ v.innerHTML = '<p class="wp-note">Loading…</p>'; load(id).then(render); return; }
+  var d = data[id];
+  if(tab === '3wines'){
+    var pick = [0, 3, 4];
+    v.innerHTML = '<p class="wp-note">3 Wines is not written separately. It uses these wines from the Matching wines list of ' + (menu === 'prestige' ? 'Prestige' : 'Discovery') + ': the 2nd course, the main course and the dessert. To change them, edit Matching wines.</p><div class="wp-card wp-three">'
+      + pick.map(function(i){ var w = d.wines[i], t = line(w, ''); return '<div class="wp-row"><div class="wp-lbl">' + SLOTS[i] + '</div><div class="v' + (t ? '' : ' e') + '">' + (t ? esc(t) : 'Not filled in yet') + '</div></div>'; }).join('') + '</div>';
+    return;
   }
-
-  (currentMenu.courses || []).forEach((c, i) => {
-    if (i > 0) h += '<div class="course-separator">~</div>';
-    h += '<div class="course-block">';
-    h += c.dish ? `<div class="course-dish">${esc(c.dish)}</div>` : '<div class="course-dish" style="color:#ccc">· · ·</div>';
-    if (c.desc) h += `<div class="course-desc">${esc(c.desc)}</div>`;
-    if (c.wine || c.producer) {
-      let parts = [];
-      if (c.producer) parts.push(c.producer);
-      if (c.wine) parts.push(c.wine);
-      if (c.region) parts.push(c.region);
-      if (c.vintage) parts.push(c.vintage);
-      h += `<div class="course-wine">${esc(parts.join(', '))}</div>`;
-    }
-    if (c.wine2 || c.producer2) {
-      let parts2 = [];
-      if (c.producer2) parts2.push(c.producer2);
-      if (c.wine2) parts2.push(c.wine2);
-      if (c.region2) parts2.push(c.region2);
-      if (c.vintage2) parts2.push(c.vintage2);
-      h += `<div class="course-wine">${esc(parts2.join(', '))}</div>`;
-    }
-    h += '</div>';
+  var note = tab === 'matching' ? 'Prestige and Discovery have their own Matching wines.' : tab === 'nonalc' ? 'The same list is used for Prestige and Discovery.' : 'The same list is used for Prestige and Discovery. Add a second wine on a row if the course has two.';
+  var h = '<p class="wp-note">' + note + '</p><div class="wp-card"><div class="wp-row h"><span></span><span>Producer</span><span>Wine</span><span>Region</span><span>Vintage</span><span></span></div>';
+  d.wines.forEach(function(w, i){
+    h += row(w, i, '', true);
+    if(w.producer2 || w.wine2 || w.region2 || w.vintage2 || w._two) h += row(w, i, '2', false);
   });
-
-  // Price line
-  if (currentMenu.price && currentMenu.price.trim()) {
-    h += '<div class="course-separator">~</div>';
-    h += `<div class="menu-price">${esc(currentMenu.price)}</div>`;
-  }
-
-  // Pairing options (one per line)
-  if (currentMenu.pairings && currentMenu.pairings.trim()) {
-    h += '<div class="menu-pairings">';
-    currentMenu.pairings.split('\n').forEach(l => { if (l.trim()) h += `<p>${esc(l.trim())}</p>`; });
-    h += '</div>';
-  }
-
-  h += `<div class="preview-footer"><div class="name">${esc(somm.name)}</div><div class="role">${somm.role}</div></div>`;
-
-  // Legal footer text (one per line)
-  if (currentMenu.footer && currentMenu.footer.trim()) {
-    h += '<div class="menu-legal">';
-    currentMenu.footer.split('\n').forEach(l => { if (l.trim()) h += `<p>${esc(l.trim())}</p>`; });
-    h += '</div>';
-  }
-
-  p.innerHTML = h;
+  h += '</div><div class="wp-bar"><button type="button" class="wp-save" id="save" onclick="save()">Save</button><span class="wp-meta' + (dirty ? ' dirty' : '') + '" id="meta">' + metaText(d) + '</span></div>';
+  v.innerHTML = h;
 }
-</script>
-<script>
-// ─── WINE & DISH LIBRARY (for ALC autocomplete) ─────────────────
-const DISH_LIBRARY = {
-  regular: {
-    'Starter': [
-      { dish: 'Smoked Eel', desc: 'Oscietra caviar, celeriac, apple' },
-      { dish: 'Sladesdown Chicken', desc: 'Sucrine, ragout, parfait' },
-      { dish: 'Sladesdown Duck', desc: 'Terrine, parfait, cherry' }
-    ],
-    'Fish': [
-      { dish: 'Isle of Skye Scallop', desc: 'Coastal herbs, lemon, olive oil sabayon' },
-      { dish: 'Lobster Raviolo', desc: 'Finger lime, fennel, bisque' },
-      { dish: 'Confit Turbot', desc: 'Courgette, Niçoise olive, bouillabaisse' },
-      { dish: 'Devon Monkfish', desc: 'Celeriac, Iberico chorizo, dulse' },
-      { dish: 'Rack of Dover Sole', desc: 'Brassica, prawns, Vin Jaune' }
-    ],
-    'Main Course': [
-      { dish: '100 Days Aged Blue Grey', desc: 'Violet artichoke, pomme soufflé, girolles' },
-      { dish: 'Herdwick Rack of Lamb', desc: 'Young peas, mint, Roves des Garrigues' },
-      { dish: 'Aynhoe Park Deer', desc: 'Beetroot, blueberry, Roquefort' },
-      { dish: 'Chicken Breast', desc: 'Petits pois à la française, consommé' }
-    ],
-    'Pre-Dessert': [
-      { dish: 'Sorbet', desc: 'Rose, champagne' },
-      { dish: 'Sorbet', desc: 'Basil, strawberry' },
-      { dish: 'Sorbet', desc: 'Calvados, apple' }
-    ],
-    'Dessert': [
-      { dish: 'Plaisir sucré', desc: 'Chocolate crémeux, hazelnut, milk' },
-      { dish: 'Rum Baba', desc: 'Fraise des bois, yoghurt, verbena' },
-      { dish: 'Black Forest Parfait', desc: 'Morello cherry, white chocolate' },
-      { dish: 'Pear Tart', desc: 'Frangipane, mascarpone, cardamom' },
-      { dish: 'Dark chocolate soufflé', desc: 'Kirsch, black cherry' }
-    ]
-  },
-  pescatarian: {
-    'Starter': [
-      { dish: 'Smoked Eel', desc: 'Oscietra caviar, celeriac, apple' },
-      { dish: 'Lobster Raviolo', desc: 'Finger lime, fennel, bisque' },
-      { dish: 'Isle of Skye Scallop', desc: 'Coastal herbs, lemon, olive oil sabayon' },
-      { dish: 'Sucrine', desc: 'Mange tout, girolle, herbs' }
-    ],
-    'Main Course': [
-      { dish: 'Devon Monkfish', desc: 'Celeriac, dulse' },
-      { dish: 'Confit Turbot', desc: 'Courgette, Niçoise olive, bouillabaisse' },
-      { dish: 'Organic Spelt', desc: 'Girolles, mushroom consommé' }
-    ],
-    'Pre-Dessert': [
-      { dish: 'Sorbet', desc: 'Rose, champagne' },
-      { dish: 'Sorbet', desc: 'Basil, strawberry' }
-    ],
-    'Dessert': [
-      { dish: 'Plaisir sucré', desc: 'Chocolate crémeux, hazelnut, milk' },
-      { dish: 'Rum Baba', desc: 'Fraise des bois, yoghurt, verbena' },
-      { dish: 'Dark chocolate soufflé', desc: 'Kirsch, black cherry' }
-    ]
-  },
-  vegetarian: {
-    'Starter': [
-      { dish: 'Heirloom Courgette', desc: 'Cucumber, tomato, herbs' },
-      { dish: 'Artichoke', desc: 'Pomme soufflé, allium' },
-      { dish: 'Sucrine', desc: 'Mange tout, girolle, herbs' }
-    ],
-    'Main Course': [
-      { dish: 'Organic Spelt', desc: 'Girolles, mushroom consommé' },
-      { dish: 'Heirloom Courgette', desc: 'Cucumber, tomato, herbs' }
-    ],
-    'Pre-Dessert': [
-      { dish: 'Sorbet', desc: 'Basil, strawberry' }
-    ],
-    'Dessert': [
-      { dish: 'Plaisir sucré', desc: 'Chocolate crémeux, hazelnut, milk' },
-      { dish: 'Rum Baba', desc: 'Fraise des bois, yoghurt, verbena' },
-      { dish: 'Dark chocolate soufflé', desc: 'Kirsch, black cherry' }
-    ]
-  }
-};
-
-let alcDiet = 'regular';
-
-function buildWineLibrary() {
-  const wines = [];
-  const wineKeys = new Set();
-  Object.values(TEMPLATES).forEach(courses => {
-    courses.forEach(c => {
-      if (c.producer || c.wine) {
-        const label = [c.producer, c.wine, c.region, c.vintage].filter(Boolean).join(', ');
-        if (!wineKeys.has(label)) {
-          wineKeys.add(label);
-          wines.push({ label, producer: c.producer||'', wine: c.wine||'', region: c.region||'', vintage: c.vintage||'' });
-        }
-      }
-      if (c.producer2 || c.wine2) {
-        const label2 = [c.producer2, c.wine2, c.region2, c.vintage2].filter(Boolean).join(', ');
-        if (!wineKeys.has(label2)) {
-          wineKeys.add(label2);
-          wines.push({ label: label2, producer: c.producer2||'', wine: c.wine2||'', region: c.region2||'', vintage: c.vintage2||'' });
-        }
-      }
-    });
-  });
-  return wines;
+function row(w, i, k, first){
+  var f = function(n, ph, cls){ return '<input class="wp-in" value="' + esc(w[n + k]) + '" placeholder="' + ph + '" oninput="setF(' + i + ',\'' + n + k + '\',this.value)">'; };
+  var lab = first ? '<div class="wp-lbl">Wine ' + (i + 1) + '<small>' + SLOTS[i] + '</small></div>' : '<div class="wp-lbl"><small>second wine</small></div>';
+  var end = first ? ((w.producer2 || w.wine2 || w.region2 || w.vintage2 || w._two) ? '<span></span>' : '<button type="button" class="wp-add" title="Add a second wine for this course" onclick="addTwo(' + i + ')">+ 2nd</button>') : '<button type="button" class="wp-x" title="Remove the second wine" onclick="rmTwo(' + i + ')">&times;</button>';
+  return '<div class="wp-row' + (first ? '' : ' two') + '">' + lab + f('producer', 'Producer') + f('wine', 'Wine') + f('region', 'Region') + f('vintage', 'Vintage') + end + '</div>';
 }
-
-function buildLibrary() {
-  const dishes = new Set();
-  const wines = [];
-  const wineKeys = new Set();
-  Object.values(TEMPLATES).forEach(courses => {
-    courses.forEach(c => {
-      if (c.dish) dishes.add(c.dish);
-      if (c.producer || c.wine) {
-        const key = (c.producer||'') + '|' + (c.wine||'') + '|' + (c.region||'') + '|' + (c.vintage||'');
-        if (!wineKeys.has(key)) {
-          wineKeys.add(key);
-          wines.push({ producer: c.producer||'', wine: c.wine||'', region: c.region||'', vintage: c.vintage||'' });
-        }
-      }
-    });
-  });
-  return { dishes: [...dishes], wines };
+function line(w, k){
+  if(!w || (!w['producer' + k] && !w['wine' + k])) return '';
+  return [w['producer' + k], w['wine' + k], w['region' + k]].filter(Boolean).join(', ') + (w['vintage' + k] ? ' ' + w['vintage' + k] : '');
 }
-
-function getDatalistsHTML() {
-  const lib = buildLibrary();
-  let h = '<datalist id="dl-producers">';
-  const producers = [...new Set(lib.wines.map(w => w.producer).filter(Boolean))];
-  producers.forEach(p => { h += `<option value="${esc(p)}">`; });
-  h += '</datalist>';
-  h += '<datalist id="dl-wines">';
-  const wineNames = [...new Set(lib.wines.map(w => w.wine).filter(Boolean))];
-  wineNames.forEach(w => { h += `<option value="${esc(w)}">`; });
-  h += '</datalist>';
-  h += '<datalist id="dl-regions">';
-  const regions = [...new Set(lib.wines.map(w => w.region).filter(Boolean))];
-  regions.forEach(r => { h += `<option value="${esc(r)}">`; });
-  h += '</datalist>';
-  return h;
+function metaText(d){
+  if(dirty) return d.imported && !d.by ? 'Copied from the old pairing sheet. Check it and press Save.' : 'Unsaved changes';
+  return d.by ? 'Last saved by ' + esc(d.by) + (d.at ? ' · ' + esc(d.at) : '') : 'Not saved yet';
 }
-
-// ─── LIST VIEW ──────────────────────────────────────────────────
-function renderListView(){
-  var el=document.getElementById('listPreview');
-  el.innerHTML=document.getElementById('menuPreview').innerHTML;
+function mark(){ dirty = true; var m = document.getElementById('meta'); if(m){ m.className = 'wp-meta dirty'; m.textContent = 'Unsaved changes'; } }
+function setF(i, f, val){ data[cur()].wines[i][f] = val; mark(); }
+function addTwo(i){ data[cur()].wines[i]._two = true; render(); }
+function rmTwo(i){ var w = data[cur()].wines[i]; w.producer2 = w.wine2 = w.region2 = w.vintage2 = ''; w._two = false; mark(); render(); }
+function guard(){ return !dirty || window.confirm('You have unsaved changes in this list. Leave without saving?'); }
+function setTab(t){ if(t === tab) return; if(!guard()) return; dirty = false; tab = t; render(); }
+function setMenu(m){ if(m === menu) return; if(!guard()) return; dirty = false; menu = m; render(); }
+function save(){
+  var id = cur(), d = data[id], b = document.getElementById('save');
+  if(b){ b.disabled = true; b.textContent = 'Saving…'; }
+  var now = new Date(), at = now.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) + ' ' + now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+  var wines = d.wines.map(function(w){ return { producer:w.producer || '', wine:w.wine || '', region:w.region || '', vintage:w.vintage || '', producer2:w.producer2 || '', wine2:w.wine2 || '', region2:w.region2 || '', vintage2:w.vintage2 || '' }; });
+  db.collection('somm_pairings').doc(id).set({ wines:wines, lastEditBy:author(), lastEditDate:at, updatedAt:firebase.firestore.FieldValue.serverTimestamp() })
+    .then(function(){ d.by = author(); d.at = at; d.imported = false; dirty = false; render(); })
+    .catch(function(e){ console.error(e); if(b){ b.disabled = false; b.textContent = 'Save'; } var m = document.getElementById('meta'); if(m){ m.className = 'wp-meta dirty'; m.textContent = 'Could not save. Try again.'; } });
 }
-
-function showEditor(){
-  document.getElementById('listView').style.display='none';
-  document.getElementById('splitView').style.display='flex';
-  document.getElementById('btnEdit').style.display='none';
-  document.getElementById('btnSave').style.display='inline-block';
-  document.getElementById('btnCloseEdit').style.display='inline-block';
-}
-
-function hideEditor(){
-  document.getElementById('splitView').style.display='none';
-  document.getElementById('listView').style.display='block';
-  document.getElementById('btnEdit').style.display='inline-block';
-  document.getElementById('btnSave').style.display='none';
-  document.getElementById('btnCloseEdit').style.display='none';
-  renderListView();
-}
-
-// ─── EDITOR ─────────────────────────────────────────────────────
-function renderEditor() {
-  document.getElementById('menuPreviewPlaceholder').style.display = 'none';
-  const panel = document.getElementById('editorPanel');
-  const container = document.getElementById('courseEditors');
-  panel.style.display = 'block';
-  btnSave.style.display = 'inline-block';
-  container.innerHTML = '';
-
-  const isALC = currentMenu.type === 'alc';
-  const isKT = currentMenu.type === 'kt';
-  const isBespoke = currentMenu.variant === 'kt-bespoke';
-  const useDropdowns = isALC || isBespoke;
-  const isIndulgence = currentMenu.variant === 'indulgence' || currentMenu.variant === 'kt-indulgence';
-  const dlProd = useDropdowns ? ' list="dl-producers"' : '';
-  const dlWine = useDropdowns ? ' list="dl-wines"' : '';
-  const dlRegion = useDropdowns ? ' list="dl-regions"' : '';
-
-  // ALC diet is set from dropdown, no need for buttons in editor
-  if (isALC) {
-    // diet already set via alcDiet from loadMenu
-  }
-
-  (currentMenu.courses || []).forEach((c, i) => {
-    // Skip Sorbet from editor (never has pairing)
-    const isSorbet = (c.dish || '').toLowerCase() === 'sorbet';
-    if (isSorbet && !useDropdowns) {
-      container.innerHTML += `<div class="course-editor" style="opacity:0.5"><div class="course-dish-label">${esc(c.dish)}</div><div class="course-desc-label">${esc(c.desc)}</div><div style="font-size:10px;color:#aaa;font-style:italic">No pairing</div></div>`;
-      return;
-    }
-
-    // Show second wine fields for indulgence on the meat course (index 3 typically)
-    const showWine2 = isIndulgence && ('producer2' in c || i === 3);
-    let wine2Html = '';
-    if (showWine2) {
-      wine2Html = `<div class="wine-fields" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--gold)">
-        <div style="grid-column:1/-1"><label style="color:var(--gold);font-weight:600">Wine 2</label></div>
-        <div><label>Producer</label><input type="text" value="${esc(c.producer2||'')}" oninput="upd2(${i},'producer2',this.value)"${dlProd}></div>
-        <div><label>Wine Name</label><input type="text" value="${esc(c.wine2||'')}" oninput="upd2(${i},'wine2',this.value)"${dlWine}></div>
-        <div><label>Region / Country</label><input type="text" value="${esc(c.region2||'')}" oninput="upd2(${i},'region2',this.value)"${dlRegion}></div>
-        <div><label>Vintage</label><input type="text" value="${esc(c.vintage2||'')}" oninput="upd2(${i},'vintage2',this.value)"></div>
-      </div>`;
-    }
-    const addWine2Btn = (isIndulgence && !showWine2) ? `<span style="cursor:pointer;color:#ccc;font-size:14px;margin-right:8px" onclick="addWine2(${i})" title="Add second wine">+</span>` : '';
-
-    // ALC or KT Bespoke: use dropdowns for dish and wine selection
-    let dishHtml, wineHtml;
-    if (useDropdowns) {
-      // Dish dropdown grouped by type — for Bespoke show ALL diets combined
-      let dishLib;
-      if (isBespoke) {
-        // Merge all diets into one grouped library
-        dishLib = {};
-        Object.values(DISH_LIBRARY).forEach(dietObj => {
-          Object.keys(dietObj).forEach(cat => {
-            if (!dishLib[cat]) dishLib[cat] = [];
-            dietObj[cat].forEach(d => {
-              if (!dishLib[cat].some(x => x.dish === d.dish && x.desc === d.desc)) {
-                dishLib[cat].push(d);
-              }
-            });
-          });
-        });
-      } else {
-        dishLib = DISH_LIBRARY[alcDiet] || DISH_LIBRARY.regular;
-      }
-      let dishOpts = '<option value="">— Select Dish —</option>';
-      Object.keys(dishLib).forEach(cat => {
-        dishOpts += `<optgroup label="${cat}">`;
-        dishLib[cat].forEach(d => {
-          const val = d.dish + '|||' + d.desc;
-          const sel = (c.dish === d.dish && c.desc === d.desc) ? ' selected' : '';
-          dishOpts += `<option value="${esc(val)}"${sel}>${d.dish} — ${d.desc}</option>`;
-        });
-        dishOpts += '</optgroup>';
-      });
-      dishOpts += '<option value="__other__">— Other (manual) —</option>';
-      dishHtml = `<label>Dish</label><select style="width:100%;padding:7px 10px;border:1px solid #ddd;border-radius:4px;font-family:var(--sans);font-size:12px;margin-bottom:6px" onchange="selectDish(${i},this.value)">${dishOpts}</select>`;
-      if (c.dish && !isDishInLibrary(c.dish, c.desc)) {
-        dishHtml += `<input type="text" value="${esc(c.dish)}" placeholder="Dish name" oninput="upd(${i},'dish',this.value)" style="margin-bottom:4px">`;
-        dishHtml += `<input type="text" value="${esc(c.desc)}" placeholder="Description" oninput="upd(${i},'desc',this.value)">`;
-      }
-
-      // Wine dropdown
-      const wineLib = buildWineLibrary();
-      const currentWineLabel = [c.producer, c.wine, c.region, c.vintage].filter(Boolean).join(', ');
-      let wineOpts = '<option value="">— Select Wine —</option>';
-      wineLib.forEach(w => {
-        const sel = (w.label === currentWineLabel) ? ' selected' : '';
-        wineOpts += `<option value="${esc(w.label)}"${sel}>${w.label}</option>`;
-      });
-      wineOpts += '<option value="__other__">— Other (manual) —</option>';
-      wineHtml = `<label>Wine</label><select style="width:100%;padding:7px 10px;border:1px solid #ddd;border-radius:4px;font-family:var(--sans);font-size:12px;margin-bottom:6px" onchange="selectWine(${i},this.value)">${wineOpts}</select>`;
-      if (!isWineInLibrary(currentWineLabel) && (c.producer || c.wine)) {
-        wineHtml += `<div class="wine-fields">
-          <div><label>Producer</label><input type="text" value="${esc(c.producer)}" oninput="upd(${i},'producer',this.value)"></div>
-          <div><label>Wine Name</label><input type="text" value="${esc(c.wine)}" oninput="upd(${i},'wine',this.value)"></div>
-          <div><label>Region / Country</label><input type="text" value="${esc(c.region)}" oninput="upd(${i},'region',this.value)"></div>
-          <div><label>Vintage</label><input type="text" value="${esc(c.vintage)}" oninput="upd(${i},'vintage',this.value)"></div>
-        </div>`;
-      }
-
-      container.innerHTML += `<div class="course-editor">
-        <button class="remove-course" onclick="removeCourse(${i})">&times;</button>
-        ${dishHtml}
-        ${wineHtml}
-        ${wine2Html}
-        <div style="margin-top:8px">${addWine2Btn}<button class="course-save-btn" onclick="saveMenu()">Save</button></div>
-      </div>`;
-    } else {
-      container.innerHTML += `<div class="course-editor">
-        <button class="remove-course" onclick="removeCourse(${i})">&times;</button>
-        <div class="course-dish-label">${esc(c.dish) || '(empty dish)'}</div>
-        <div class="course-desc-label">${esc(c.desc) || ''}</div>
-        <div class="wine-fields">
-          <div><label>Producer</label><input type="text" value="${esc(c.producer)}" oninput="upd(${i},'producer',this.value)"${dlProd}></div>
-          <div><label>Wine Name</label><input type="text" value="${esc(c.wine)}" oninput="upd(${i},'wine',this.value)"${dlWine}></div>
-          <div><label>Region / Country</label><input type="text" value="${esc(c.region)}" oninput="upd(${i},'region',this.value)"${dlRegion}></div>
-          <div><label>Vintage</label><input type="text" value="${esc(c.vintage)}" oninput="upd(${i},'vintage',this.value)"></div>
-        </div>
-        ${wine2Html}
-        <div style="margin-top:8px">${addWine2Btn}<button class="course-save-btn" onclick="saveMenu()">Save</button></div>
-      </div>`;
-    }
-  });
-
-  if (useDropdowns) { container.insertAdjacentHTML('beforeend', getDatalistsHTML()); }
-
-  // Sommelier selector
-  const sommEl = document.getElementById('sommOptions');
-  sommEl.innerHTML = '';
-  SOMMELIERS.forEach(s => {
-    const active = currentMenu.sommelier === s.name ? ' active' : '';
-    sommEl.innerHTML += `<div class="somm-opt${active}" onclick="selectSomm('${s.name}')">${s.name}<br><span style="font-size:9px;color:${active?'#ddd':'#888'}">${s.role}</span></div>`;
-  });
-
-  // Price / Pairings / Footer editor
-  const metaWrap = document.getElementById('metaEditor');
-  if (metaWrap) {
-    document.getElementById('editPrice').value = currentMenu.price || '';
-    document.getElementById('editPairings').value = currentMenu.pairings || '';
-    document.getElementById('editFooter').value = currentMenu.footer || '';
-  }
-
-  const metaEl = document.getElementById('metaInfo');
-  if (currentMenu.lastEditBy) {
-    metaEl.textContent = 'Last edited by ' + currentMenu.lastEditBy + ' — ' + currentMenu.lastEditDate;
-  } else {
-    metaEl.textContent = '';
-  }
-
-  // Date input
-  const dateInput = document.getElementById('pairingDate');
-  const dateClear = document.getElementById('dateClear');
-  const dateToggle = document.getElementById('dateToggle');
-  if (dateInput) {
-    dateInput.value = currentMenu.pairingDate || '';
-    dateInput.style.display = currentMenu.showDate ? 'block' : 'none';
-  }
-  if (dateClear) {
-    dateClear.style.display = currentMenu.showDate ? 'block' : 'none';
-  }
-  if (dateToggle) {
-    dateToggle.textContent = currentMenu.showDate ? 'Hide Date' : 'Show Date';
-    if (currentMenu.showDate) {
-      dateToggle.style.background = 'var(--green)';
-      dateToggle.style.color = '#fff';
-      dateToggle.style.borderColor = 'var(--green)';
-    } else {
-      dateToggle.style.background = '#fff';
-      dateToggle.style.color = '#333';
-      dateToggle.style.borderColor = '#ddd';
-    }
-  }
-}
-
-function selectSomm(name) {
-  currentMenu.sommelier = name;
-  renderPreview();
-  renderEditor();
-}
-
-// ─── DATE FUNCTIONS ─────────────────────────────────────────────
-function formatDateFancy(dateStr) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr + 'T12:00:00');
-  const day = d.getDate();
-  const month = d.toLocaleDateString('en-GB', { month: 'long' });
-  const year = d.getFullYear();
-  return `${day} ${month} ${year}`;
-}
-
-function setDate(val) {
-  currentMenu.pairingDate = val;
-  renderPreview();
-}
-
-function toggleDate() {
-  currentMenu.showDate = !currentMenu.showDate;
-  renderPreview();
-  renderEditor();
-}
-
-function clearDate() {
-  currentMenu.pairingDate = '';
-  currentMenu.showDate = false;
-  document.getElementById('pairingDate').value = '';
-  renderPreview();
-  renderEditor();
-}
-
-function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function upd(i, f, v) { currentMenu.courses[i][f] = v; renderPreview(); }
-function upd2(i, f, v) { currentMenu.courses[i][f] = v; renderPreview(); }
-function updateMeta(f, v) { if (currentMenu) { currentMenu[f] = v; renderPreview(); } }
-function addWine2(i) { currentMenu.courses[i].producer2=''; currentMenu.courses[i].wine2=''; currentMenu.courses[i].region2=''; currentMenu.courses[i].vintage2=''; renderEditor(); }
-function addCourseEditor() { currentMenu.courses.push({dish:'',desc:'',producer:'',wine:'',region:'',vintage:''}); renderEditor(); }
-function removeCourse(i) { currentMenu.courses.splice(i,1); renderEditor(); renderPreview(); }
-
-// ALC helpers
-function isDishInLibrary(dish, desc) {
-  const dishLib = DISH_LIBRARY[alcDiet] || DISH_LIBRARY.regular;
-  for (const cat of Object.values(dishLib)) {
-    for (const d of cat) { if (d.dish === dish && d.desc === desc) return true; }
-  }
-  return false;
-}
-
-function setAlcDiet(diet) {
-  alcDiet = diet;
-  renderEditor();
-}
-
-function isWineInLibrary(label) {
-  if (!label) return true;
-  const wineLib = buildWineLibrary();
-  return wineLib.some(w => w.label === label);
-}
-
-function selectDish(i, val) {
-  if (val === '__other__') {
-    currentMenu.courses[i].dish = '';
-    currentMenu.courses[i].desc = '';
-  } else if (val) {
-    const parts = val.split('|||');
-    currentMenu.courses[i].dish = parts[0] || '';
-    currentMenu.courses[i].desc = parts[1] || '';
-  }
-  renderPreview();
-  renderEditor();
-}
-
-function selectWine(i, val) {
-  if (val === '__other__') {
-    currentMenu.courses[i].producer = '';
-    currentMenu.courses[i].wine = '';
-    currentMenu.courses[i].region = '';
-    currentMenu.courses[i].vintage = '';
-  } else if (val) {
-    const wineLib = buildWineLibrary();
-    const found = wineLib.find(w => w.label === val);
-    if (found) {
-      currentMenu.courses[i].producer = found.producer;
-      currentMenu.courses[i].wine = found.wine;
-      currentMenu.courses[i].region = found.region;
-      currentMenu.courses[i].vintage = found.vintage;
-    }
-  }
-  renderPreview();
-  renderEditor();
-}
-
-// ─── SAVE TO FIRESTORE ──────────────────────────────────────────
-async function saveMenu() {
-  if (!currentMenu) return;
-  btnSave.disabled = true; btnSave.textContent = 'Saving...';
-  const author = getAuthorName();
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' ' + now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-  try {
-    await db.collection('somm_pairings').doc(currentMenu.id).set({
-      menu: currentMenu.type,
-      wine: currentMenu.variant,
-      courses: currentMenu.courses,
-      sommelier: currentMenu.sommelier || '',
-      pairingDate: currentMenu.pairingDate || '',
-      showDate: currentMenu.showDate || false,
-      price: currentMenu.price || '',
-      pairings: currentMenu.pairings || '',
-      footer: currentMenu.footer || '',
-      lastEditBy: author,
-      lastEditDate: dateStr,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    currentMenu.lastEditBy = author;
-    currentMenu.lastEditDate = dateStr;
-    renderEditor();
-    showStatus('Saved ✓');
-  } catch(e) { console.error(e); showStatus('Error saving'); }
-  btnSave.disabled = false; btnSave.textContent = 'Save Changes';
-}
-
-// ─── PRINT & PDF SIZE CHOICE ────────────────────────────────────
-function showSizeChoice(action) {
-  // Hide all first
-  document.getElementById('sizeChoicePdf').style.display = 'none';
-  document.getElementById('sizeChoicePrint').style.display = 'none';
-  document.getElementById('sizeChoiceEmail').style.display = 'none';
-  pendingAction = action;
-  if (action === 'pdf') {
-    document.getElementById('sizeChoicePdf').style.display = 'flex';
-  } else if (action === 'print') {
-    document.getElementById('sizeChoicePrint').style.display = 'flex';
-  } else if (action === 'email') {
-    document.getElementById('sizeChoiceEmail').style.display = 'flex';
-  }
-}
-
-function hideSizeChoice() {
-  document.getElementById('sizeChoicePdf').style.display = 'none';
-  document.getElementById('sizeChoicePrint').style.display = 'none';
-  document.getElementById('sizeChoiceEmail').style.display = 'none';
-  pendingAction = null;
-}
-
-function execWithSize(size) {
-  const action = pendingAction;
-  hideSizeChoice();
-  if (action === 'print') printMenu(size);
-  else if (action === 'pdf') downloadPdf(size);
-  else if (action === 'email') emailPdf(size);
-}
-
-// Close dropdowns on outside click
-document.addEventListener('click', function(e) {
-  if (!e.target.closest('.size-choice') && !e.target.closest('#btnPrint') && !e.target.closest('#btnPdf') && !e.target.closest('#btnEmail')) {
-    hideSizeChoice();
-  }
+window.addEventListener('beforeunload', function(e){ if(dirty){ e.preventDefault(); e.returnValue = ''; } });
+auth.onAuthStateChanged(function(u){
+  if(!u){ window.location.href = 'index.html'; return; }
+  U = u;
+  if(typeof logAccess === 'function') logAccess(u, 'page_view', 'somm-pairings.html');
+  render();
 });
-
-function getFilename(size) {
-  const menuLabel = MENU_CONFIG[currentMenu.type].label.replace(/\s+/g, '_');
-  const pairingLabel = PAIRING_LABELS[currentMenu.variant].replace(/\s+/g, '_');
-  const sizeLabel = size === 'statement' ? 'Statement' : 'A4';
-  const now = new Date();
-  const dd = String(now.getDate()).padStart(2,'0');
-  const mm = String(now.getMonth()+1).padStart(2,'0');
-  const yy = String(now.getFullYear()).slice(2);
-  return `${menuLabel}_${pairingLabel}_${sizeLabel}_${dd}${mm}${yy}`;
-}
-
-// ─── PRINT ──────────────────────────────────────────────────────
-function printMenu(size) {
-  let ps = document.getElementById('printSizeStyle');
-  if (!ps) { ps = document.createElement('style'); ps.id = 'printSizeStyle'; document.head.appendChild(ps); }
-  ps.textContent = size === 'statement' ? '@page{size:5.5in 8.5in;margin:0.6in 0.5in}' : '@page{size:A4;margin:20mm 25mm}';
-  setTimeout(() => window.print(), 150);
-}
-
-// ─── PDF DOWNLOAD ───────────────────────────────────────────────
-function downloadPdf(size) {
-  const element = document.getElementById('menuPreview');
-  const filename = getFilename(size) + '.pdf';
-
-  // Save original styles
-  const origStyle = element.style.cssText;
-
-  // Temporarily adjust for PDF capture
-  element.style.border = 'none';
-  element.style.borderRadius = '0';
-  element.style.boxShadow = 'none';
-  element.style.background = '#fff';
-  element.style.minHeight = 'auto';
-
-  if (size === 'statement') {
-    element.style.padding = '0.6in 0.2in 0.2in';
-    element.style.fontSize = '26%';
-    element.style.height = '8in';
-    element.style.width = '5.5in';
-    element.style.display = 'flex';
-    element.style.flexDirection = 'column';
-    element.style.alignItems = 'center';
-    element.style.justifyContent = 'center';
-  } else {
-    element.style.padding = '15mm 20mm';
-    element.style.height = '290mm';
-    element.style.width = '210mm';
-    element.style.display = 'flex';
-    element.style.flexDirection = 'column';
-    element.style.alignItems = 'center';
-    element.style.justifyContent = 'center';
-  }
-
-  // Adjust internal spacing for PDF
-  const logo = element.querySelector('.preview-logo');
-  const subtitle = element.querySelector('.menu-subtitle');
-  const spacer = element.querySelector('.no-date-spacer');
-  const footer = element.querySelector('.preview-footer');
-  const seps = element.querySelectorAll('.course-separator');
-
-  const origLogo = logo ? logo.style.cssText : '';
-  const origSub = subtitle ? subtitle.style.cssText : '';
-  const origSpacer = spacer ? spacer.style.cssText : '';
-  const origFooter = footer ? footer.style.cssText : '';
-  const origSeps = []; seps.forEach(s => origSeps.push(s.style.cssText));
-  const title = element.querySelector('.menu-title');
-  const origTitle = title ? title.style.cssText : '';
-
-  if (size === 'statement') {
-    if (logo) { logo.style.width = '120px'; logo.style.marginBottom = '10px'; }
-    if (title) { title.style.fontSize = '12px'; title.style.letterSpacing = '2px'; }
-    if (spacer) spacer.style.marginBottom = '14px';
-    if (footer) footer.style.marginTop = '38px';
-    seps.forEach(s => { s.style.margin = '6px 0'; });
-  } else {
-    if (logo) { logo.style.width = '140px'; logo.style.marginBottom = '18px'; }
-    if (spacer) spacer.style.marginBottom = '40px';
-    if (footer) footer.style.marginTop = '44px';
-    seps.forEach(s => { s.style.margin = '16px 0'; });
-  }
-
-  const opt = {
-    margin: 0,
-    filename: filename,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
-    jsPDF: { unit: size === 'statement' ? 'in' : 'mm', format: size === 'statement' ? [5.5, 8.5] : 'a4', orientation: 'portrait' },
-    pagebreak: { mode: ['avoid-all'] }
-  };
-
-  html2pdf().set(opt).from(element).save().then(function() {
-    element.style.cssText = origStyle;
-    if (logo) logo.style.cssText = origLogo;
-    if (title) title.style.cssText = origTitle;
-    if (subtitle) subtitle.style.cssText = origSub;
-    if (spacer) spacer.style.cssText = origSpacer;
-    if (footer) footer.style.cssText = origFooter;
-    seps.forEach((s, i) => { s.style.cssText = origSeps[i] || ''; });
-  });
-  showStatus('Downloading PDF...');
-}
-
-// ─── EMAIL (download PDF + open mailto) ─────────────────────────
-function emailPdf(size) {
-  // Build mailto URL first
-  const menuLabel = MENU_CONFIG[currentMenu.type].label;
-  const pairingLabel = PAIRING_LABELS[currentMenu.variant];
-  const somm = SOMMELIERS.find(s => s.name === currentMenu.sommelier) || SOMMELIERS[0];
-  let subject = `${menuLabel} - ${pairingLabel}`;
-  if (currentMenu.showDate && currentMenu.pairingDate) {
-    subject += ` - ${formatDateFancy(currentMenu.pairingDate)}`;
-  }
-  const body = `Dear Guest,\n\nPlease find attached your wine pairing menu.\n\nKind regards,\n${somm.name}\n${somm.role}\nPetrus`;
-  const mailtoUrl = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-  // Open mailto immediately (before async PDF)
-  window.open(mailtoUrl, '_blank');
-
-  // Then download the PDF
-  downloadPdf(size);
-}
-
-// ─── HELPERS ────────────────────────────────────────────────────
-function getAuthorName() {
-  if (!U) return '';
-  var name = U.displayName || U.email.split('@')[0].replace(/\./g,' ');
-  return name.split(' ').map(w => w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
-}
-
-function showStatus(msg) { const el = document.getElementById('statusMsg'); el.textContent = msg; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2500); }
 </script>
 </body>
 </html>

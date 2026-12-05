@@ -994,55 +994,47 @@ function menuKey(){
   const t = ((M.name || '') + ' ' + M.sections.filter(s => s.type === 'heading').map(s => s.text).join(' ')).toLowerCase();
   return /discovery/.test(t) ? 'discovery' : /prestige/.test(t) ? 'prestige' : '';
 }
-function dietOf(v){
-  const src = v.from && v.from !== 'base' ? ((M.variants || []).find(x => x.id === v.from) || {}).name : '';
-  const n = String(src || '').toLowerCase();
-  return /pesc/.test(n) ? 'pescatarian' : /veget/.test(n) ? 'vegetarian' : /sea\s*food/.test(n) ? 'noseafood' : '';
-}
 function wineLine(c, k){
   const sf = k ? '2' : '';
   const prod = c['producer' + sf], wine = c['wine' + sf], reg = c['region' + sf], vin = c['vintage' + sf];
   if(!prod && !wine) return '';
   return [prod, wine, reg].filter(Boolean).join(', ') + (vin ? ' ' + vin : '');
 }
-async function pgDoc(ids){
-  for(const id of ids){
-    try { const d = await db.collection('somm_pairings').doc(id).get(); if(d.exists && d.data() && Array.isArray(d.data().courses)) return d.data(); } catch(e) {}
-  }
-  return null;
-}
 async function fillWines(itemId){
   const v = activeVariant(M); if(!v) return;
   let item = null; M.sections.forEach(s => { if(s.type === 'pairings') (s.items || []).forEach(x => { if(x.id === itemId) item = x; }); });
   const key = item ? pgKey(item.n) : '', mk = menuKey();
   if(!key) return;
-  if(!mk){ toast('Name the menu Prestige or Discovery so the wines can be found.'); return; }
-  const diet = dietOf(v), ids = [];
-  if(diet) ids.push(mk + '_' + diet + '_' + key);
-  ids.push(mk + '_' + key);
-  if(key === 'nonalc') ids.push((mk === 'prestige' ? 'discovery' : 'prestige') + '_nonalc');
-  const doc = await pgDoc(ids);
-  if(!doc){ toast('No wines saved yet for this pairing. In Wine Department > Wine Pairings, load it and press Save.'); return; }
+  if(!mk && (key === 'matching' || key === '3wines')){ toast('Name the menu Prestige or Discovery so its Matching wines can be found.'); return; }
+  // Lists live in Wine Department > Wine Pairings (collection somm_pairings). 3 Wines uses Matching wines 1, 4 and 5.
+  const id = 'list_' + (key === 'matching' || key === '3wines' ? 'matching_' + mk : key);
+  let wines = null;
+  try { const d = await db.collection('somm_pairings').doc(id).get(); if(d.exists && d.data() && Array.isArray(d.data().wines)) wines = d.data().wines; } catch(e) {}
+  if(!wines || !wines.some(w => w && (w.producer || w.wine))){ toast('No wines in that list yet. Fill it in at Wine Department > Wine Pairings.'); return; }
   const dishes = [];
   M.sections.forEach(s => { if(s.type === 'dishes' && v.secs[s.id]) v.secs[s.id].list.forEach(d => dishes.push(d)); });
+  const wd = dishes.filter((d, i) => i > 0 && !/sorbet/i.test(d.n || ''));   // the first course and the sorbet have no wine
+  if(wd.length < 3){ toast('This menu has too few courses to place the wines.'); return; }
   if(dishes.some(d => d.wine) && !window.confirm('Replace the wines already written in this version?')) return;
-  let rows = doc.courses.slice();
-  if(rows.length > dishes.length) rows = rows.slice(rows.length - dishes.length);
-  const off = dishes.length - rows.length;   // the first course is not in the pairing, so the rows line up from the end
   dishes.forEach(d => { d.wine = ''; d.winePrice = ''; d.hideWine = false; });
-  rows.forEach((c, i) => { dishes[off + i].wine = [wineLine(c, 0), wineLine(c, 1)].filter(Boolean).join(' / '); });
+  const text = w => [wineLine(w || {}, 0), wineLine(w || {}, 1)].filter(Boolean).join(' / ');
+  if(key === '3wines'){
+    [[0, 0], [3, wd.length - 2], [4, wd.length - 1]].forEach(p => { wd[p[1]].wine = text(wines[p[0]]); });
+  } else {
+    wines.slice(0, wd.length).forEach((w, i) => { wd[i].wine = text(w); });
+  }
   v.opt.wineLines = true;
   setDirty(true); renderVarForm(); drawPreviewNow();
-  toast(item.n + ': wines filled. You can still edit any of them.');
+  toast(item.n + ': wines filled' + (wd.length !== wines.length ? ' (' + wd.length + ' courses with wine, ' + wines.length + ' wines in the list: please check)' : '') + '. You can still edit any of them.');
 }
-// Wine suggestions for the wine fields: every wine saved in Wine Pairings.
+// Wine suggestions for the wine fields: every wine written in Wine Pairings.
 let WINEDB = null;
 function loadWineDb(){
   if(WINEDB) return;
   WINEDB = [];
   db.collection('somm_pairings').get().then(snap => {
     const seen = {};
-    snap.forEach(d => { const x = d.data(); (x.courses || []).forEach(c => [0, 1].forEach(k => { const t = wineLine(c, k); if(t && !seen[t]){ seen[t] = 1; WINEDB.push(t); } })); });
+    snap.forEach(d => { if(String(d.id || '').indexOf('list_') !== 0) return; ((d.data() || {}).wines || []).forEach(c => [0, 1].forEach(k => { const t = wineLine(c || {}, k); if(t && !seen[t]){ seen[t] = 1; WINEDB.push(t); } })); });
     WINEDB.sort();
     const dl = document.getElementById('wineDb'); if(dl) dl.innerHTML = WINEDB.map(t => '<option value="' + esc(t) + '"></option>').join('');
   }).catch(() => {});
