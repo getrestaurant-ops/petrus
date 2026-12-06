@@ -577,7 +577,7 @@ function resolveMenu(m, vv){
   if(o.noBg) r.hasBg = false;
   if(r.paper !== m.paper){ if(o.fontPt === undefined) delete r.fontPt; r.hasBg = false; }
   if(o.hidePairings) r.sections = r.sections.filter(s => s.type !== 'pairings');
-  if(o.hidePrice) r.sections = r.sections.filter(s => s.type !== 'price');
+  if(o.hidePrice){ r.sections = r.sections.filter(s => s.type !== 'price'); if(/\u00a3|per person/i.test(String(r.close || ''))) r.close = ''; }   // the A la carte price lives in the closing line
   if(o.hideP){
     r.sections.forEach(s => { if(s.type === 'pairings') s.items = (s.items || []).filter(x => !o.hideP[x.id]); });
     r.sections = r.sections.filter(s => !(s.type === 'pairings' && !s.items.some(x => x.n || x.p)));
