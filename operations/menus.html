@@ -54,6 +54,8 @@ body { font-family:var(--sans); background:#fff; color:var(--ink); min-height:10
 .vtabs { align-items:flex-start; }
 .vcol { display:flex; flex-direction:column; gap:6px; }
 select.vsel { border:1px solid var(--line); border-radius:10px; padding:8px 14px; background:#fff; font:500 13px var(--sans); color:var(--ink); min-width:170px; cursor:pointer; }
+.vdelx { margin-left:10px; border:1px solid var(--line); border-radius:40px; padding:6px 14px; font:600 10px var(--sans); letter-spacing:1.6px; text-transform:uppercase; color:var(--gold-dark); background:#fff; cursor:pointer; }
+.vdelx:hover { border-color:#b03a2e; color:#b03a2e; }
 .vsize { margin-left:14px; border:1px solid var(--line); border-radius:40px; padding:6px 14px; font:600 10px var(--sans); letter-spacing:1.6px; text-transform:uppercase; color:var(--gold-dark); background:var(--soft); }
 .vseg { display:inline-flex; border:1px solid var(--line); border-radius:40px; overflow:hidden; }
 .vseg button { border:0; background:#fff; padding:7px 18px; font:500 12px var(--sans); color:var(--gold-dark); cursor:pointer; }
@@ -1031,6 +1033,7 @@ function renderTabs(){
     : `<select class="vsel" onchange="pickVersion(this.value)" aria-label="Dietary version">${opts}</select>`;
   el.innerHTML = `<span class="vl">${kind === 'cheese' ? 'Version' : 'Dietary'}</span>${dsel}`
     + (sheets.length > 1 ? `<span class="vl" style="margin-left:14px">Version</span><select class="vsel" onchange="goSheet(this.value)" aria-label="Sheet">${sopts}</select>` : '')
+    + (av && canEdit ? `<button type="button" class="vdelx" onclick="deleteVariant()" title="Delete this version (the base menu is not affected)">&times; Delete</button>` : '')
     + `<span class="vsize" title="Paper size of this sheet">${esc(PAPERS[resolveMenu(M).paper].label)}</span>`;
   document.getElementById('title').innerHTML = esc(viewName()) + '<em>.</em>';
 }
@@ -1334,8 +1337,14 @@ function suppCard(v){
 function renameVariant(val){ const v = activeVariant(M); if(!v) return; v.name = val; setDirty(true); renderTabs(); drawPreview(); }
 function deleteVariant(){
   const v = activeVariant(M);
-  if(!v || !window.confirm('Delete the variant \u201c' + v.name + '\u201d? The base menu is not affected.')) return;
-  M.variants = M.variants.filter(x => x.id !== v.id); setDirty(true); setActive(null);
+  if(!v) return;
+  const supps = M.variants.filter(x => x.opt && x.opt.supp), same = supps.filter(x => (x.name || 'Supplements') === (v.name || 'Supplements'));
+  const label = (v.name || 'Version') + (v.opt && v.opt.supp && same.length > 1 ? ' (' + (same.indexOf(v) + 1) + ')' : '');
+  const kids = M.variants.filter(x => x.id !== v.id && x.opt && x.opt.keepsake && x.from === v.id);   // guest copies / display sheets made from this version
+  if(!window.confirm('Delete \u201c' + label + '\u201d?' + (kids.length ? '\nIts ' + kids.map(k => k.name || 'sheet').join(', ') + ' will be deleted too.' : '') + '\nThe base menu is not affected.')) return;
+  const gone = {}; gone[v.id] = true; kids.forEach(k => { gone[k.id] = true; });
+  M.variants = M.variants.filter(x => !gone[x.id]); setDirty(true);
+  setActive(v.opt && v.opt.keepsake && v.from && v.from !== 'base' && M.variants.some(x => x.id === v.from) ? v.from : null);   // a deleted guest copy returns to the version it came from
 }
 function field(label, html){ return `<div class="lbl" style="margin:12px 0 5px">${label}</div>${html}`; }
 function ensureVs(v, s){
