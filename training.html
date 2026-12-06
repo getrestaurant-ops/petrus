@@ -282,6 +282,11 @@ function renderAll(){
   $('carouselWrap').style.display = CAR.length ? '' : 'none';
   $('emptyBox').style.display = (!CAR.length && isEditor) ? '' : 'none';
   $('emptyBox').textContent = 'No training posts yet. Press "+ New post" to write the first one.';
+  if(!window.__deepDone){            // link from the home page: training.html#p=<post id> opens that post
+    window.__deepDone = true;
+    const pid = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('p');
+    if(pid){ const i = CAR.findIndex(x => x.id === pid); if(i >= 0) cur = i; else { const x = POSTS.find(y => y.id === pid); if(x) setTimeout(() => openView(x), 0); } }
+  }
   if(cur >= CAR.length) cur = 0;
   $('slides').innerHTML = CAR.map((p, i) => '<div class="slide' + (i === cur ? ' on' : '') + '" data-i="' + i + '" aria-hidden="' + (i !== cur) + '">' + slideHtml(p) + '</div>').join('');
   $('dots').innerHTML = CAR.map((p, i) => '<button type="button" data-go="' + i + '" class="' + (i === cur ? 'on' : '') + '" aria-label="Post ' + (i + 1) + '"></button>').join('');

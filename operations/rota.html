@@ -336,7 +336,7 @@ var WEEK_EDITORS = ['milena@petrus.local'];            // weeks only: no Index, 
 var VIEWERS = EDITORS.concat(WEEK_EDITORS, ['orson@petrus.local','liza@petrus.local','doriane@petrus.local']);
 // Rota access: only the people in VIEWERS open it. Set STAFF_VIEW to true to give the rest of the team
 // their read-only timetable again (and restore the rota2 read rules in firestore.rules).
-var STAFF_VIEW = false;
+var STAFF_VIEW = true;
 var DEFAULT_START = '2026-11-09';
 var CREDIT = 'AUTOMATION \u00B7 FIORELLA ATENCIO';
 var HOME_URL = 'https://gordonramsayhome.workvivo.com/';
@@ -781,7 +781,7 @@ function renderWeek(keepFocus){
      '<button class="btn blue" data-a="next">Next &raquo;</button><span class="gap"></span>'+
      '<button class="btn" data-a="print">Print / PDF</button>'+
      (S.noIndex?'<button class="btn blue" data-a="month">Export month PDF</button>':'')+'<span class="gap"></span>'+
-     (S.canEdit?'<button class="btn blue" data-a="copy">Copy previous week</button><button class="btn gold" data-a="monday">Monday on/off</button><span class="gap"></span>':'')+
+     (S.canEdit?'<button class="btn blue" data-a="copy">Copy previous week</button><button class="btn gold" data-a="monday">Monday on/off</button><button class="btn" data-a="notify" title="Tell the team on the home page that the rota has changed">Let the team know</button><span class="gap"></span>':'')+
      '<button class="btn home" data-a="home" title="Open HOME GRRG (Workvivo)"><img src="home-grrg.png" alt="HOME"></button>'+
      (S.isOwner?'<button class="btn green" data-a="wa" title="Send the whole week as an image">WhatsApp</button>':'')+
      '</div>';
@@ -1106,11 +1106,22 @@ function act(a){
   if(a==='home'){ var w=window.open(HOME_URL,'_blank','noopener'); if(!w) location.href=HOME_URL; return; }
   if(a==='copy') return copyPrevious();
   if(a==='monday') return mondayToggle();
+  if(a==='notify') return notifyTeam();
   if(a==='wa'){ if(!S.isOwner) return; return weekImage(); }          // WhatsApp: Fiorella only (whole week as an image)
   if(a==='watoday'){ if(!S.isOwner) return; return whatsappToday(); }
   if(a==='month') return monthDialog();
   if(a==='addp'){ S.cfg.team=S.cfg.team||[]; var t=teamOrderList()[0]||'OTHER'; S.cfg.team.push({name:'New person',team:t,active:true,type:'Staff',order:99,min:'',max:''}); saveCfgSoon(); return renderIndex(); }
   if(a==='addt'){ S.cfg.teamOrder=S.cfg.teamOrder||[]; S.cfg.teamOrder.push({team:'NEW TEAM',order:(S.cfg.teamOrder.length+1)}); saveCfgSoon(); return renderIndex(); }
+}
+/* "Let the team know": the home page shows everyone, for the rest of today, that the rota has been updated (with a button to view it). */
+function notifyTeam(){
+  if(!S.canEdit) return;
+  var mon=S.mon, sun=addDays(parseYmd(mon),6);
+  confirmDlg('Let the team know?','The home page will tell everyone today that the rota of '+fmtDay(parseYmd(mon))+' - '+fmtDay(sun)+' has been updated, with a button to view it.\nThey can only look at it; nothing can be changed.','Let them know',function(){
+    db.collection('home_updates').doc('rota').set({ kind:'rota', day:ymd(today()), monday:mon, by:(S.user&&S.user.email)||'', at:firebase.firestore.FieldValue.serverTimestamp() })
+      .then(function(){ toast('Done. The team will see it on the home page today.'); })
+      .catch(function(err){ toast('Could not send: '+(err&&err.message||err),true); });
+  });
 }
 function goIndex(){
   if(S.noIndex) return act('thisweek');               // week editors have no Index

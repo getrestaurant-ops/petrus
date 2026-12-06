@@ -412,6 +412,53 @@ body {
   .nav-btn:hover { padding-left: 14px; }
   .modal-box { padding: 30px 24px; min-width: unset; }
 }
+/* â”€â”€ What's new? (recent Training posts + rota notice) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.wn { margin: 0 0 clamp(18px, 3vh, 28px); }
+.wn-eyebrow { display: block; font-size: 11px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; }
+.wn-rota { display: flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 12px; padding: 11px 16px; margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: var(--ink); }
+.wn-rota svg { flex: 0 0 auto; width: 18px; height: 18px; stroke: var(--gold); fill: none; stroke-width: 1.6; }
+.wn-rota a { color: var(--gold-dark); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--gold); white-space: nowrap; }
+.wn-rota a:hover { color: var(--ink); }
+.wn-slides { position: relative; overflow-x: clip; height: clamp(210px, 34vh, 260px); }
+.wn-slide { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; color: #fff; display: flex; align-items: flex-end; opacity: 0; visibility: hidden; transform: translateX(26px); transition: opacity .6s ease, transform .6s ease, visibility 0s linear .6s; }
+.wn-slide.back-dir { transform: translateX(-26px); }
+.wn-slide.on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease, transform .6s ease, visibility 0s; }
+.wn-slide .ph { position: absolute; inset: 0; background: linear-gradient(135deg, #d6d1a0, #9d9650 55%, #5e5829) center / cover no-repeat; }
+.wn-slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(35,33,15,.78), rgba(35,33,15,.05) 70%); }
+.wn-tx { position: relative; z-index: 2; width: 100%; padding: 26px 32px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+.wn-pk { font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; color: #e9e5bd; }
+.wn-tx h3 { font-family: var(--serif); font-weight: 500; font-size: clamp(34px, 4.6vw, 48px); line-height: 1; margin: 6px 0; overflow-wrap: anywhere; }
+.wn-tx h3 em { color: #e3dfa8; }
+.wn-tx p { font-size: 14px; line-height: 1.5; color: #f2f0dc; max-width: 520px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wn-more { flex: 0 0 auto; font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; background: #fff; color: var(--gold-dark); padding: 10px 18px; border-radius: 99px; text-decoration: none; }
+.wn-more:hover { background: var(--soft); }
+.wn-ctl { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.wn-dots { display: flex; gap: 8px; }
+.wn-dots button { width: 8px; height: 8px; border-radius: 50%; border: 0; padding: 0; background: var(--gold-light); cursor: pointer; transition: width .3s, background .3s; }
+.wn-dots button.on { width: 26px; border-radius: 8px; background: var(--gold); }
+.wn-arrows { display: flex; gap: 8px; }
+.wn-arrows button { width: 38px; height: 38px; border: 1px solid var(--gold-light); border-radius: 50%; background: #fff; color: var(--gold-dark); font-size: 16px; cursor: pointer; }
+.wn-arrows button:hover { background: var(--soft); }
+.wn-arrows button:disabled { opacity: .35; cursor: default; background: #fff; }
+@media (max-width: 600px) {
+  .wn-rota { font-size: 14px; align-items: flex-start; }
+  .wn-rota svg { margin-top: 3px; }
+  .wn-slides { height: 300px; }
+  .wn-tx { flex-direction: column; align-items: flex-start; padding: 20px; gap: 14px; }
+}
+@media (max-height: 720px) and (min-width: 601px) {   /* small laptop windows: keep the menu close to the top */
+  .hero { padding-top: 14px; }
+  .greeting { margin-bottom: 14px; }
+  .wn { margin-bottom: 14px; }
+  .wn-eyebrow { margin-bottom: 8px; }
+  .wn-rota { padding: 8px 14px; margin-bottom: 10px; font-size: 14px; }
+  .wn-slides { height: 150px; }
+  .wn-tx { padding: 16px 26px; }
+  .wn-tx h3 { font-size: 34px; margin: 4px 0 0; }
+  .wn-tx p { display: none; }
+  .wn-ctl { margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .wn-slide, .wn-slide.on { transition: none; } }
 </style>
 </head>
 <body>
@@ -441,6 +488,15 @@ body {
     <h1 class="greeting" id="greeting">Welcome.</h1>
   </section>
 
+  <!-- What's new? (recent Training posts + rota notice; hidden when there is nothing to show) -->
+  <section class="wn" id="whatsNew" style="display:none;">
+    <span class="wn-eyebrow">What's new?</span>
+    <p class="wn-rota" id="wnRota" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>The rota has been updated! Check whether your shift has changed. <a href="operations/rota.html">View rota &rarr;</a></span></p>
+    <div id="wnCar" style="display:none;">
+      <div class="wn-slides" id="wnSlides"></div>
+      <div class="wn-ctl" id="wnCtl"><div class="wn-dots" id="wnDots"></div><div class="wn-arrows"><button type="button" id="wnPrev" aria-label="Previous">&larr;</button><button type="button" id="wnNext" aria-label="Next">&rarr;</button></div></div>
+    </div>
+  </section>
   <!-- Notes panel (shown above the buttons, visible to everyone) -->
   <div id="notesPanel" style="display:none;"></div>
 
@@ -538,6 +594,72 @@ body {
 <script>
 // ── Page State ────────────────────────────────────────────────────
 let pendingPage = null;
+/* â”€â”€ What's new? â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   Carousel of the Training posts from the last 7 days (max 5, published only) and a one-line notice when
+   Fiorella/Milena pressed "Let the team know" in the Rota today (home_updates/rota). No autoplay, no loop. */
+var WN = { posts: [], cur: 0, today: '' };
+function wnDay(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function wnEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function wnPlain(s){ return String(s || '').replace(/\*\*|__|==/g, '').replace(/\*/g, '').replace(/^\s*[-\u2022]\s+/gm, '').replace(/\s+/g, ' ').trim(); }
+function wnTitle(t){ t = String(t || '').trim(); var i = t.lastIndexOf(' '); return i < 0 ? '<em>' + wnEsc(t) + '</em>' : wnEsc(t.slice(0, i)) + ' <em>' + wnEsc(t.slice(i + 1)) + '</em>'; }
+function wnDate(s){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m) return '';
+  var d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()] + ' ' + d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+}
+function loadWhatsNew(user, guest){
+  var sec = document.getElementById('whatsNew'); sec.style.display = 'none';
+  var now = new Date(), today = wnDay(now), cut = wnDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
+  var pPosts = db.collection('training_posts').where('date', '>=', cut).orderBy('date', 'desc').limit(5).get()
+    .then(function(s){ return s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }).filter(function(p){ return p.published !== false && p.title; }); })
+    .catch(function(){ return []; });
+  var pRota = guest ? Promise.resolve(null) : db.collection('home_updates').doc('rota').get()
+    .then(function(d){ var v = d.exists ? d.data() : null; return (v && v.day === today) ? v : null; })
+    .catch(function(){ return null; });
+  Promise.all([pPosts, pRota]).then(function(r){ WN.posts = r[0]; WN.today = today; WN.cur = 0; renderWhatsNew(r[1]); });
+}
+function renderWhatsNew(rota){
+  var sec = document.getElementById('whatsNew'), rn = document.getElementById('wnRota'), car = document.getElementById('wnCar');
+  if (rota) { rn.style.display = ''; rn.querySelector('a').href = 'operations/rota.html' + (/^\d{4}-\d{2}-\d{2}$/.test(rota.monday || '') ? '#' + rota.monday : ''); }
+  else rn.style.display = 'none';
+  var P = WN.posts;
+  if (P.length) {
+    car.style.display = '';
+    document.getElementById('wnSlides').innerHTML = P.map(function(p, i){
+      return '<div class="wn-slide' + (i === 0 ? ' on' : '') + '" data-i="' + i + '" aria-hidden="' + (i !== 0) + '"><div class="ph"></div><div class="wn-tx"><div>' +
+        '<span class="wn-pk">' + (p.date === WN.today ? "Today's training" : 'Training') + (p.date ? ' &middot; ' + wnEsc(wnDate(p.date)) : '') + '</span>' +
+        '<h3>' + wnTitle(p.title) + '</h3><p>' + wnEsc(wnPlain(p.summary)) + '</p></div>' +
+        '<a class="wn-more" href="training.html#p=' + encodeURIComponent(p.id) + '">See more &rarr;</a></div></div>';
+    }).join('');
+    P.forEach(function(p, i){
+      if (/^(data:image\/|https?:\/\/)/i.test(String(p.photo || ''))) document.querySelectorAll('#wnSlides .ph')[i].style.backgroundImage = 'url("' + String(p.photo).replace(/"/g, '%22') + '")';
+    });
+    document.getElementById('wnDots').innerHTML = P.map(function(p, i){ return '<button type="button" data-go="' + i + '" class="' + (i === 0 ? 'on' : '') + '" aria-label="Post ' + (i + 1) + '"></button>'; }).join('');
+    document.getElementById('wnCtl').style.display = P.length > 1 ? '' : 'none';
+    wnArrows();
+  } else car.style.display = 'none';
+  sec.style.display = (rota || P.length) ? '' : 'none';
+}
+function wnArrows(){ document.getElementById('wnPrev').disabled = WN.cur <= 0; document.getElementById('wnNext').disabled = WN.cur >= WN.posts.length - 1; }
+function wnGo(n){
+  if (n < 0 || n >= WN.posts.length || n === WN.cur) return;
+  var back = n < WN.cur, slides = document.getElementById('wnSlides').children;
+  for (var i = 0; i < slides.length; i++) {
+    slides[i].classList.toggle('back-dir', i !== n && back);
+    slides[i].classList.toggle('on', i === n);
+    slides[i].setAttribute('aria-hidden', i !== n);
+  }
+  [].forEach.call(document.getElementById('wnDots').children, function(b, i){ b.classList.toggle('on', i === n); });
+  WN.cur = n; wnArrows();
+}
+(function(){
+  var car = document.getElementById('wnCar'), tx = null;
+  document.getElementById('wnPrev').onclick = function(){ wnGo(WN.cur - 1); };
+  document.getElementById('wnNext').onclick = function(){ wnGo(WN.cur + 1); };
+  car.addEventListener('click', function(e){ var g = e.target.closest && e.target.closest('[data-go]'); if (g) wnGo(+g.getAttribute('data-go')); });
+  car.addEventListener('touchstart', function(e){ tx = e.touches[0].clientX; }, { passive: true });
+  car.addEventListener('touchend', function(e){ if (tx == null) return; var dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) wnGo(WN.cur + (dx < 0 ? 1 : -1)); }, { passive: true });
+})();
 
 // ── Auth State Listener ───────────────────────────────────────────
 auth.onAuthStateChanged((user) => {
@@ -562,6 +684,7 @@ auth.onAuthStateChanged((user) => {
     logAccess(user, 'page_view', 'index.html');
 
     var guest = isPetrusGuest(user);
+    loadWhatsNew(user, guest);
 
     // Buttons: everyone sees all (access enforced on target page) EXCEPT guest,
     // who only sees Training; the rest are hidden for guest.
@@ -606,6 +729,7 @@ auth.onAuthStateChanged((user) => {
   } else {
     status.style.display = 'none';
     document.getElementById('greeting').textContent = 'Welcome.';
+    document.getElementById('whatsNew').style.display = 'none';
     nav.style.display = 'none';
     notesPanel.style.display = 'none';
     loginPrompt.style.display = 'block';

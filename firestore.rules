@@ -154,11 +154,11 @@ service cloud.firestore {
     // main = full team table (incl. min/max hours) -> Operations only.
     // public = names / teams / order only -> whole team (staff view of the rota).
     match /rota2_config/{docId} {
-      allow read: if canViewRota();   // Fiorella, Milena, Orson, Liza and Doriane (view only) open the rota (the 'public' staff copy is no longer served)
+      allow read: if canViewRota() || (docId == 'public' && isTeam());   // 'public' = names/teams only, for the team's read-only rota view
       allow write: if canEditRota();
     }
     match /rota2_weeks/{weekId} {
-      allow read: if canViewRota();   // same people; the rest of the team has no access
+      allow read: if isTeam();   // the whole team can LOOK at the weekly rota (read-only); only Fiorella and Milena write
       allow write: if canEditRotaWeeks();
     }
 
@@ -178,6 +178,13 @@ service cloud.firestore {
     match /somm_orders/{docId}           { allow read, write: if signedIn(); }
     match /product_catalog/{docId}       { allow read, write: if signedIn(); }
     match /viniv_reports/{docId}         { allow read, write: if signedIn(); }
+
+    // Home page updates (collection home_updates, doc 'rota'): "Let the team know" in the rota. The team reads it;
+    // Fiorella and Milena (who edit the rota weeks) write it.
+    match /home_updates/{docId} {
+      allow read: if isTeam();
+      allow write: if canEditRotaWeeks();
+    }
 
     // Everything else stays locked unless explicitly allowed above.
     // Training posts (training.html, collection training_posts): any signed-in user can read; only Fiorella can write.
