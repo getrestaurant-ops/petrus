@@ -1012,7 +1012,7 @@ function renderTabs(){
   const suppOn = !!(M.gs && !M.ev), supps = suppOn ? vs.filter(v => v.opt && v.opt.supp) : [];
   const srcs = [{ id:'base', name:'Normal' }].concat(vs.filter(v => !isKeep(v) && !(v.opt && v.opt.supp)).map(v => ({ id:v.id, name:v.name || 'Variant' })));
   const opts = srcs.map(x => `<option value="${esc(x.id)}"${x.id === src ? ' selected' : ''}>${esc(x.name)}</option>`).join('')
-    + (canEdit && kind !== 'lunch' ? '<option value="__add">+ Add ' + (kind === 'cheese' ? 'version' : 'dietary') + '\u2026</option>' : '');
+    + (canEdit ? '<option value="__add">+ Add ' + (kind === 'cheese' ? 'version' : 'dietary') + '\u2026</option>' : '');
   const menuWord = M.gs ? 'Guest Sheet' : SHEET_NAME.menu;
   let sheets = ['menu'].concat(tast ? ['guest'] : []).concat(disp ? ['display'] : []).filter(k => k === 'menu' || canEdit || guestOf(src, k));
   let sopts = sheets.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${k === 'menu' ? menuWord : SHEET_NAME[k]}${k === 'menu' || guestOf(src, k) ? '' : ' (create)'}</option>`).join('');
