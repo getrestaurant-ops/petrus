@@ -580,6 +580,7 @@ function resolveMenu(m, vv){
     r.sections.forEach(s => { if(s.type === 'pairings') s.items = (s.items || []).filter(x => !o.hideP[x.id]); });
     r.sections = r.sections.filter(s => !(s.type === 'pairings' && !s.items.some(x => x.n || x.p)));
   }
+  if(isKeep(v) && sheetOf(v) === 'guest') r.sections.forEach(s => { if(s.type === 'pairings') s.items = (s.items || []).map(x => Object.assign({}, x, { p:'' })); });   // the guest copy never shows the pairing price
   if(o.hideNotes) r.notes = '';
   r.sections = r.sections.map(s => {
     const c = clone(s), vs = v.secs && v.secs[s.id];
@@ -1159,6 +1160,15 @@ function pgCard(v){
   M.sections.forEach(s => { if(s.type === 'pairings') (s.items || []).forEach(x => { if(x.n || x.p) items.push(x); }); });
   if(!items.length) return '';
   const o = v.opt;
+  if(isKeep(v) && sheetOf(v) === 'guest'){
+    // Guest copy: one pairing at a time. Choosing it prints it (without its price) and fills the wines under the dishes.
+    const shown = items.filter(x => !(o.hideP && o.hideP[x.id]));
+    const cur = shown.length === 0 ? '' : shown.length === 1 ? shown[0].id : null;
+    const row = (id, label) => `<label class="tg" style="display:block;margin:6px 0"><input type="radio" name="pgpick" ${cur === id ? 'checked' : ''} onchange="vPickPairing('${id}')"> ${esc(label)}</label>`;
+    return `<div class="vh"><div class="lbl">Wine pairing</div>
+    <p>One pairing at a time. Its wines are filled in under the dishes.</p>
+    ${items.map(x => row(x.id, x.n)).join('')}${row('', 'No pairing')}</div>`;
+  }
   return `<div class="vh"><div class="lbl">Wine pairings in the print</div>
     <p>Tick the pairings to print. The ones not ticked are hidden, and nothing needs deleting.</p>
     ${items.map(x => `<div style="display:flex;align-items:center;gap:10px;margin:5px 0"><label class="tg" style="flex:1"><input type="checkbox" ${o.hideP && o.hideP[x.id] ? '' : 'checked'} onchange="vHideP('${x.id}',!this.checked)"> ${esc(x.n)}</label>${isKeep(v) && kindOf(M) === 'tasting' && pgKey(x.n) ? `<button type="button" class="mini" onclick="fillWines('${x.id}')" title="Fill the wine under each dish from Wine Department > Wine Pairings">Fill wines</button>` : ''}</div>`).join('')}
@@ -1193,10 +1203,10 @@ function gsCard(v){
   const chk = (k, label) => `<label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${m[k] ? 'checked' : ''} onchange="mSet('${k}',this.checked,true)"> ${label}</label>`;
   const txt = (k, ph) => `<input class="in" value="${esc(m[k] || '')}" placeholder="${ph}" oninput="mSet('${k}',this.value,false)">`;
   const dctl = `${chk('dateOn', 'Date under the title')}${m.dateOn ? `<div style="display:flex;gap:10px;align-items:center;margin:2px 0 6px 24px;flex-wrap:wrap"><input type="date" class="in" style="width:auto" value="${esc(m.dateVal || '')}" onchange="mSet('dateVal',this.value,false)"><label class="tg"><input type="checkbox" ${m.dateYear ? 'checked' : ''} onchange="mSet('dateYear',this.checked,false)"> Show the year</label></div><p class="hint" style="margin:0 0 6px 24px">Leave the date empty to print the date of the day, whenever you print.</p>` : ''}`;
-  const btn = (key, label) => `<button type="button" class="mini" onclick="fillWinesKey('${key}','${esc(label)}')">${esc(label)}</button>`;
+  const pick = (key, label) => `<label class="tg" style="display:block;margin:5px 0"><input type="radio" name="gspick" ${M.wpChoice === key ? 'checked' : ''} onchange="gsPick('${key}','${esc(label)}')"> ${esc(label)}</label>`;
   return `<div class="card"><div class="ch"><div class="tt"><span class="fixed">Wines under the dishes</span></div></div>
-    ${M.ev ? `<p class="hint" style="margin:0 0 8px">Write the wine under each dish. Type to search the wines saved in Wine Department &gt; Wine Pairings, or write a new one.</p>` : `<p class="hint" style="margin:0 0 8px">Fill every dish from the lists in Wine Department &gt; Wine Pairings, then change any wine by hand. The first course and the sorbet get no wine.</p>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${btn('matching', 'Kitchen Table wines')}${btn('connoisseur', 'The Connoisseur')}${btn('indulgence', 'The Indulgence')}${btn('nonalc', 'Non-alcoholic')}${btn('3wines', '3 Wines')}</div>`}
+    ${M.ev ? `<p class="hint" style="margin:0 0 8px">Write the wine under each dish. Type to search the wines saved in Wine Department &gt; Wine Pairings, or write a new one.</p>` : `<p class="hint" style="margin:0 0 8px">Choose one pairing: its wines are filled in under the dishes from Wine Department &gt; Wine Pairings. You can still change any wine by hand. The first course and the sorbet get no wine.</p>
+    <div>${pick('matching', 'Kitchen Table wines')}${pick('connoisseur', 'The Connoisseur')}${pick('indulgence', 'The Indulgence')}${pick('nonalc', 'Non-alcoholic')}${pick('3wines', '3 Wines')}</div>`}
     <div class="lbl" style="margin:14px 0 4px">Logo and signature</div>
     <label class="tg" style="display:block;margin:6px 0"><input type="checkbox" ${m.hidePrice ? '' : 'checked'} onchange="mSet('hidePrice',!this.checked,true)"> Show the menu price</label>
     ${chk('showLogo', 'Logo at the top')}
@@ -1207,11 +1217,33 @@ function gsCard(v){
     ${m.sigOn ? `<div style="display:grid;gap:6px;margin-top:4px">${txt('sigName', 'Name')}${txt('sigTitle', 'Title')}</div>` : ''}
     ${dctl}</div>`;
 }
+// Guest copy: pick the pairing. Only that one prints, and its wines are written under the dishes.
+async function vPickPairing(id){
+  const v = activeVariant(M); if(!v) return;
+  let item = null; const all = [];
+  M.sections.forEach(s => { if(s.type === 'pairings') (s.items || []).forEach(x => { all.push(x); if(x.id === id) item = x; }); });
+  const key = item ? pgKey(item.n) : '';
+  const hasWines = Object.keys(v.secs || {}).some(k => (v.secs[k].list || []).some(d => d && d.wine));
+  if(key && hasWines && !window.confirm('Replace the wines written in this version with the wines of "' + item.n + '"?')){ renderVarForm(); return; }
+  v.opt.hideP = {}; all.forEach(x => { if(x.id !== id) v.opt.hideP[x.id] = true; });
+  setDirty(true);
+  if(key) await fillWinesKey(key, item.n, true);
+  renderVarForm(); drawPreviewNow();
+}
+// Kitchen Table guest sheet: same idea, the chosen pairing fills the wines.
+async function gsPick(key, label){
+  const v = activeVariant(M), dishes = [];
+  M.sections.forEach(s => { if(s.type !== 'dishes') return; if(!v) s.dishes.forEach(d => dishes.push(d)); else if(v.secs[s.id]) v.secs[s.id].list.forEach(d => dishes.push(d)); });
+  if(dishes.some(d => d.wine) && !window.confirm('Replace the wines written in this version with "' + label + '"?')){ renderForm(); return; }
+  M.wpChoice = key; setDirty(true);
+  await fillWinesKey(key, label, true);
+  renderForm(); drawPreviewNow();
+}
 async function fillWines(itemId){
   let item = null; M.sections.forEach(s => { if(s.type === 'pairings') (s.items || []).forEach(x => { if(x.id === itemId) item = x; }); });
   if(item) return fillWinesKey(pgKey(item.n), item.n);
 }
-async function fillWinesKey(key, label){
+async function fillWinesKey(key, label, skipConfirm){
   const v = activeVariant(M), mk = M.gs ? 'kitchentable' : menuKey();
   if(!key) return;
   if(!mk && (key === 'matching' || key === '3wines')){ toast('Name the menu Prestige, Discovery or Kitchen Table so its wines can be found.'); return; }
@@ -1224,7 +1256,7 @@ async function fillWinesKey(key, label){
   M.sections.forEach(s => { if(s.type !== 'dishes') return; if(!v) s.dishes.forEach(d => dishes.push(d)); else if(v.secs[s.id]) v.secs[s.id].list.forEach(d => dishes.push(d)); });
   const wd = dishes.filter((d, i) => i > 0 && !/sorbet/i.test(d.n || ''));   // the first course and the sorbet have no wine
   if(wd.length < 3){ toast('This menu has too few courses to place the wines.'); return; }
-  if(dishes.some(d => d.wine) && !window.confirm('Replace the wines already written in this version?')) return;
+  if(!skipConfirm && dishes.some(d => d.wine) && !window.confirm('Replace the wines already written in this version?')) return;
   dishes.forEach(d => { d.wine = ''; d.winePrice = ''; d.hideWine = false; });
   const text = w => [wineLine(w || {}, 0), wineLine(w || {}, 1)].filter(Boolean).join(' / ');
   if(key === '3wines'){
