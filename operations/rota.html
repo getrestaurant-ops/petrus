@@ -34,6 +34,8 @@ button,input,select{font-family:var(--font)}
 .btn.blue{background:var(--blue)}
 .btn.gold{background:var(--gold)}
 .btn.green{background:#25D366}
+.btn.vis-on{background:#2e7d32}
+.btn.vis-off{background:#8a8f98}
 .btn.grey{background:var(--grey)}
 .btn.light{background:#fff;color:var(--navy);border:1px solid var(--line)}
 .btn:disabled{opacity:.45;cursor:default;filter:none}
@@ -348,7 +350,7 @@ var CFG = db.collection('rota2_config').doc('main');
 var CFG_PUBLIC = db.collection('rota2_config').doc('public');   // team list WITHOUT min/max hours (for the staff view)
 var WEEKS = db.collection('rota2_weeks');
 
-var S = { user:null, canEdit:false, cfg:null, weeks:{}, view:'index', mon:null, unsub:null, pendingRender:false };
+var S = { user:null, canEdit:false, cfg:null, weeks:{}, known:{}, view:'index', mon:null, unsub:null, pendingRender:false };
 
 /* ---------------------------------------------------------------- dates */
 function pad(n){ return (n<10?'0':'')+n; }
@@ -563,7 +565,8 @@ function loadRange(){
   });
 }
 function loadWeek(monStr){
-  return WEEKS.doc(monStr).get().then(function(d){ if(d.exists) S.weeks[monStr]=d.data(); else delete S.weeks[monStr]; return S.weeks[monStr]; });
+  return WEEKS.doc(monStr).get().then(function(d){ if(d.exists) S.weeks[monStr]=d.data(); else delete S.weeks[monStr]; S.known[monStr]=true; return S.weeks[monStr]; })
+    .catch(function(err){ delete S.weeks[monStr]; S.known[monStr]=true; if(!S.staff) throw err; return null; });   // staff: a week the team may not see is simply "not published"
 }
 function watchWeek(monStr){
   if(S.unsub){ S.unsub(); S.unsub=null; }
@@ -573,7 +576,7 @@ function watchWeek(monStr){
     if(S.view==='week' && S.mon===monStr){
       if(isEditing()) S.pendingRender=true; else renderWeek();
     }
-  }, function(){});
+  }, function(){ if(S.staff){ delete S.weeks[monStr]; S.known[monStr]=true; if(S.view==='week' && S.mon===monStr) renderWeek(); } });
 }
 function isEditing(){ if(TP && TP.el) return true; var a=document.activeElement; return a && a.classList && a.classList.contains('t'); }
 document.addEventListener('focusout',function(){ setTimeout(function(){ if(S.pendingRender && !isEditing()){ S.pendingRender=false; if(S.view==='week') renderWeek(true); } },0); });
@@ -761,7 +764,8 @@ function renderStaffWeek(){
   h+='<div class="bar"><button class="btn blue" data-a="prev">&laquo; Prev</button>'+
      '<button class="btn" data-a="thisweek">This week</button>'+
      '<button class="btn blue" data-a="next">Next &raquo;</button></div>';
-  h+='<div class="scroll">'+rotaTable(m,{edit:false,print:true})+
+  if(!S.weeks[S.mon]) h+='<div class="mclosed">'+(S.known[S.mon]?'This week has not been published yet.':'Loading\u2026')+'</div>';
+  else h+='<div class="scroll">'+rotaTable(m,{edit:false,print:true})+
      '<div class="credit" style="width:'+(150+7*124)+'px">'+CREDIT+'</div></div>';
   var app=document.getElementById('app'); app.innerHTML=h;
   bindBar(app);
@@ -781,7 +785,7 @@ function renderWeek(keepFocus){
      '<button class="btn blue" data-a="next">Next &raquo;</button><span class="gap"></span>'+
      '<button class="btn" data-a="print">Print / PDF</button>'+
      (S.noIndex?'<button class="btn blue" data-a="month">Export month PDF</button>':'')+'<span class="gap"></span>'+
-     (S.canEdit?'<button class="btn blue" data-a="copy">Copy previous week</button><button class="btn gold" data-a="monday">Monday on/off</button><button class="btn" data-a="notify" title="Tell the team on the home page that the rota has changed">Let the team know</button><span class="gap"></span>':'')+
+     (S.canEdit?'<button class="btn blue" data-a="copy">Copy previous week</button><button class="btn gold" data-a="monday">Monday on/off</button><button class="btn" data-a="notify" title="Tell the team on the home page that the rota has changed">Let the team know</button><button class="btn '+(isVis(S.mon)?'vis-on':'vis-off')+'" data-a="visible" title="Choose whether the team can open this week">Team can see this week: '+(isVis(S.mon)?'YES':'NO')+'</button><span class="gap"></span>':'')+
      '<button class="btn home" data-a="home" title="Open HOME GRRG (Workvivo)"><img src="home-grrg.png" alt="HOME"></button>'+
      (S.isOwner?'<button class="btn green" data-a="wa" title="Send the whole week as an image">WhatsApp</button>':'')+
      '</div>';
@@ -1107,23 +1111,41 @@ function act(a){
   if(a==='copy') return copyPrevious();
   if(a==='monday') return mondayToggle();
   if(a==='notify') return notifyTeam();
+  if(a==='visible') return toggleVisible();
   if(a==='wa'){ if(!S.isOwner) return; return weekImage(); }          // WhatsApp: Fiorella only (whole week as an image)
   if(a==='watoday'){ if(!S.isOwner) return; return whatsappToday(); }
   if(a==='month') return monthDialog();
   if(a==='addp'){ S.cfg.team=S.cfg.team||[]; var t=teamOrderList()[0]||'OTHER'; S.cfg.team.push({name:'New person',team:t,active:true,type:'Staff',order:99,min:'',max:''}); saveCfgSoon(); return renderIndex(); }
   if(a==='addt'){ S.cfg.teamOrder=S.cfg.teamOrder||[]; S.cfg.teamOrder.push({team:'NEW TEAM',order:(S.cfg.teamOrder.length+1)}); saveCfgSoon(); return renderIndex(); }
 }
-/* "Let the team know": the home page shows everyone, for the rest of today, that the rota has been updated (with a button to view it). */
+/* Each week has a switch: only weeks marked "Team can see this week" can be opened by the rest of the team (enforced in firestore.rules). */
+function isVis(mon){ var w=S.weeks[mon]; return !!(w && w.teamVisible); }
+function setVisible(mon,on){
+  return WEEKS.doc(mon).set(Object.assign({ monday:mon, teamVisible:on }, stamp()), { merge:true }).then(function(){ ensureWeekLocal(mon).teamVisible=on; });
+}
+function weekLabel(mon){ return fmtDay(parseYmd(mon))+' - '+fmtDay(addDays(parseYmd(mon),6)); }
+function toggleVisible(){
+  if(!S.canEdit) return;
+  var mon=S.mon, on=!isVis(mon);
+  confirmDlg(on?'Show this week to the team?':'Hide this week from the team?',
+    on?('Everyone on the team will be able to open the rota of '+weekLabel(mon)+' (read only).'):('The team will no longer be able to open the rota of '+weekLabel(mon)+'.'),
+    on?'Show to the team':'Hide it', function(){
+      setVisible(mon,on).then(function(){ toast(on?'The team can now see this week.':'The team can no longer see this week.'); if(S.view==='week' && S.mon===mon) renderWeek(false); })
+        .catch(function(err){ toast('Could not save: '+(err&&err.message||err),true); });
+    });
+}
+/* "Let the team know": the home page shows everyone, for the rest of today, that the rota has been updated (with a button to view it).
+   If the week is not visible to the team yet, it is made visible first so the button leads somewhere. */
 function notifyTeam(){
   if(!S.canEdit) return;
-  var mon=S.mon, sun=addDays(parseYmd(mon),6);
-  confirmDlg('Let the team know?','The home page will tell everyone today that the rota of '+fmtDay(parseYmd(mon))+' - '+fmtDay(sun)+' has been updated, with a button to view it.\nThey can only look at it; nothing can be changed.','Let them know',function(){
-    db.collection('home_updates').doc('rota').set({ kind:'rota', day:ymd(today()), monday:mon, by:(S.user&&S.user.email)||'', at:firebase.firestore.FieldValue.serverTimestamp() })
-      .then(function(){ toast('Done. The team will see it on the home page today.'); })
+  var mon=S.mon, vis=isVis(mon);
+  confirmDlg('Let the team know?','The home page will tell everyone today that the rota of '+weekLabel(mon)+' has been updated, with a button to view it.'+(vis?'':'\nThis week is not visible to the team yet: it will be shown to them now.')+'\nThey can only look at it; nothing can be changed.','Let them know',function(){
+    (vis?Promise.resolve():setVisible(mon,true))
+      .then(function(){ return db.collection('home_updates').doc('rota').set({ kind:'rota', day:ymd(today()), monday:mon, by:(S.user&&S.user.email)||'', at:firebase.firestore.FieldValue.serverTimestamp() }); })
+      .then(function(){ toast('Done. The team will see it on the home page today.'); if(S.view==='week' && S.mon===mon) renderWeek(false); })
       .catch(function(err){ toast('Could not send: '+(err&&err.message||err),true); });
   });
-}
-function goIndex(){
+}function goIndex(){
   if(S.noIndex) return act('thisweek');               // week editors have no Index
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
   loadRange().then(renderIndex, renderIndex);
@@ -1140,7 +1162,7 @@ function copyPrevious(){
       Object.keys(p.e).forEach(function(k){ var x=p.e[k], pp=personByName(x.name); if(pp && (pp.archived || (pp.end && String(pp.end) < mon))) return; e[k]={ name:x.name, team:x.team, seq:x.seq, v:(x.v||blank14()).slice() }; });
       var info={ covers:((w.info&&w.info.covers)||blank14()).slice(), tables:((w.info&&w.info.tables)||blank14()).slice(), kt:((w.info&&w.info.kt)||blank14()).slice() };
       w.e=e; w.info=info;
-      write(mon,{ monday:mon, mondayOpen:!!w.mondayOpen, info:info, e:e, tasks:(w.tasks||{}) },false).then(function(){ renderWeek(false); });
+      write(mon,{ monday:mon, mondayOpen:!!w.mondayOpen, info:info, e:e, tasks:(w.tasks||{}), teamVisible:!!w.teamVisible },false).then(function(){ renderWeek(false); });
       renderWeek(false);
     });
   });

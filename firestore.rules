@@ -158,7 +158,8 @@ service cloud.firestore {
       allow write: if canEditRota();
     }
     match /rota2_weeks/{weekId} {
-      allow read: if isTeam();   // the whole team can LOOK at the weekly rota (read-only); only Fiorella and Milena write
+      // The team can only open a week that Fiorella/Milena marked "Team can see this week" (field teamVisible); the viewers above see all weeks.
+      allow read: if canViewRota() || (isTeam() && resource != null && resource.data.get('teamVisible', false) == true);
       allow write: if canEditRotaWeeks();
     }
 
