@@ -1,0 +1,1 @@
+﻿Carlito (metric-compatible with Calibri), Tangerine and Questrial are free fonts under the SIL Open Font License 1.1 (https://openfontlicense.org). They are copied unchanged from github.com/google/fonts (ofl/carlito, ofl/tangerine, ofl/questrial).
