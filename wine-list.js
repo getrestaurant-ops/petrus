@@ -508,16 +508,50 @@ function toast(msg,undo){
 }
 /* ── put a parked wine back: choose its section ── */
 let plWine=null,plPick=null;
+/* The sections, in one tidy order: Format › Country › Region › Appellation (worked out from the headings; the printed list is not touched) */
+const COUNTRIES=new Set(['france','italy','germany','austria','spain','hungary','slovenia','slovakia','portugal','australia','new zealand','south africa','argentina','chile','japan','u.s.a','usa','canada','greece','england']);
+const isCountry=t=>COUNTRIES.has(String(t).trim().toLowerCase().replace(/\.$/,''));
+function nice(t){
+  t=String(t).trim().replace(/\s+/g,' ');
+  if(t!==t.toUpperCase()||!/[A-ZÀ-Ý]/.test(t))return t;
+  if(/^U\.?S\.?A\.?$/.test(t))return 'U.S.A.';
+  return t.toLowerCase().replace(/(^|[\s\-'’(])(\S)/g,(m,a,c)=>a+c.toUpperCase()).replace(/(.)\s(De|Du|Des|La|Le|Les|Di|Del|Della|Et|Of|And|Y|D')(?=\s)/g,(m,c,w)=>c+' '+w.toLowerCase()).replace(/\b(Nv|Mv|Ml|Cl)\b/g,m=>m.toUpperCase());
+}
+function sheetFmt(sh){
+  const id=sh.id;
+  if(/^(btg|petrusbtg)/.test(id))return'By the glass';
+  if(id==='champagne')return'Champagne';if(id==='sparkling')return'Sparkling';
+  if(id==='halves')return'Half bottles';if(id==='magnums')return'Magnums';
+  if(/^w-/.test(id))return'White';if(id==='rose')return'Rosé';if(/^r-/.test(id))return'Red';
+  if(id==='sweet')return'Sweet';if(id==='fortified')return'Fortified';
+  return String(sh.title).split(' · ')[0];
+}
 function places(){
   const r=[];
   DATA.sheets.forEach((sh,si)=>{
     if(sh.frozen||sh.index)return;
-    let t='',a='',b='';
+    const base=sheetFmt(sh),colour=sh.id==='halves'||sh.id==='magnums',glass=/^(btg|btg2|champagne|sparkling)$/.test(sh.id);
+    const tp=String(sh.title).split(' · ');
+    let fmt=base,country=(sh.id==='champagne')?'France':((/^(w|r)-/.test(sh.id)&&tp.length>=2&&isCountry(tp[1]))?nice(tp[1]):''),chain=[],h1=null,h2=null;
     sh.items.forEach((x,ii)=>{
       if(!(x.t in LV)||x.t==='cat')return;
-      if(x.t==='title'&&!x.sub){t=x.text;a='';b=''}else if(x.t==='title'){a=x.text;b=''}else if(x.t==='h1'){a=x.text;b=''}else{b=x.text}
-      const lab=[t,a,b].filter(Boolean).filter((v,i,ar)=>ar.indexOf(v)===i);
-      r.push({si,ii,sheet:sh.title,lab:lab.join(' › '),lv:Math.ceil(lvl(x))});
+      const raw=x.text,tx=nice(raw);let emit=true;
+      if(colour&&x.t==='title'){
+        const c=(raw.match(/champagne|white|red|ros/i)||[''])[0].toLowerCase();
+        fmt=base+(c?' · '+({champagne:'Champagne',white:'White',red:'Red',ros:'Rosé'}[c]):'');country='';chain=[];h1=h2=null;
+      }else if(isCountry(raw)&&(x.t==='title'||colour||x.t==='h1'||x.t==='h3')){
+        country=tx;chain=[];h1=h2=null;
+      }else if(x.t==='title'){
+        if(glass||x.text.toLowerCase()===fmt.toLowerCase()||/^(wines by the glass|sweet|fortified)$/i.test(raw)){chain=[];h1=h2=null}
+        else{h2=null;chain=h1?[h1,tx]:[tx]}
+        if(sh.id==='petrusbtg')chain=['Petrus'];
+      }else if(colour){chain=[tx]}
+      else if(x.t==='h1'){h1=tx;h2=null;chain=[tx]}
+      else if(x.t==='h2'){h2=tx;chain=h1?[h1,tx]:[tx]}
+      else{chain=[h1,h2,tx].filter(Boolean)}
+      const parts=[fmt].concat(country?[country]:[],chain).filter((v,i,ar)=>i===0||String(v).toLowerCase()!==String(ar[i-1]).toLowerCase());
+      if(parts.length===1){let direct=false;for(let j=ii+1;j<sh.items.length&&!(sh.items[j].t in LV);j++)if(sh.items[j].t==='wine'){direct=true;break}if(!direct)emit=false}
+      if(emit)r.push({si,ii,sheet:sh.title,fmt,parts,depth:parts.length-1,lab:parts.join(' › '),nm:parts[parts.length-1],name:raw,lv:parts.length-1});
     });
   });
   return r;
@@ -529,9 +563,9 @@ function openPlace(w){
 function drawPlaces(){
   const qq=$('plQ').value.toLowerCase();let last='',h='';
   places().forEach((p,i)=>{
-    if(qq&&!(p.sheet+' '+p.lab).toLowerCase().includes(qq))return;
-    if(p.sheet!==last){h+='<div class="pl-sh">'+esc(p.sheet)+'</div>';last=p.sheet}
-    h+='<div class="pl-row'+(plPick&&plPick.si===p.si&&plPick.ii===p.ii?' sel':'')+'" data-si="'+p.si+'" data-ii="'+p.ii+'" style="padding-left:'+(8+p.lv*14)+'px">'+esc(p.lab.split(' › ').pop())+'</div>';
+    if(qq&&!p.lab.toLowerCase().includes(qq))return;
+    if(p.fmt!==last){h+='<div class="pl-sh">'+esc(p.fmt)+'</div>';last=p.fmt}
+    h+='<div class="pl-row'+(plPick&&plPick.si===p.si&&plPick.ii===p.ii?' sel':'')+'" data-si="'+p.si+'" data-ii="'+p.ii+'" style="padding-left:'+(8+p.depth*14)+'px">'+esc(p.nm)+'</div>';
   });
   $('plList').innerHTML=h||'<div class="o-empty">No section matches.</div>';
 }
@@ -539,7 +573,7 @@ $('plQ').oninput=drawPlaces;
 $('plList').onclick=e=>{
   const r=e.target.closest('.pl-row');if(!r)return;
   plPick={si:+r.dataset.si,ii:+r.dataset.ii};drawPlaces();
-  const p=places().find(p=>p.si===plPick.si&&p.ii===plPick.ii);$('plSel').textContent=p.sheet+' › '+p.lab;$('plGo').disabled=false;
+  const p=places().find(p=>p.si===plPick.si&&p.ii===plPick.ii);$('plSel').textContent=p.lab;$('plGo').disabled=false;
 };
 $('plClose').onclick=()=>$('plOv').classList.remove('on');
 $('plGo').onclick=()=>{
@@ -1027,7 +1061,7 @@ function placeInsert(slot,w){
 }
 function openNewWine(){
   const pl=places();let pick=null,mode='wine',prev=null;
-  if(lastNewPlace)pick=pl.find(p=>p.si===lastNewPlace.si&&p.sheet===lastNewPlace.sheet&&p.lab===lastNewPlace.lab)||null;prev=pick;
+  if(lastNewPlace)pick=pl.find(p=>p.si===lastNewPlace.si&&p.ii===lastNewPlace.ii&&p.lab===lastNewPlace.lab)||null;prev=pick;
   const body='<div class="f"><label>Where</label><input class="fi" id="nwQ" autocomplete="off" placeholder="Type a country, region or appellation…"><div id="nwL" class="nw-list"></div></div>'
     +'<div id="nwSecBox"></div>'
     +'<div id="nwWine">'
@@ -1036,13 +1070,17 @@ function openNewWine(){
     +'<div class="nw-below" id="nwB"></div>'
     +'<div id="nwNoteBox"><a href="#" class="nw-lnk" id="nwNoteA">＋ Note</a></div></div>';
   const foot=()=>'<div class="fl"></div><div class="fr">'+fb('cancel','Cancel')+(mode==='wine'?fb('next','Add and next')+fb('save','Add wine',''):fb('mksec','Create section',''))+'</div>';
-  const near=(lab)=>{const s=String(lab).toLowerCase();return pl.filter(p=>(p.sheet+' '+p.lab).toLowerCase().includes(s))};
+  const near=(lab)=>{const s=String(lab).toLowerCase();return pl.filter(p=>p.lab.toLowerCase().includes(s))};
   const draw=()=>{
     const q=$('nwQ').value.trim().toLowerCase();
     if(pick&&$('nwQ').value===pick.lab){$('nwL').innerHTML='';$('nwL').style.display='none';return}
-    let r=pl.filter(p=>!q||(p.sheet+' '+p.lab).toLowerCase().includes(q));
+    let r=pl.filter(p=>!q||p.lab.toLowerCase().includes(q));
     const tot=r.length;r=r.slice(0,40);
-    let h=r.map(p=>'<div class="pl-row" data-i="'+pl.indexOf(p)+'" style="padding-left:'+(8+p.lv*10)+'px"><span>'+esc(p.lab.split(' › ').pop())+'</span><small>'+esc(p.lab.split(' › ').slice(0,-1).join(' › ')||p.sheet)+'</small></div>').join('');
+    let last='',h='';
+    r.forEach(p=>{
+      if(p.fmt!==last){h+='<div class="pl-sh">'+esc(p.fmt)+'</div>';last=p.fmt}
+      h+='<div class="pl-row" data-i="'+pl.indexOf(p)+'" style="padding-left:'+(8+p.depth*14)+'px"><span>'+esc(p.nm)+'</span>'+(p.depth>1?'<small>'+esc(p.parts.slice(1,-1).join(' › '))+'</small>':'')+'</div>';
+    });
     if(tot>r.length)h+='<div class="o-empty">Keep typing to narrow it down…</div>';
     if(q)h+='<div class="pl-row nw-new" data-new="1"><span>＋ Not in the list? Create “'+esc($('nwQ').value.trim())+'” as a new section</span></div>';
     $('nwL').innerHTML=h||'<div class="o-empty">Start typing.</div>';$('nwL').style.display='';
@@ -1060,7 +1098,12 @@ function openNewWine(){
   };
   const sec=()=>{
     mode='sec';const nmv=$('nwQ').value.trim();
-    const popt=pl.map((p,i)=>'<option value="'+i+'"'+(prev&&p===prev?' selected':'')+'>'+esc('\u00a0\u00a0'.repeat(p.lv)+p.lab.split(' › ').pop()+'  ·  '+p.sheet)+'</option>').join('');
+    let popt='',cf='';
+    pl.forEach((p,i)=>{
+      if(p.fmt!==cf){if(cf)popt+='</optgroup>';popt+='<optgroup label="'+esc(p.fmt)+'">';cf=p.fmt}
+      popt+='<option value="'+i+'"'+(prev&&p===prev?' selected':'')+'>'+esc('\u00a0\u00a0'.repeat(Math.max(0,p.depth-1))+(p.depth?p.parts.slice(1).join(' › '):p.nm))+'</option>';
+    });
+    if(cf)popt+='</optgroup>';
     $('nwSecBox').innerHTML='<div class="f"><label>New section name</label><input class="fi" id="nsN" value="'+esc(nmv)+'" autocomplete="off"></div>'
       +'<div class="f"><label>Next to this section</label><select class="fi" id="nsPar">'+popt+'</select></div>'
       +'<div class="f"><label>Placed</label><select class="fi" id="nsW"><option value="in">Inside it (a sub-section)</option><option value="after">After it, same level (e.g. a new country)</option></select></div>'
@@ -1091,7 +1134,7 @@ function openNewWine(){
       if(t==='title'||(t==='h1'&&/^(w|r)-/.test(DATA.sheets[pick.si].id)))h.ix={l:nm,v:t==='title'?1:0};
       snap();items.splice(at,0,h);persist(true);render();
       lastNewPlace=null;
-      const pl2=places();pick=pl2.find(p=>p.si===pick.si&&p.lab.split(' › ').pop()===nm)||null;
+      const pl2=places();pick=pl2.find(p=>p.si===pick.si&&p.name===nm)||null;
       mode='wine';$('nwQ').value=pick?pick.lab:'';showMode();draw();below();setTimeout(()=>$('nwN').focus(),30);
       toast('Section “'+nm+'” created',true);return;
     }
@@ -1102,8 +1145,8 @@ function openNewWine(){
       const w={t:'wine',id:newId(),name:nm,vintage:fmtVint($('nwV').value),price:fmtPrice($('nwP').value),mt:0};
       const nt=$('nwT')&&$('nwT').value.trim();if(nt)w.note=nt;const st=$('nwI')&&$('nwI').value.trim();if(st)w.star=st;
       snap();placeInsert(wineSlot(pick.si,pick.ii,w),w);persist(true);render();
-      lastNewPlace={si:pick.si,sheet:pick.sheet,lab:pick.lab};
-      toast('Added to “'+pick.lab.split(' › ').pop()+'”',true);
+      lastNewPlace={si:pick.si,ii:pick.ii,lab:pick.lab};
+      toast('Added to “'+pick.nm+'”',true);
       if(a==='save'){closeForm();return}
       $('nwN').value='';$('nwV').value='';$('nwP').value='';$('nwNoteBox').innerHTML='<a href="#" class="nw-lnk" id="nwNoteA">＋ Note</a>';
       below();$('nwN').focus();
@@ -1361,4 +1404,4 @@ $('bPdf').onclick=async()=>{
   finally{b.disabled=false;b.textContent=t}
 };
 
-window.__wl={makePdfFile,buildPdf,buildDocx,get LAYOUT(){return LAYOUT},get DATA(){return DATA},get hidden(){return hidden},ops:{moveRow,dupRow,moveBlock,moveToSheet,addSection,locate,undo,fmtPrice,fmtVint,genLetter,deriveLetter,genMatching,deriveMatching,wrapPt,ensureForms,openFront,openWineForm,openHeadForm,toggleOff,renderList,setView,showGuestPage,addWineTo,mfAct,readMF},enterGuest,exitGuest,openNewWine,get flipping(){return flipping},get gp(){return gp}};
+window.__wl={places,makePdfFile,buildPdf,buildDocx,get LAYOUT(){return LAYOUT},get DATA(){return DATA},get hidden(){return hidden},ops:{moveRow,dupRow,moveBlock,moveToSheet,addSection,locate,undo,fmtPrice,fmtVint,genLetter,deriveLetter,genMatching,deriveMatching,wrapPt,ensureForms,openFront,openWineForm,openHeadForm,toggleOff,renderList,setView,showGuestPage,addWineTo,mfAct,readMF},enterGuest,exitGuest,openNewWine,get flipping(){return flipping},get gp(){return gp}};
