@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wine List">
 <meta name="robots" content="noindex">
 <title>Wine List — Petrus</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -431,6 +434,7 @@ async function boot(){
   }catch(e){
     goLocal();const l=localLoad();if(l&&l.data&&l.data.version===2){DATA=l.data;hidden=new Set(l.hidden||[])}
   }
+  if(GUEST_ONLY){GUEST=true;gp=1;document.title='Petrus — Wine List'}
   start();
   dailyBackup();
 }
@@ -1441,8 +1445,16 @@ function showGuestPage(n){
 }
 function indexPage(){const s=SHEETS.find(x=>x.sh.index);return s?s.from:3}
 function enterGuest(){GUEST=true;gp=1;closeForm();render();window.scrollTo(0,0)}
-function exitGuest(){GUEST=false;render()}
-$('bGuest').onclick=enterGuest;$('gClose').onclick=exitGuest;
+const GUEST_ONLY=new URLSearchParams(location.search).get('guest')==='1';
+function exitGuest(){
+  if(GUEST_ONLY){if(window.opener){window.close();return}location.href='wine-list.html';return}
+  GUEST=false;render();
+}
+$('bGuest').onclick=()=>{
+  const w=window.open('wine-list.html?guest=1','petrusCatalogue');
+  if(!w)location.href='wine-list.html?guest=1';
+};
+$('gClose').onclick=exitGuest;
 $('gIx').onclick=()=>showGuestPage(indexPage());$('gPrev').onclick=()=>showGuestPage(gp-1);$('gNext').onclick=()=>showGuestPage(gp+1);
 let tx0=0,ty0=0;
 document.addEventListener('touchstart',e=>{if(GUEST){tx0=e.touches[0].clientX;ty0=e.touches[0].clientY}},{passive:true});
