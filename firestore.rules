@@ -187,9 +187,9 @@ service cloud.firestore {
       allow write: if canEditRotaWeeks();
     }
 
-    // Wine list (wine-list.html): wines and out-of-stock marks. Only Fiorella while it is in development.
+    // Wine list (wine-list.html): Fiorella and Milena read and edit it (also its daily backups and images).
     match /wine_list/{docId} {
-      allow read, write: if isFiorella();
+      allow read, write: if isFiorella() || (signedIn() && request.auth.token.email == 'milena@petrus.local');
     }
     // Everything else stays locked unless explicitly allowed above.
     // Training posts (training.html, collection training_posts): any signed-in user can read; only Fiorella can write.
