@@ -187,6 +187,10 @@ service cloud.firestore {
       allow write: if canEditRotaWeeks();
     }
 
+    // Wine list (wine-list.html): wines and out-of-stock marks. Only Fiorella while it is in development.
+    match /wine_list/{docId} {
+      allow read, write: if isFiorella();
+    }
     // Everything else stays locked unless explicitly allowed above.
     // Training posts (training.html, collection training_posts): any signed-in user can read; only Fiorella can write.
     match /training_posts/{postId} {
