@@ -556,7 +556,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('exOv').classList
 document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=async()=>{
   if(!canPick)return;
   const k=b.dataset.pick;
-  try{const h=await showDirectoryPicker({id:'wl-'+k,mode:'readwrite'});HANDLES[k]=h;await idbSet(k,h);showFolders()}catch(e){}
+  try{const h=await showDirectoryPicker({id:'wl-'+k,mode:'readwrite'});HANDLES[k]=h;await idbSet(k,h);showFolders();$('exRes').innerHTML='<span class="ok">Folder saved: '+esc(h.name)+'</span>'}catch(e){if(e&&e.name!=='AbortError')$('exRes').innerHTML='<span class="bad">The browser did not accept that folder: '+esc(e.message||e)+'. Try its sub-folder, or tell Fiorella.</span>'}
 });
 async function ensurePerm(h){
   if(!h)return false;
@@ -577,6 +577,8 @@ $('exGo').onclick=async()=>{
   const wantWord=$('cWord').checked,wantSp=$('cPdfSp').checked,wantIc=$('cPdfIc').checked;
   const res=$('exRes');
   if(!wantWord&&!wantSp&&!wantIc){res.innerHTML='<span class="bad">Tick at least one file.</span>';return}
+  if(canPick){const miss=[];if((wantWord||wantSp)&&!HANDLES.sp)miss.push('SharePoint');if(wantIc&&!HANDLES.ic)miss.push('iCloud');
+    if(miss.length){res.innerHTML='<span class="bad">Choose the '+miss.join(' and ')+' folder first (button Choose folder). Nothing was saved.</span>';return}}
   $('exGo').disabled=true;res.textContent='Preparing…';
   // ask for folder permission first, while the click is still fresh
   const okSp=(wantWord||wantSp)&&HANDLES.sp?await ensurePerm(HANDLES.sp):false;
@@ -589,7 +591,8 @@ $('exGo').onclick=async()=>{
     const out=async(label,h,ok,name,blob)=>{
       try{
         if(h&&ok){await writeTo(h,name,blob);lines.push('<span class="ok">✓ '+label+': '+esc(name)+'</span>')}
-        else{download(name,blob);lines.push('✓ '+label+': '+esc(name)+' downloaded'+(h&&!ok?' (folder permission was not granted)':''))}
+        else if(h&&!ok){lines.push('<span class="bad">✗ '+label+': '+esc(name)+' — folder permission was not granted. Press Export again and choose Allow.</span>')}
+        else{download(name,blob);lines.push('✓ '+label+': '+esc(name)+' downloaded (this browser cannot save to a folder)')}
       }catch(e){lines.push('<span class="bad">✗ '+label+': '+esc(name)+' — '+esc(e.message||e)+'</span>')}
     };
     if(wantWord)await out('Word → SharePoint',HANDLES.sp,okSp,FILE_BASE+'.docx',doc);
