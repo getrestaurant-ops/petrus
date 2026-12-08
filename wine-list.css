@@ -160,8 +160,9 @@ body.measure .pagepane{display:block!important}
 #tabs button{flex:1;border:0;background:none;padding:14px 8px;font:500 14px var(--sans);color:#8b865c;cursor:pointer;border-bottom:2px solid transparent}
 #tabs button.on{color:var(--ink);border-bottom-color:var(--olive)}
 #tabs b{background:var(--olive);color:#fff;border-radius:99px;font:600 11px var(--sans);padding:2px 7px;margin-left:6px}
-.lsearch{padding:12px 16px 4px}
-.lsearch input{width:100%;border:1px solid var(--line);border-radius:99px;padding:11px 16px;font:400 15px var(--sans);outline:none;background:#fff}
+.lsearch{padding:12px 16px 4px;display:flex;gap:8px;align-items:center}
+.lsearch .btn{flex:none;padding:11px 16px}
+.lsearch input{flex:1;min-width:0;width:100%;border:1px solid var(--line);border-radius:99px;padding:11px 16px;font:400 15px var(--sans);outline:none;background:#fff}
 .lsearch input:focus{border-color:var(--olive)}
 #listBody{padding:0 16px 90px}
 .cap2{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--olive-d);margin:16px 0 6px}
@@ -270,3 +271,24 @@ body.guest .gbar{display:flex}
 body[data-mode=catalogue] .guestbar{display:none!important}
 body.guest #pubBox{display:none}
 @media (max-width:900px){.pubbox{margin-top:10px;padding:10px}.pubbox .btn{width:auto}.pubnote{margin-top:6px}}
+
+/* page turn in the guest catalogue */
+body.guest #papers.flip{display:grid;place-items:center;perspective:2600px;perspective-origin:50% 45%}
+body.guest #papers.flip .paper.turn,body.guest #papers.flip .paper.under{display:block!important;grid-area:1/1;transform-origin:left center}
+#papers.flip .paper.under{z-index:1}
+#papers.flip .paper.turn{z-index:3;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
+#papers.flip .paper.turn::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(35,33,15,0) 40%,rgba(35,33,15,.22));opacity:0}
+#papers.flip .paper.under::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(35,33,15,.32),rgba(35,33,15,0) 62%)}
+#papers.flip.fwd .paper.turn{animation:turnFwd .72s cubic-bezier(.55,.06,.25,1) forwards}
+#papers.flip.fwd .paper.turn::before{animation:faceIn .72s ease-in forwards}
+#papers.flip.fwd .paper.under::after{animation:shadeOut .72s ease-in forwards}
+#papers.flip.back .paper.turn{animation:turnBack .72s cubic-bezier(.25,.06,.55,1) forwards}
+#papers.flip.back .paper.turn::before{animation:faceOut .72s ease-out forwards}
+#papers.flip.back .paper.under::after{animation:shadeIn .72s ease-out forwards}
+@keyframes turnFwd{from{transform:rotateY(0)}to{transform:rotateY(-108deg)}}
+@keyframes turnBack{from{transform:rotateY(-108deg)}to{transform:rotateY(0)}}
+@keyframes faceIn{from{opacity:0}to{opacity:1}}
+@keyframes faceOut{from{opacity:1}to{opacity:0}}
+@keyframes shadeOut{from{opacity:1}to{opacity:0}}
+@keyframes shadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#papers.flip .paper.turn,#papers.flip .paper.turn::before,#papers.flip .paper.under::after{animation-duration:.01s!important}}

@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex">
 <title>Petrus — Wine List</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="wine-list.css?v=f2082e56">
+<link rel="stylesheet" href="wine-list.css?v=f0900010">
 </head>
 <body data-mode="catalogue">
 <div id="gate">Checking access…</div>
@@ -40,7 +40,7 @@
     <div id="split">
       <section class="listpane" id="listPane">
         <div id="tabs"><button data-tab="list" class="on">List</button><button data-tab="page" class="tab-page">Page</button><button data-tab="oos">Out of stock<b id="oosN">0</b></button></div>
-        <div id="lsearch" class="lsearch"><input id="lq" placeholder="Search a wine, a year or a price" autocomplete="off"></div>
+        <div id="lsearch" class="lsearch"><input id="lq" placeholder="Search a wine, a year or a price" autocomplete="off"><button class="btn" id="bNewWine">＋ Wine</button></div>
         <div id="listBody"></div>
         <div id="oosView" class="oos" style="display:none"></div>
       </section>
@@ -114,7 +114,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-<script src="catalogue-init.js?v=f2082e56"></script>
-<script src="wine-list.js?v=f2082e56"></script>
+<script src="catalogue-init.js?v=f0900010"></script>
+<script src="wine-list.js?v=f0900010"></script>
 </body>
 </html>

@@ -249,7 +249,7 @@ function build(){
     els.sort((a,b)=>a.top-b.top);
     return {num:pp._page,sheet:pp.dataset.sheet,els};
   });
-  document.body.classList.remove('measure');
+  document.body.classList.remove('measure');host.style.display='';
   SHEETS.forEach(s=>{s.from=s.papers[0]._page;s.to=s.papers[s.papers.length-1]._page});
 }
 function nav(){
@@ -442,7 +442,7 @@ $('listBody').addEventListener('click',e=>{
   const lw=e.target.closest('.lw');if(lw&&e.target.closest('.lt')){openWineForm(DATA.sheets[+lw.dataset.si].items[+lw.dataset.ii]);return}
 });
 $('listBody').addEventListener('change',e=>{const c=e.target.closest('.swi');if(c)toggleOff(c.closest('.lw'))});
-function schedulePage(){clearTimeout(pageTimer);pageTimer=setTimeout(()=>{pageTimer=null;build();nav();fit();if(GUEST)showGuestPage(gp)},350)}
+function schedulePage(){clearTimeout(pageTimer);pageTimer=setTimeout(()=>{pageTimer=null;build();nav();fit();if(GUEST)showGuestPage(gp,true)},350)}
 function flushPage(){if(pageTimer){clearTimeout(pageTimer);pageTimer=null;build();nav();fit()}}
 function toggleOff(row){
   const op=DATA.sheets[+row.dataset.si].items[+row.dataset.ii];
@@ -473,12 +473,13 @@ $('oosView').addEventListener('change',e=>{
   toast('Back in stock — in its place',true);schedulePage();
 });
 
+function guestZoom(){return Math.min(2.4,(innerWidth-12)/PX,(innerHeight-112)/(PH*96/72))}
 function fit(){
   const host=$('papers');
   if(GUEST){
     host.style.zoom=1;
-    const z=Math.min(2.4,(innerWidth-12)/PX,(innerHeight-112)/(PH*96/72));
-    document.querySelectorAll('.paper').forEach(p=>{p.style.zoom=p.classList.contains('cur')?z:1});
+    const z=guestZoom();
+    document.querySelectorAll('.paper').forEach(p=>{p.style.zoom=(p.classList.contains('cur')||p.classList.contains('turn')||p.classList.contains('under'))?z:1});
     return;
   }
   document.querySelectorAll('.paper').forEach(p=>{p.style.zoom=''});
@@ -494,7 +495,7 @@ function render(){
   build();nav();setWide();
   renderList();
   setView(view);
-  if(GUEST)showGuestPage(gp);
+  if(GUEST)showGuestPage(gp,true);
   window.scrollTo(0,ys);$('listPane').scrollTop=lp;
   updPub();
 }
@@ -991,6 +992,38 @@ function addWineTo(si,hi){
 }
 function addWineHere(op){const L=locate(op);if(L)addWineTo(L.si,L.ii)}
 
+
+/* ── a new wine in any section ── */
+let lastNewSec=0;
+function openNewWine(){
+  const pl=places();let opts='',cur='';
+  pl.forEach((p,i)=>{
+    if(p.sheet!==cur){if(cur)opts+='</optgroup>';opts+='<optgroup label="'+esc(p.sheet)+'">';cur=p.sheet}
+    opts+='<option value="'+i+'"'+(i===lastNewSec?' selected':'')+'>'+esc('\u00a0\u00a0'.repeat(p.lv)+p.lab.split(' › ').pop())+'</option>';
+  });
+  if(cur)opts+='</optgroup>';
+  const body='<div class="f"><label>Section</label><select class="fi" id="nwS">'+opts+'</select></div>'
+    +'<div class="f"><label>Name</label><input class="fi" id="nwN" autocomplete="off"></div>'
+    +'<div class="f2"><div class="f"><label>Vintage</label><input class="fi" id="nwV" autocomplete="off"></div><div class="f"><label>Price</label><input class="fi" id="nwP" inputmode="decimal" autocomplete="off"></div></div>'
+    +'<div class="f2"><div class="f"><label>Note · Magnum, 50cl…</label><input class="fi" id="nwT" autocomplete="off"></div><div class="f"><label>After the name, in italics</label><input class="fi" id="nwI" autocomplete="off"></div></div>';
+  openForm({title:'New wine',sub:'It goes at the end of the section you pick.',body,noFocus:true,
+    foot:'<div class="fl"></div><div class="fr">'+fb('cancel','Cancel')+fb('save','Save','')+'</div>',
+    onClick:e=>{
+      const b=e.target.closest('[data-fb]');if(!b)return;
+      if(b.dataset.fb==='cancel'){closeForm();return}
+      const nm=$('nwN').value.trim();if(!nm){$('nwN').focus();return}
+      const idx=+$('nwS').value,p=pl[idx];lastNewSec=idx;
+      const items=DATA.sheets[p.si].items;let k=blockEnd(items,p.ii);
+      while(k>p.ii+1&&items[k-1].t!=='wine')k--;
+      const w={t:'wine',id:newId(),name:nm,vintage:fmtVint($('nwV').value),price:fmtPrice($('nwP').value),mt:0};
+      const nt=$('nwT').value.trim();if(nt)w.note=nt;const st=$('nwI').value.trim();if(st)w.star=st;
+      snap();items.splice(k,0,w);persist(true);closeForm();render();
+      toast('Added to “'+p.lab.split(' › ').pop()+'”',true);
+    }});
+  setTimeout(()=>{const n=$('nwN');if(n)n.focus()},80);
+}
+$('bNewWine').onclick=openNewWine;
+
 /* ── titles and regions ── */
 function openHeadForm(op){
   const L=locate(op);if(!L)return;
@@ -1145,14 +1178,34 @@ function mfAct(b){
 
 /* ───────── Guest catalogue: one page at a time, made for an iPad ───────── */
 let gp=1;
-function showGuestPage(n){
+let flipping=false,pendingGp=null;
+function endFlip(host,to,ps){
+  host.classList.remove('flip','fwd','back');
+  ps.forEach(p=>{p.classList.remove('turn','under');p.classList.toggle('cur',p===to)});
+  flipping=false;fit();
+  const q=pendingGp;pendingGp=null;if(q&&q!==gp)setTimeout(()=>showGuestPage(q),0);
+}
+function showGuestPage(n,noAnim){
   const ps=[...document.querySelectorAll('.paper')];if(!ps.length)return;
-  n=Math.max(1,Math.min(ps.length,n));gp=n;
-  ps.forEach((p,i)=>p.classList.toggle('cur',i===n-1));
-  $('gcount').textContent=n+' / '+ps.length;fit();
+  n=Math.max(1,Math.min(ps.length,n));
+  const old=gp,from=ps[old-1],to=ps[n-1],host=$('papers');
+  if(flipping){pendingGp=n;return}
+  gp=n;$('gcount').textContent=n+' / '+ps.length;
+  const still=noAnim||!GUEST||old===n||!from||!from.classList.contains('cur')||!!document.body.classList.contains('measure');
+  if(still){ps.forEach((p,i)=>p.classList.toggle('cur',i===n-1));fit();return}
+  flipping=true;
+  const fwd=n>old,z=guestZoom();
+  from.style.zoom=z;to.style.zoom=z;
+  const turn=fwd?from:to,under=fwd?to:from;
+  turn.classList.add('turn');under.classList.add('under');
+  host.classList.add('flip',fwd?'fwd':'back');
+  let done=false;
+  const fin=()=>{if(done||window.__holdFlip)return;done=true;endFlip(host,to,ps)};
+  turn.addEventListener('animationend',function h(e){if(e.target!==turn)return;turn.removeEventListener('animationend',h);fin()});
+  setTimeout(fin,1100);
 }
 function indexPage(){const s=SHEETS.find(x=>x.sh.index);return s?s.from:3}
-function enterGuest(){GUEST=true;gp=1;closeForm();render();window.scrollTo(0,0)}
+function enterGuest(){GUEST=true;gp=1;flipping=false;closeForm();render();window.scrollTo(0,0)}
 const GUEST_ONLY=PUBLIC||new URLSearchParams(location.search).get('guest')==='1';
 function exitGuest(){
   if(PUBLIC)return;
@@ -1213,4 +1266,4 @@ $('bPdf').onclick=async()=>{
   finally{b.disabled=false;b.textContent=t}
 };
 
-window.__wl={makePdfFile,buildPdf,buildDocx,get LAYOUT(){return LAYOUT},get DATA(){return DATA},get hidden(){return hidden},ops:{moveRow,dupRow,moveBlock,moveToSheet,addSection,locate,undo,fmtPrice,fmtVint,genLetter,deriveLetter,genMatching,deriveMatching,wrapPt,ensureForms,openFront,openWineForm,openHeadForm,toggleOff,renderList,setView,showGuestPage,addWineTo,mfAct,readMF},enterGuest,exitGuest,get gp(){return gp}};
+window.__wl={makePdfFile,buildPdf,buildDocx,get LAYOUT(){return LAYOUT},get DATA(){return DATA},get hidden(){return hidden},ops:{moveRow,dupRow,moveBlock,moveToSheet,addSection,locate,undo,fmtPrice,fmtVint,genLetter,deriveLetter,genMatching,deriveMatching,wrapPt,ensureForms,openFront,openWineForm,openHeadForm,toggleOff,renderList,setView,showGuestPage,addWineTo,mfAct,readMF},enterGuest,exitGuest,openNewWine,get flipping(){return flipping},get gp(){return gp}};
