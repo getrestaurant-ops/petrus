@@ -7,6 +7,9 @@
 <title>Wine List — Petrus</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&family=Tangerine&family=Questrial&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Carlito;font-weight:400;font-style:normal;src:url(https://raw.githubusercontent.com/google/fonts/main/ofl/carlito/Carlito-Regular.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Carlito;font-weight:700;font-style:normal;src:url(https://raw.githubusercontent.com/google/fonts/main/ofl/carlito/Carlito-Bold.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Carlito;font-weight:400;font-style:italic;src:url(https://raw.githubusercontent.com/google/fonts/main/ofl/carlito/Carlito-Italic.ttf) format('truetype');font-display:swap}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--olive:#9d9650;--olive-d:#5e5829;--soft:#f5f3e3;--line:#e7e4cf;--ink:#23210f;--btn:#c8c28d;--btn-ink:#2f2c14;
   --serif:'Cormorant Garamond',Georgia,serif;--sans:'Inter',system-ui,sans-serif}
@@ -14,21 +17,21 @@ body{font-family:var(--sans);color:var(--ink);background:#fff;min-height:100vh}
 #gate{display:flex;min-height:100vh;align-items:center;justify-content:center;font-family:var(--serif);font-size:30px;color:var(--ink);text-align:center;padding:30px}
 #gate a{font:500 12px var(--sans);letter-spacing:1px;text-transform:uppercase;color:var(--olive-d);border:1px solid var(--btn);border-radius:99px;padding:9px 22px;text-decoration:none;display:inline-block;margin-top:22px}
 #app{display:none}
-.app{display:grid;grid-template-columns:270px 1fr;max-width:1500px;margin:0 auto}
-aside{position:sticky;top:0;height:100vh;overflow:auto;padding:30px 22px 30px 34px;border-right:1px solid var(--line)}
+.app{display:grid;grid-template-columns:290px 1fr;max-width:1500px;margin:0 auto}
+aside{position:sticky;top:0;height:100vh;overflow:auto;padding:26px 18px 26px 30px;border-right:1px solid var(--line)}
 .home{font-size:12px;color:var(--olive-d);text-decoration:none;letter-spacing:.04em}
-h1.title{font-family:var(--serif);font-weight:500;font-size:46px;line-height:1;letter-spacing:-.5px;margin-top:18px}
+h1.title{font-family:var(--serif);font-weight:500;font-size:44px;line-height:1;letter-spacing:-.5px;margin-top:14px}
 h1.title i{color:var(--olive);font-style:normal}
-.tag{display:inline-block;margin-top:12px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--olive-d);background:var(--soft);padding:4px 10px;border-radius:99px}
-nav{margin-top:26px}
-nav a{display:grid;grid-template-columns:26px 1fr auto;gap:6px;align-items:baseline;padding:10px 8px;margin:0 -8px;border-radius:8px;text-decoration:none;color:var(--ink);cursor:pointer}
+.side-actions{margin-top:16px;display:flex;gap:8px}
+.side-actions .btn{flex:1}
+nav{margin-top:18px}
+nav a{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:baseline;padding:7px 8px;margin:0 -8px;border-radius:8px;text-decoration:none;color:var(--ink);cursor:pointer}
 nav a:hover,nav a.on{background:linear-gradient(90deg,var(--soft),#fff)}
-nav .n{font-family:var(--serif);font-size:16px;color:var(--olive);font-variant-numeric:lining-nums}
-nav .t{font-size:13.5px;line-height:1.3}
-nav .m{font-size:11px;color:#8b865c;white-space:nowrap}
-nav hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+nav .n{font-family:var(--serif);font-size:15px;color:var(--olive);font-variant-numeric:lining-nums}
+nav .t{font-size:12.5px;line-height:1.3}
+nav .m{font-size:10.5px;color:#8b865c;white-space:nowrap}
+nav hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 .badge{background:var(--olive);color:#fff;font-size:11px;border-radius:99px;padding:1px 8px;min-width:22px;text-align:center}
-.side-actions{margin-top:24px;display:flex;flex-direction:column;gap:8px}
 .btn{font:500 13px var(--sans);background:var(--btn);color:var(--btn-ink);border:0;border-radius:99px;padding:9px 18px;cursor:pointer}
 .btn:hover{background:#d3cfa6}
 .btn:disabled{opacity:.45;cursor:default}
@@ -41,36 +44,38 @@ main{padding:34px 30px 80px;background:#f3f2ec;min-height:100vh}
 .paper{position:relative;width:552.84pt;height:751.32pt;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 30px rgba(35,33,15,.08);flex:none;
   font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:9pt;color:#000}
 .paper .c{position:absolute;left:61pt;top:62pt;width:414pt;height:618pt;overflow:hidden;display:flow-root}
-.paper .c>:first-child{margin-top:0!important}
+.paper .lay{position:absolute;inset:0;pointer-events:none}
+.paper .lay>*{pointer-events:auto}
 .pn{position:absolute;left:0;right:0;bottom:31pt;text-align:center;font-size:9pt}
-.cat{font:26pt/36pt Questrial,Calibri,sans-serif;text-transform:uppercase;margin-bottom:16pt}
-.cat+.country{margin-top:0}
-.country{font:28pt/40pt Tangerine,cursive;margin-top:46pt;margin-bottom:2pt}
-.h1{font:700 12pt/17pt Calibri,Carlito,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-top:34pt;margin-bottom:6pt}
-.h1+.h3{margin-top:10pt}
-.h2{font:700 9pt/15pt Calibri,Carlito,sans-serif;letter-spacing:.04em;margin-top:29pt;margin-bottom:6pt}
-.h3{font:700 9pt/15pt Calibri,Carlito,sans-serif;text-transform:uppercase;margin-top:24pt;margin-bottom:8pt}
-.h3.mix{text-transform:none}
-.country+.h1,.country+.h2{margin-top:6pt}
+.hd{white-space:nowrap}
+.cat{font:26pt/36pt Questrial,Calibri,sans-serif;text-transform:uppercase}
+.ptitle{font-family:Tangerine,cursive;font-weight:400}
+.h1{font-weight:700;font-family:Calibri,Carlito,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.h2{font:700 9pt/15pt Calibri,Carlito,sans-serif;letter-spacing:.04em}
+.h3{font:700 9pt/15pt Calibri,Carlito,sans-serif}
+.para div,.quote div{line-height:15pt;white-space:nowrap}
+.quote b{display:block;line-height:15pt}
 .r{position:relative;line-height:15pt;min-height:15pt}
-.r.gap{margin-top:15pt}
 .r .n{display:block;max-width:338pt}
 .r .n em{font-style:italic;margin-left:3pt}
 .r .v{position:absolute;left:340pt;top:0}
 .r .p{position:absolute;right:0;top:0;width:70pt;text-align:right}
+.r .nt{position:absolute;right:84pt;top:0;font-style:italic;white-space:nowrap}
 .r sup{font-size:6pt;line-height:0;vertical-align:baseline;position:relative;top:-3pt}
-.quote{margin-top:24pt;margin-bottom:30pt;line-height:15pt}
-.quote b{display:block}
-.ix-t{font:22pt/30pt Questrial,Calibri,sans-serif;margin-bottom:18pt}
-.ix{display:flex;justify-content:space-between;line-height:19pt}
-.ix.sub{padding-left:24pt}
-.ix.top{font-weight:700;margin-top:6pt}
+.fzl{position:absolute;left:0;right:0;white-space:nowrap}
+.fzl span{position:absolute;top:0;white-space:pre}
+.f-reg{font-family:Calibri,Carlito,sans-serif}
+.f-bold{font-family:Calibri,Carlito,sans-serif;font-weight:700}
+.f-ital{font-family:Calibri,Carlito,sans-serif;font-style:italic}
+.f-tang{font-family:Tangerine,cursive}
+.f-abold{font-family:Calibri,Carlito,sans-serif;font-weight:700;letter-spacing:.06em}
+.f-quest{font-family:Questrial,Calibri,sans-serif}
 .eye{position:absolute;right:-50pt;top:-1pt;width:17pt;height:17pt;border:0;border-radius:50%;background:transparent;color:#c9c5a0;cursor:pointer;display:grid;place-items:center;opacity:.55;transition:.15s}
 .eye svg{width:12pt;height:12pt}
 .r:hover{background:#f7f5e6}
 .r:hover .eye{opacity:1;color:var(--olive-d);background:var(--soft)}
 .eye:hover{background:var(--btn)!important;color:var(--btn-ink)!important}
-.oos{max-width:820px;margin:0 auto;background:#fff;padding:34px 36px 40px;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.oos{max-width:860px;margin:0 auto;background:#fff;padding:34px 36px 40px;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .oos h2{font-family:var(--serif);font-weight:500;font-size:40px;line-height:1}
 .oos h2 i{color:var(--olive);font-style:normal}
 .oos input{margin:18px 0 6px;width:100%;max-width:320px;border:1px solid var(--line);border-radius:99px;padding:8px 16px;font:400 13px var(--sans);outline:none}
@@ -86,11 +91,11 @@ main{padding:34px 30px 80px;background:#f3f2ec;min-height:100vh}
 .import h2{font-family:var(--serif);font-weight:500;font-size:40px;line-height:1}
 .import h2 i{color:var(--olive);font-style:normal}
 .import p{margin:14px 0 20px;font-size:13.5px;line-height:1.5;color:#555}
-.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-size:13px;display:flex;gap:16px;align-items:center;opacity:0;pointer-events:none;transition:.25s;z-index:30}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-size:13px;display:flex;gap:16px;align-items:center;opacity:0;pointer-events:none;transition:.25s;z-index:60}
 .toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{background:none;border:0;color:#d3cfa6;font:600 13px var(--sans);cursor:pointer}
-/* Export dialog (pick-list pattern) */
-.dlg-overlay{position:fixed;inset:0;z-index:40;background:rgba(35,33,15,.38);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
+/* dialogs (pick-list pattern) */
+.dlg-overlay{position:fixed;inset:0;z-index:50;background:rgba(35,33,15,.38);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
 .dlg-overlay.on{display:flex}
 .dlg-box{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(35,33,15,.25);width:min(640px,100%);max-height:86vh;display:flex;flex-direction:column}
 .dlg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:24px 26px 14px}
@@ -98,6 +103,8 @@ main{padding:34px 30px 80px;background:#f3f2ec;min-height:100vh}
 .dlg-head h3 i{color:var(--olive);font-style:normal}
 .dlg-head p{font-size:12.5px;color:#8b865c;margin-top:8px;line-height:1.4}
 .dlg-body{overflow:auto;padding:4px 26px 10px}
+.dlg-tools{padding:0 26px 8px}
+.dlg-tools input{width:100%;border:1px solid var(--line);border-radius:99px;padding:8px 16px;font:400 13px var(--sans);outline:none}
 .grp{padding:16px 0;border-top:1px solid var(--line)}
 .grp:first-child{border-top:0}
 .grp-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -109,6 +116,10 @@ main{padding:34px 30px 80px;background:#f3f2ec;min-height:100vh}
 .chk:hover{background:var(--soft)}
 .chk input{accent-color:var(--olive);width:16px;height:16px}
 .chk small{margin-left:auto;font-size:11px;color:#8b865c}
+.pl-row{display:flex;align-items:baseline;gap:10px;padding:8px 8px;margin:0 -8px;border-radius:8px;font-size:13px;cursor:pointer}
+.pl-row:hover{background:var(--soft)}
+.pl-row.sel{background:var(--soft);font-weight:500}
+.pl-sh{font-family:var(--serif);font-size:18px;margin-top:12px;border-bottom:1px solid var(--line);padding-bottom:3px}
 .dlg-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 26px 22px;border-top:1px solid var(--line)}
 .dlg-foot .res{font-size:12px;line-height:1.5;color:#555;flex:1}
 .dlg-foot .res .ok{color:#4d6b2a}
@@ -133,22 +144,22 @@ main{padding:34px 30px 80px;background:#f3f2ec;min-height:100vh}
   <aside>
     <a class="home" href="index.html">← Home</a>
     <h1 class="title">Wine list<i>.</i></h1>
-    <span class="tag">Test · Whites</span>
-    <nav id="nav"></nav>
     <div class="side-actions">
       <button class="btn" id="bExport">Export…</button>
       <button class="btn ghost" id="bPrint">Print</button>
     </div>
-    <div class="note warn" id="localNote" style="display:none">Saving on this device only. The new Firestore rules for <b>wine_list</b> are not published yet.</div>
+    <div class="note warn" id="localNote" style="display:none">Saving on this device only. The Firestore rules for <b>wine_list</b> are not published.</div>
+    <nav id="nav"></nav>
   </aside>
   <main id="main">
     <div id="papers"></div>
     <div id="oosView" class="oos" style="display:none"></div>
     <div id="importView" class="import" style="display:none">
       <h2>Import<i>.</i></h2>
-      <p>The wine list is stored in your account, not in the website. Choose the file <b>wine-list-whites.json</b> from <b>Petrus › Wine List › Prueba web</b> once.</p>
+      <p>The wine list is stored in your account, not in the website. Choose the file <b>wine-list-full.json</b> from <b>Petrus › Wine List › Prueba web</b>. This replaces what is saved now.</p>
       <input type="file" id="fImport" accept=".json,application/json" style="display:none">
       <button class="btn" id="bImport">Choose file</button>
+      <div class="note" id="impMsg"></div>
     </div>
   </main>
 </div>
@@ -157,7 +168,7 @@ main{padding:34px 30px 80px;background:#f3f2ec;min-height:100vh}
 <div class="dlg-overlay" id="exOv">
   <div class="dlg-box" role="dialog" aria-label="Export">
     <div class="dlg-head">
-      <div><h3>Export<i>.</i></h3><p>Choose the folder once; it is remembered. Files are saved as <b id="exName"></b> so your real Word and PDF are not touched.</p></div>
+      <div><h3>Export<i>.</i></h3><p>Choose the folder once; it is remembered. Files are saved as <b id="exName"></b>.</p></div>
       <button class="btn ghost" id="exClose">Close</button>
     </div>
     <div class="dlg-body">
@@ -178,6 +189,18 @@ main{padding:34px 30px 80px;background:#f3f2ec;min-height:100vh}
     <div class="dlg-foot"><div class="res" id="exRes"></div><button class="btn" id="exGo">Export</button></div>
   </div>
 </div>
+
+<div class="dlg-overlay" id="plOv">
+  <div class="dlg-box" role="dialog" aria-label="Where does it go">
+    <div class="dlg-head">
+      <div><h3>Where does it go<i>.</i></h3><p id="plSub"></p></div>
+      <button class="btn ghost" id="plClose">Close</button>
+    </div>
+    <div class="dlg-tools"><input id="plQ" placeholder="Search a section"></div>
+    <div class="dlg-body" id="plList"></div>
+    <div class="dlg-foot"><div class="res" id="plSel">Pick a section.</div><button class="btn" id="plGo" disabled>Put it back</button></div>
+  </div>
+</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -189,11 +212,12 @@ main{padding:34px 30px 80px;background:#f3f2ec;min-height:100vh}
 <script src="auth.js"></script>
 <script>
 const OWNER='fiorella@petrus.local';
-const COLL='wine_list', DOC='main', LOCAL_KEY='petrusWineListLocal1';
-const START=17, PX=552.84*96/72, PW=552.84, PH=751.32, CL=61, CT=62, CW=414;
+const COLL='wine_list', DOC='main', LOCAL_KEY='petrusWineListLocal2';
+const PX=552.84*96/72, PW=552.84, PH=751.32, CL=61, CT=62, CW=414;
 const FILE_BASE='TEST - Wine List - PET';
-let DATA=null, hidden=new Set(), cloud=true, view='list', lastHidden=null, q='', LAYOUT=[], userEmail='';
-const LV={country:0,h1:1,h2:2,h3:3};
+let DATA=null, hidden=new Set(), IMGS={}, cloud=true, view='list', lastHidden=null, q='', LAYOUT=[], SHEETS=[], userEmail='';
+const LV={cat:-1,title:0,h1:1,h2:2,h3:3};
+const lvl=x=>(x.t==='title'&&x.sub)?0.5:LV[x.t];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rich=s=>esc(s).replace(/(\d)(er|ème|ère)\b/g,'$1<sup>$2</sup>');
@@ -211,133 +235,231 @@ auth.onAuthStateChanged(user=>{
 function localLoad(){try{return JSON.parse(localStorage.getItem(LOCAL_KEY)||'null')}catch(e){return null}}
 function localSave(){try{localStorage.setItem(LOCAL_KEY,JSON.stringify({data:DATA,hidden:[...hidden]}))}catch(e){}}
 function goLocal(){cloud=false;$('localNote').style.display='block'}
+function applyDoc(d){
+  if(d&&d.data&&d.version===2){DATA=JSON.parse(d.data);hidden=new Set(d.hidden||[]);return true}
+  return false;
+}
+async function loadImages(){
+  const ids=['logo','img18','img20','img40'];
+  for(const id of ids){
+    try{const s=await db.collection(COLL).doc('img_'+id).get();if(s.exists)IMGS[id]={w:s.data().w,h:s.data().h,b64:s.data().b64}}catch(e){}
+  }
+}
+async function waitFonts(){
+  const want=['9pt Carlito','700 9pt Carlito','italic 9pt Carlito','28pt Tangerine','26pt Questrial'];
+  try{await Promise.race([Promise.all(want.map(f=>document.fonts.load(f))).then(()=>document.fonts.ready),new Promise(r=>setTimeout(r,6000))])}catch(e){}
+}
 async function boot(){
+  await waitFonts();
   try{
     const s=await db.collection(COLL).doc(DOC).get();
-    if(s.exists&&s.data().data){DATA=JSON.parse(s.data().data);hidden=new Set(s.data().hidden||[])}
+    if(s.exists)applyDoc(s.data());
+    if(DATA)await loadImages();
     db.collection(COLL).doc(DOC).onSnapshot(sn=>{
-      if(!sn.exists||sn.metadata.hasPendingWrites)return;
+      if(!sn.exists||sn.metadata.hasPendingWrites||!DATA)return;
       const h=sn.data().hidden||[];
-      if(DATA&&(h.length!==hidden.size||h.some(x=>!hidden.has(x)))){hidden=new Set(h);render()}
+      if(sn.data().version===2&&(h.length!==hidden.size||h.some(x=>!hidden.has(x)))){applyDoc(sn.data());render()}
     },()=>{});
   }catch(e){
-    goLocal();const l=localLoad();if(l){DATA=l.data;hidden=new Set(l.hidden||[])}
+    goLocal();const l=localLoad();if(l&&l.data&&l.data.version===2){DATA=l.data;hidden=new Set(l.hidden||[])}
   }
-  if(!DATA){const l=localLoad();if(l&&!cloud){DATA=l.data;hidden=new Set(l.hidden||[])}}
   start();
 }
 function start(){
-  if(!DATA){view='import';$('importView').style.display='block';$('papers').style.display='none';nav([]);return}
+  if(!DATA){view='import';$('importView').style.display='block';$('papers').style.display='none';$('oosView').style.display='none';nav([]);return}
   $('importView').style.display='none';render();
 }
-function persist(){
+function persist(full){
   localSave();
   if(!cloud)return;
-  db.collection(COLL).doc(DOC).set({hidden:[...hidden],updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:userEmail},{merge:true}).catch(()=>goLocal());
+  const o={hidden:[...hidden],version:2,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:userEmail};
+  if(full)o.data=JSON.stringify(DATA);
+  db.collection(COLL).doc(DOC).set(o,{merge:true}).catch(()=>goLocal());
 }
 $('bImport').onclick=()=>$('fImport').click();
 $('fImport').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
+  const msg=$('impMsg');
   try{
+    msg.textContent='Reading…';
     const d=JSON.parse(await f.text());
-    if(!d||!Array.isArray(d.sheets))throw new Error('bad');
-    DATA=d;hidden=new Set();localSave();
-    if(cloud){try{await db.collection(COLL).doc(DOC).set({data:JSON.stringify(DATA),hidden:[],updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:userEmail})}catch(x){goLocal()}}
+    if(!d||!d.data||!Array.isArray(d.data.sheets))throw new Error('bad');
+    DATA=d.data;hidden=new Set(d.hidden||[]);
+    IMGS={};for(const k in d.images){IMGS[k]=d.images[k]}
+    localSave();
+    if(cloud){
+      try{
+        msg.textContent='Saving…';
+        for(const k in d.images)await db.collection(COLL).doc('img_'+k).set(d.images[k]);
+        await db.collection(COLL).doc(DOC).set({data:JSON.stringify(DATA),version:2,hidden:[...hidden],updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:userEmail});
+      }catch(x){goLocal()}
+    }
     view='list';start();
-  }catch(x){alert('That file is not a wine list export.')}
+  }catch(x){msg.textContent='That file is not a wine list export.'}
 };
 
 /* ───────── Layout ───────── */
-function visibleMap(sheet){
-  const it=sheet.items, vis=it.map(x=>x.t==='wine'?!hidden.has(x.id):x.t==='quote');
+const FLOWHEAD=new Set(['cat','title','h1','h2','h3']);
+function visibleList(sh){
+  const it=sh.items;
+  const vis=it.map(x=>x.t==='wine'?!hidden.has(x.id):true);
   it.forEach((h,i)=>{
     if(!(h.t in LV))return;
     let saw=false;
     for(let j=i+1;j<it.length;j++){
-      if(it[j].t in LV&&LV[it[j].t]<=LV[h.t])break;
+      if(it[j].t in LV&&lvl(it[j])<=lvl(h))break;
       if(vis[j]&&!(it[j].t in LV)){saw=true;break}
     }
     vis[i]=saw;
   });
-  return vis;
+  const out=[];let carry=0;
+  it.forEach((x,i)=>{
+    if(!vis[i]){if(x.t==='wine'||x.t==='para')carry=Math.max(carry,x.mt||0);else carry=0;return}
+    const flowRow=(x.t==='wine'||x.t==='para'||x.t==='quote');
+    out.push({op:x,mt:Math.max(x.mt||0,flowRow?carry:0)});
+    carry=0;
+  });
+  return out;
 }
-function elFor(x){
-  const d=document.createElement('div');d._op=x;
-  if(x.t==='cat'){d.className='cat';d.textContent=x.text}
-  else if(x.t==='country'){d.className='country hd';d.textContent=x.text;d.dataset.country=x.text}
-  else if(x.t==='h1'||x.t==='h2'||x.t==='h3'){d.className=x.t+' hd'+(x.t==='h3'&&x.text!==x.text.toUpperCase()?' mix':'');d.textContent=x.text}
-  else if(x.t==='quote'){d.className='quote';d.innerHTML='<b>'+esc(x.title)+'</b>'+esc(x.text)}
-  else{
-    const star=/^\*/.test(x.note||'');
-    d.className='r'+(x.gap?' gap':'');
-    d.innerHTML='<span class="n">'+rich(x.name)+(star?'<em>'+esc(x.note)+'</em>':'')+'</span>'
-      +(x.note&&!star?'<span class="nt">'+esc(x.note)+'</span>':'')
+const LH={cat:36,h1:17,h2:15,h3:15};
+function titleLh(x){return (x.sz||28)>=26?40:34}
+function elFor(x,mt){
+  const d=document.createElement('div');d._op=x;d.style.marginTop=(mt||0)+'pt';
+  if(x.t==='cat'){d.className='cat hd';d.textContent=x.text}
+  else if(x.t==='title'){d.className='ptitle hd';d.style.cssText+=';font-size:'+x.sz+'pt;line-height:'+titleLh(x)+'pt';d.textContent=x.text}
+  else if(x.t==='h1'){d.className='h1 hd';d.style.cssText+=';font-size:'+(x.sz||12)+'pt;line-height:17pt';d.textContent=x.text}
+  else if(x.t==='h2'||x.t==='h3'){d.className=x.t+' hd';d.textContent=x.text}
+  else if(x.t==='para'){d.className='para';d.innerHTML=x.lines.map(l=>'<div>'+rich(l)+'</div>').join('')}
+  else if(x.t==='quote'){d.className='quote';d.innerHTML='<b>'+esc(x.title)+'</b>'+x.lines.map(l=>'<div>'+esc(l)+'</div>').join('')}
+  else if(x.t==='wine'){
+    d.className='r';
+    d.innerHTML='<span class="n">'+rich(x.name)+(x.star?'<em>'+esc(x.star)+'</em>':'')+'</span>'
+      +(x.note?'<span class="nt">'+esc(x.note)+'</span>':'')
       +'<span class="v">'+esc(x.vintage)+'</span><span class="p">'+esc(x.price)+'</span>'
       +'<button class="eye" data-id="'+x.id+'" title="Out of stock">'+EYE+'</button>';
   }
   return d;
 }
-function newPaper(host){const p=document.createElement('section');p.className='paper';p.innerHTML='<div class="c"></div><div class="pn"></div>';host.appendChild(p);return p}
+function fzEl(x,top){
+  const d=document.createElement('div');d.className='fzl';d._op=x;
+  d.style.cssText='top:'+top+'pt;height:'+x.h+'pt;line-height:'+x.h+'pt';
+  x.segs.forEach(g=>{
+    const s=document.createElement('span');s.className='f-'+g.f;s.textContent=g.t;
+    s.style.fontSize=g.s+'pt';
+    if(g.al==='r')s.style.right=(PW-g.x)+'pt';
+    else if(g.al==='c'){s.style.left=g.x+'pt';s.style.transform='translateX(-50%)'}
+    else s.style.left=g.x+'pt';
+    d.appendChild(s);
+  });
+  return d;
+}
+function imgEl(x){
+  const im=document.createElement('img');im._op=x;
+  im.style.cssText='position:absolute;left:'+x.x+'pt;top:'+x.y+'pt;width:'+x.w+'pt;height:'+x.h+'pt';
+  const g=IMGS[x.id];if(g)im.src='data:image/png;base64,'+g.b64;
+  return im;
+}
+function newPaper(host,sheet){
+  const p=document.createElement('section');p.className='paper';p.dataset.sheet=sheet.id;
+  p.innerHTML='<div class="c"></div><div class="lay"></div><div class="pn"></div>';host.appendChild(p);p._n=0;return p;
+}
 const over=p=>{const c=p.querySelector('.c');return c.scrollHeight>c.clientHeight+1};
 
 function build(){
   const host=$('papers');host.style.zoom=1;host.style.display='flex';host.innerHTML='';
-  const info=[];let page=START;const countryPage={};const all=[];
+  const papers=[],marks=[];SHEETS=[];let indexPaper=null;
   DATA.sheets.forEach(sh=>{
-    const vis=visibleMap(sh),list=[];
-    if(sh.cat&&vis.some(Boolean))list.push({t:'cat',text:sh.cat});
-    sh.items.forEach((x,i)=>{if(vis[i])list.push(x)});
-    const first=page,papers=[];
-    let p=newPaper(host);papers.push(p);
-    list.forEach(x=>{
-      const e=elFor(x),c=p.querySelector('.c');c.appendChild(e);
-      if(over(p)){
-        c.removeChild(e);
+    const mine=[];
+    const add=()=>{const p=newPaper(host,sh);mine.push(p);papers.push(p);return p};
+    if(sh.index){indexPaper=add();SHEETS.push({sh,papers:mine});return}
+    if(sh.frozen){
+      const p=add();
+      sh.items.forEach(x=>{
+        if(x.ix)marks.push({ix:x.ix,p});
+        if(x.t==='img'){p.querySelector('.lay').appendChild(imgEl(x))}
+        else p.querySelector('.lay').appendChild(fzEl(x,x.y));
+      });
+      SHEETS.push({sh,papers:mine});return;
+    }
+    const list=visibleList(sh);
+    let p=null,afterImg=true;
+    list.forEach((en,idx)=>{
+      const x=en.op;
+      if(x.t==='img'){
+        const ip=add();ip.querySelector('.lay').appendChild(imgEl(x));p=null;return;
+      }
+      if(!p||(x.pb&&p._n>0)){p=add()}
+      const first=p._n===0;
+      const e=elFor(x,(first&&!(x.pb||list[0].op===x))?0:en.mt);
+      const c=p.querySelector('.c');c.appendChild(e);p._n++;
+      if(x.ix)marks.push({ix:x.ix,el:e});
+      if(over(p)&&!first){
+        c.removeChild(e);p._n--;
         const carry=[];
-        while(c.lastElementChild&&c.lastElementChild.classList.contains('hd'))carry.unshift(c.removeChild(c.lastElementChild));
-        p=newPaper(host);papers.push(p);
-        const c2=p.querySelector('.c');carry.forEach(n=>c2.appendChild(n));c2.appendChild(e);
+        while(c.lastElementChild&&c.lastElementChild.classList.contains('hd')){carry.unshift(c.removeChild(c.lastElementChild));p._n--}
+        p=add();const c2=p.querySelector('.c');
+        carry.forEach((n,i)=>{if(i===0)n.style.marginTop='0pt';c2.appendChild(n);p._n++});
+        if(!carry.length)e.style.marginTop='0pt';
+        c2.appendChild(e);p._n++;
       }
     });
-    papers.forEach((pp,k)=>{pp.querySelector('.pn').textContent=page+k;pp.id=k?'':'sheet-'+sh.id;
-      pp.querySelectorAll('[data-country]').forEach(n=>{countryPage[n.dataset.country]=page+k});all.push(pp)});
-    page+=papers.length;
-    info.push({id:sh.id,title:sh.title,from:first,to:page-1});
+    if(!mine.length)add();
+    SHEETS.push({sh,papers:mine});
   });
-  const ip=document.createElement('section');ip.className='paper';ip.id='sheet-index';
-  const ic=document.createElement('div');ic.className='c';ip.appendChild(ic);
-  const mk=(cls,html,op)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;d._op=op;ic.appendChild(d)};
-  mk('ix-t','Index',{t:'ixt',text:'Index'});
-  mk('ix top','<span>Whites</span><span></span>',{t:'ixtop',text:'Whites'});
-  Object.keys(countryPage).forEach(c=>mk('ix sub','<span>'+esc(c)+'</span><span>'+countryPage[c]+'</span>',{t:'ixsub',text:c,page:countryPage[c]}));
-  host.insertBefore(ip,host.firstChild);
-  // snapshot of the geometry (zoom is 1 here) for the exports
-  LAYOUT=[ip,...all].map((pp,i)=>({num:i?+pp.querySelector('.pn').textContent:null,
-    els:[...pp.querySelector('.c').children].map(e=>({op:e._op,top:e.offsetTop*0.75,h:e.offsetHeight*0.75}))}));
-  return info;
+  papers.forEach((pp,i)=>{pp._page=i+1;pp.querySelector('.pn').textContent=i?String(i+1):''});
+  // Index
+  const rows=[];
+  marks.forEach(m=>{const pp=m.p||m.el.closest('.paper');rows.push({l:m.ix.l,v:m.ix.v,np:m.ix.np,page:pp._page})});
+  const lay=indexPaper.querySelector('.lay');
+  const T={t:'fz',y:70,h:40,segs:[{x:61,t:'Index',f:'tang',s:28}]};lay.appendChild(fzEl(T,T.y));
+  let y=104;const step=12.9;
+  rows.forEach(r=>{
+    const segs=[{x:r.v?132.4:96.4,t:r.l,f:'reg',s:9}];
+    if(!r.np)segs.push({x:460,t:String(r.page),f:'reg',s:9,al:'r'});
+    const o={t:'fz',y:y,h:11,segs};lay.appendChild(fzEl(o,y));y+=step;
+  });
+  [['VAT at 20% is included on all wines.',649],['Bottle sizes are 75cl, halves 37.5cl and magnums 150cl',663]].forEach(a=>{
+    const o={t:'fz',y:a[1],h:11,segs:[{x:PW/2,t:a[0],f:'reg',s:9,al:'c'}]};lay.appendChild(fzEl(o,a[1]));
+  });
+  // geometry snapshot (zoom is 1 here)
+  LAYOUT=papers.map(pp=>{
+    const els=[];
+    [...pp.querySelector('.c').children].forEach(e=>els.push({op:e._op,top:e.offsetTop*0.75+CT,h:e.offsetHeight*0.75}));
+    [...pp.querySelector('.lay').children].forEach(e=>{
+      const o=e._op;
+      if(o.t==='img')els.push({op:o,top:o.y,h:o.h,abs:1});
+      else els.push({op:o,top:parseFloat(e.style.top),h:o.h,abs:1});
+    });
+    els.sort((a,b)=>a.top-b.top);
+    return {num:pp._page,sheet:pp.dataset.sheet,els};
+  });
+  SHEETS.forEach(s=>{s.from=s.papers[0]._page;s.to=s.papers[s.papers.length-1]._page});
 }
-function nav(info){
-  let h='<a data-go="index"><span class="n">·</span><span class="t">Index</span><span class="m"></span></a>';
-  info.forEach((s,i)=>{h+='<a data-go="'+s.id+'"><span class="n">'+(i+1)+'</span><span class="t">'+esc(s.title)+'</span><span class="m">p. '+s.from+(s.to>s.from?'–'+s.to:'')+'</span></a>'});
-  h+='<hr><a data-go="oos" class="'+(view==='oos'?'on':'')+'"><span class="n">–</span><span class="t">Out of stock</span><span class="badge">'+hidden.size+'</span></a>';
+function nav(){
+  let h='';
+  SHEETS.forEach((s,i)=>{h+='<a data-go="'+s.sh.id+'"><span class="n">'+(i+1)+'</span><span class="t">'+esc(s.sh.title)+'</span><span class="m">'+(s.to>s.from?s.from+'–'+s.to:s.from)+'</span></a>'});
+  h+='<hr><a data-go="oos" class="'+(view==='oos'?'on':'')+'"><span class="n">–</span><span class="t">Out of stock</span><span class="badge">'+oosCount()+'</span></a>';
   $('nav').innerHTML=h;
 }
-function pathOf(sheet,id){
+function oosCount(){return DATA?DATA.parked.length+hiddenWines().length:0}
+function hiddenWines(){const r=[];DATA.sheets.forEach(sh=>sh.items.forEach(x=>{if(x.t==='wine'&&hidden.has(x.id))r.push({x,sh})}));return r}
+function pathOf(sh,id){
   let c='',a='',b='';
-  for(const x of sheet.items){
-    if(x.t==='country'){c=x.text;a='';b=''}
+  for(const x of sh.items){
+    if(x.t==='title'){c=x.text;a='';b=''}
     else if(x.t==='h1'){a=x.text;b=''}
     else if(x.t==='h2'||x.t==='h3'){b=x.text}
-    else if(x.id===id)return [c,a,b].filter(Boolean).map(s=>s.replace(/\b(\w)(\w*)/g,(m,x,y)=>x+y.toLowerCase())).join(' › ')||sheet.title;
+    else if(x.id===id)return [sh.title,c,a,b].filter(Boolean).filter((v,i,arr)=>arr.indexOf(v)===i).join(' › ');
   }
-  return sheet.title;
+  return sh.title;
 }
 function oos(){
-  const v=$('oosView'),rows=[];
-  DATA.sheets.forEach(sh=>sh.items.forEach(x=>{if(x.t==='wine'&&hidden.has(x.id))rows.push({x,path:pathOf(sh,x.id)})}));
+  const v=$('oosView');
+  const rows=hiddenWines().map(r=>({x:r.x,path:pathOf(r.sh,r.x.id),parked:0}));
+  DATA.parked.forEach(w=>rows.push({x:w,path:'Was in: '+(w.tag||'—')+' (needs a place)',parked:1}));
   const f=rows.filter(r=>!q||(r.x.name+' '+r.path).toLowerCase().includes(q));
   v.innerHTML='<h2>Out of stock<i>.</i></h2><input id="oq" placeholder="Search" value="'+esc(q)+'">'
-    +(f.length?f.map((r,i)=>'<div class="o-row"><span class="n">'+(i+1)+'</span><span class="nm">'+rich(r.x.name)+'<span class="pa">'+esc(r.path)+'</span></span><span class="v">'+esc(r.x.vintage)+'</span><span class="p">'+esc(r.x.price)+'</span><button class="btn" data-back="'+r.x.id+'">Back in stock</button></div>').join('')
+    +(f.length?f.map((r,i)=>'<div class="o-row"><span class="n">'+(i+1)+'</span><span class="nm">'+rich(r.x.name)+(r.x.note?' <i>'+esc(r.x.note)+'</i>':'')+'<span class="pa">'+esc(r.path)+'</span></span><span class="v">'+esc(r.x.vintage)+'</span><span class="p">'+esc(r.x.price||'')+'</span><button class="btn" data-back="'+r.x.id+'">Back in stock</button></div>').join('')
       :'<div class="o-empty">'+(rows.length?'No match.':'Nothing out of stock.')+'</div>');
   const i=$('oq');
   i.oninput=()=>{q=i.value.toLowerCase();const s=i.selectionStart;oos();const n=$('oq');n.focus();n.setSelectionRange(s,s)};
@@ -346,7 +468,7 @@ function fit(){$('papers').style.zoom=Math.min(1,($('main').clientWidth-60)/PX)}
 function render(){
   if(!DATA)return;
   const y=window.scrollY;
-  const info=build();nav(info);fit();
+  build();nav();fit();
   $('papers').style.display=view==='list'?'flex':'none';
   $('oosView').style.display=view==='oos'?'block':'none';
   if(view==='oos')oos();
@@ -358,17 +480,68 @@ function toast(msg,undo){
   $('toastUndo').style.display=undo?'':'none';
   clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),5000);
 }
+/* ── put a parked wine back: choose its section ── */
+let plWine=null,plPick=null;
+function places(){
+  const r=[];
+  DATA.sheets.forEach((sh,si)=>{
+    if(sh.frozen||sh.index)return;
+    let t='',a='',b='';
+    sh.items.forEach((x,ii)=>{
+      if(!(x.t in LV)||x.t==='cat')return;
+      if(x.t==='title'&&!x.sub){t=x.text;a='';b=''}else if(x.t==='title'){a=x.text;b=''}else if(x.t==='h1'){a=x.text;b=''}else{b=x.text}
+      const lab=[t,a,b].filter(Boolean).filter((v,i,ar)=>ar.indexOf(v)===i);
+      r.push({si,ii,sheet:sh.title,lab:lab.join(' › '),lv:Math.ceil(lvl(x))});
+    });
+  });
+  return r;
+}
+function openPlace(w){
+  plWine=w;plPick=null;$('plSub').textContent=w.name+' '+w.vintage+(w.tag?' · was in: '+w.tag:'');
+  $('plQ').value='';drawPlaces();$('plGo').disabled=true;$('plSel').textContent='Pick a section.';$('plOv').classList.add('on');
+}
+function drawPlaces(){
+  const qq=$('plQ').value.toLowerCase();let last='',h='';
+  places().forEach((p,i)=>{
+    if(qq&&!(p.sheet+' '+p.lab).toLowerCase().includes(qq))return;
+    if(p.sheet!==last){h+='<div class="pl-sh">'+esc(p.sheet)+'</div>';last=p.sheet}
+    h+='<div class="pl-row'+(plPick&&plPick.si===p.si&&plPick.ii===p.ii?' sel':'')+'" data-si="'+p.si+'" data-ii="'+p.ii+'" style="padding-left:'+(8+p.lv*14)+'px">'+esc(p.lab.split(' › ').pop())+'</div>';
+  });
+  $('plList').innerHTML=h||'<div class="o-empty">No section matches.</div>';
+}
+$('plQ').oninput=drawPlaces;
+$('plList').onclick=e=>{
+  const r=e.target.closest('.pl-row');if(!r)return;
+  plPick={si:+r.dataset.si,ii:+r.dataset.ii};drawPlaces();
+  const p=places().find(p=>p.si===plPick.si&&p.ii===plPick.ii);$('plSel').textContent=p.sheet+' › '+p.lab;$('plGo').disabled=false;
+};
+$('plClose').onclick=()=>$('plOv').classList.remove('on');
+$('plGo').onclick=()=>{
+  if(!plPick||!plWine)return;
+  const items=DATA.sheets[plPick.si].items,lv=lvl(items[plPick.ii]);
+  let j=plPick.ii+1;while(j<items.length&&!(items[j].t in LV&&lvl(items[j])<=lv))j++;
+  let k=j;while(k>plPick.ii+1&&items[k-1].t!=='wine')k--;
+  const w={t:'wine',id:plWine.id,name:plWine.name,vintage:plWine.vintage,price:plWine.price,mt:0};
+  if(plWine.note)w.note=plWine.note;
+  items.splice(k,0,w);
+  DATA.parked=DATA.parked.filter(p=>p.id!==plWine.id);
+  $('plOv').classList.remove('on');plWine=null;
+  persist(true);render();toast('Back in stock — placed',false);
+};
 document.addEventListener('click',e=>{
   const eye=e.target.closest('.eye');
   if(eye){const id=eye.dataset.id;hidden.add(id);lastHidden=id;persist();
     const nm=eye.parentElement.querySelector('.n').textContent;render();toast('Out of stock: '+nm.slice(0,48),true);return}
   const back=e.target.closest('[data-back]');
-  if(back){hidden.delete(back.dataset.back);persist();render();toast('Back in stock — returned to its place',false);return}
+  if(back){
+    const id=back.dataset.back,pk=DATA.parked.find(p=>p.id===id);
+    if(pk){openPlace(pk);return}
+    hidden.delete(id);persist();render();toast('Back in stock — returned to its place',false);return}
   const go=e.target.closest('[data-go]');
   if(go){const g=go.dataset.go;
     if(g==='oos'){view='oos';render();window.scrollTo(0,0)}
     else{if(view!=='list'){view='list';render()}
-      const t=$('sheet-'+g);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}}
+      const t=document.querySelector('.paper[data-sheet="'+g+'"]');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}}
 });
 $('toastUndo').onclick=()=>{if(lastHidden){hidden.delete(lastHidden);persist();lastHidden=null;render();$('toast').classList.remove('on')}};
 window.addEventListener('resize',fit);
@@ -386,9 +559,7 @@ async function loadFontBytes(){
     fontBytes[k]=await r.arrayBuffer();
   }
 }
-/* word-wrap a wine name the way the page does (338pt wide, 9pt) */
 function nameWords(x){
-  const star=/^\*/.test(x.note||'');
   const words=[];
   String(x.name).split(' ').forEach(w=>{
     const segs=[];let last=0,m;const re=/(\d)(er|ème|ère)(?=\b|$)/g;
@@ -396,7 +567,7 @@ function nameWords(x){
     if(last<w.length)segs.push({t:w.slice(last),f:'reg',s:9});
     words.push(segs);
   });
-  if(star)String(x.note).split(' ').forEach((w,i)=>words.push([{t:w,f:'ital',s:9,lead:i?0:3}]));
+  if(x.star)String(x.star).split(' ').forEach((w,i)=>words.push([{t:w,f:'ital',s:9,lead:i?0:3}]));
   return words;
 }
 function wrapName(x,wid){
@@ -409,6 +580,8 @@ function wrapName(x,wid){
   });
   lines.push(cur);return lines;
 }
+const FZF={reg:'reg',bold:'bold',ital:'ital',tang:'tang',abold:'bold',quest:'quest'};
+const segSp=g=>g.f==='abold'?(g.s>=11?.06:.04)*g.s:0;
 
 /* ───────── PDF ───────── */
 async function buildPdf(){
@@ -419,30 +592,24 @@ async function buildPdf(){
   const wid=(f,s,t)=>F[f].widthOfTextAtSize(t,s);
   const met=(f,s)=>{const o=F[f].embedder.font,u=o.unitsPerEm;return{a:o.ascent/u*s,d:-o.descent/u*s}};
   const black=rgb(0,0,0);
+  const imgCache={};
   for(const pg of LAYOUT){
     const page=pdf.addPage([PW,PH]);
-    const txt=(t,x,topPt,lh,f,s,o={})=>{ // topPt: top of the line box inside .c
-      const m=met(f,s);const base=topPt+(lh-(m.a+m.d))/2+m.a;
-      const y=PH-(CT+base);
+    const base=(topPaper,lh,f,s)=>{const m=met(f,s);return PH-(topPaper+(lh-(m.a+m.d))/2+m.a)};
+    const txt=(t,x,topPaper,lh,f,s,o={})=>{
+      const y=base(topPaper,lh,f,s);
       if(o.sp){let cx=x;for(const ch of t){page.drawText(ch,{x:cx,y,size:s,font:F[f],color:black});cx+=wid(f,s,ch)+o.sp}}
       else page.drawText(t,{x,y,size:s,font:F[f],color:black});
     };
     for(const it of pg.els){
       const o=it.op,top=it.top;
       if(o.t==='cat')txt(o.text.toUpperCase(),CL,top,36,'quest',26);
-      else if(o.t==='country')txt(o.text,CL,top,40,'tang',28);
-      else if(o.t==='h1')txt(o.text.toUpperCase(),CL,top,17,'bold',12,{sp:.72});
+      else if(o.t==='title')txt(o.text,CL,top,titleLh(o),'tang',o.sz);
+      else if(o.t==='h1')txt(o.text,CL,top,17,'bold',o.sz||12,{sp:.06*(o.sz||12)});
       else if(o.t==='h2')txt(o.text,CL,top,15,'bold',9,{sp:.36});
-      else if(o.t==='h3')txt(o.text===o.text.toUpperCase()?o.text:o.text,CL,top,15,'bold',9);
-      else if(o.t==='ixt')txt('Index',CL,top,30,'quest',22);
-      else if(o.t==='ixtop')txt(o.text,CL,top,19,'bold',9);
-      else if(o.t==='ixsub'){txt(o.text,CL+24,top,19,'reg',9);const n=String(o.page);txt(n,CL+CW-wid('reg',9,n),top,19,'reg',9)}
-      else if(o.t==='quote'){
-        txt(o.title,CL,top,15,'bold',9);
-        const words=o.text.split(' ');let line='',ln=1;
-        words.forEach(w=>{const t=line?line+' '+w:w;if(line&&wid('reg',9,t)>CW){txt(line,CL,top+ln*15,15,'reg',9);ln++;line=w}else line=t});
-        if(line)txt(line,CL,top+ln*15,15,'reg',9);
-      }
+      else if(o.t==='h3')txt(o.text,CL,top,15,'bold',9);
+      else if(o.t==='para')o.lines.forEach((l,i)=>pdfRich(txt,wid,l,CL,top+15*i));
+      else if(o.t==='quote'){txt(o.title,CL,top,15,'bold',9);o.lines.forEach((l,i)=>txt(l,CL,top+15*(i+1),15,'reg',9))}
       else if(o.t==='wine'){
         const lines=wrapName(o,wid);
         lines.forEach((ln,i)=>{
@@ -451,87 +618,133 @@ async function buildPdf(){
             if(wi)cx+=wid('reg',9,' ');
             seg.forEach(s=>{
               if(s.lead)cx+=s.lead;
-              if(s.up){const m=met(s.f,s.s);const base=top+i*15+(15-(m.a+m.d))/2+m.a-s.up;
-                page.drawText(s.t,{x:cx,y:PH-(CT+base),size:s.s,font:F[s.f],color:black})}
+              if(s.up){const m=met(s.f,s.s);const y=PH-(top+i*15+(15-(m.a+m.d))/2+m.a-s.up);page.drawText(s.t,{x:cx,y,size:s.s,font:F[s.f],color:black})}
               else txt(s.t,cx,top+i*15,15,s.f,s.s);
               cx+=wid(s.f,s.s,s.t);
             });
           });
         });
+        if(o.note)txt(o.note,CL+CW-84-wid('ital',9,o.note),top,15,'ital',9);
         if(o.vintage)txt(o.vintage,CL+340,top,15,'reg',9);
         if(o.price)txt(o.price,CL+CW-wid('reg',9,o.price),top,15,'reg',9);
-        if(o.note&&!/^\*/.test(o.note))txt(o.note,CL+300,top,15,'ital',9);
+      }
+      else if(o.t==='fz'){
+        o.segs.forEach(g=>{
+          const f=FZF[g.f],w=wid(f,g.s,g.t)+segSp(g)*g.t.length;
+          const x=g.al==='r'?g.x-w:(g.al==='c'?g.x-w/2:g.x);
+          txt(g.t,x,top,o.h,f,g.s,{sp:segSp(g)});
+        });
+      }
+      else if(o.t==='img'){
+        const im=IMGS[o.id];if(!im)continue;
+        if(!imgCache[o.id]){const b=Uint8Array.from(atob(im.b64),c=>c.charCodeAt(0));imgCache[o.id]=await pdf.embedPng(b)}
+        page.drawImage(imgCache[o.id],{x:o.x,y:PH-o.y-o.h,width:o.w,height:o.h});
       }
     }
-    if(pg.num){const n=String(pg.num),m=met('reg',9);
-      page.drawText(n,{x:PW/2-wid('reg',9,n)/2,y:PH-720.3+ (m.d) -0.2+0,size:9,font:F.reg,color:black})}
+    if(pg.num>1){const n=String(pg.num),m=met('reg',9);
+      page.drawText(n,{x:PW/2-wid('reg',9,n)/2,y:PH-720.3+m.d-0.2,size:9,font:F.reg,color:black})}
   }
   pdf.setTitle('Wine List - PET');pdf.setAuthor('Fiorella Atencio');
   return new Blob([await pdf.save()],{type:'application/pdf'});
 }
+/* paragraph line with the small ordinal suffix (1er, 5ème) */
+function pdfRich(txt,wid,line,x,top){txt(line.replace(/(\d)(er|ème|ère)\b/g,'$1$2'),x,top,15,'reg',9)}
 
 /* ───────── Word (.docx) ───────── */
 const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const tw=pt=>Math.round(pt*20);
+const FN={reg:{n:'Calibri'},bold:{n:'Calibri',b:1},ital:{n:'Calibri',i:1},tang:{n:'Tangerine'},abold:{n:'Abadi',b:1},quest:{n:'Abadi'}};
 async function buildDocx(){
   await loadFontBytes();
   const {PDFDocument}=PDFLib;
   const pdf=await PDFDocument.create();pdf.registerFontkit(fontkit);
-  const F={};for(const k of['reg','bold','ital'])F[k]=await pdf.embedFont(fontBytes[k],{subset:false,features:{liga:false,clig:false,dlig:false}});
+  const F={};for(const k of['reg','bold','ital'])F[k]=await pdf.embedFont(fontBytes[k],{subset:false});
   const wid=(f,s,t)=>F[f].widthOfTextAtSize(t,s);
   const run=(t,o={})=>{
-    const fn=o.font||'Calibri';
+    const fn=o.font||'Calibri',sz=Math.round((o.size||9)*2);
     return '<w:r><w:rPr><w:rFonts w:ascii="'+fn+'" w:hAnsi="'+fn+'" w:cs="'+fn+'"/>'+(o.b?'<w:b/>':'')+(o.i?'<w:i/>':'')
       +(o.sp?'<w:spacing w:val="'+o.sp+'"/>':'')+(o.up?'<w:position w:val="'+o.up+'"/>':'')
-      +'<w:sz w:val="'+Math.round((o.size||9)*2)+'"/><w:szCs w:val="'+Math.round((o.size||9)*2)+'"/></w:rPr><w:t xml:space="preserve">'+X(t)+'</w:t></w:r>';
+      +'<w:sz w:val="'+sz+'"/><w:szCs w:val="'+sz+'"/></w:rPr><w:t xml:space="preserve">'+X(t)+'</w:t></w:r>';
   };
-  const tab='<w:r><w:tab/></w:r>';
-  const br='<w:r><w:br/></w:r>';
-  const para=(inner,o)=>'<w:p><w:pPr>'+(o.pb?'<w:pageBreakBefore/>':'')+'<w:spacing w:before="'+tw(o.before||0)+'" w:after="0" w:line="'+tw(o.line)+'" w:lineRule="exact"/>'
-    +(o.tabs||'')+(o.ind?'<w:ind w:left="'+tw(o.ind)+'"/>':'')+'</w:pPr>'+inner+'</w:p>';
-  const rowTabs='<w:tabs><w:tab w:val="left" w:pos="'+tw(340)+'"/><w:tab w:val="right" w:pos="'+tw(CW)+'"/></w:tabs>';
-  const ixTabs='<w:tabs><w:tab w:val="right" w:pos="'+tw(CW)+'"/></w:tabs>';
-  let body='';
+  const tab='<w:r><w:tab/></w:r>', br='<w:r><w:br/></w:r>';
+  let cur=CT;
+  const para=(inner,o)=>{
+    const before=Math.max(0,o.top-cur);cur+=before+o.line;
+    return '<w:p><w:pPr>'+(o.pb?'<w:pageBreakBefore/>':'')+(o.tabs||'')+'<w:spacing w:before="'+tw(before)+'" w:after="0" w:line="'+tw(o.line)+'" w:lineRule="exact"/>'
+      +(o.ind!=null?'<w:ind w:left="'+tw(o.ind)+'"/>':'')+(o.jc?'<w:jc w:val="center"/>':'')+'</w:pPr>'+inner+'</w:p>';
+  };
+  const rich2=(l,o)=>l.split(/(\d(?:er|ème|ère)\b)/).map(p=>{const m=p.match(/^(\d)(er|ème|ère)$/);return m?run(m[1],o)+run(m[2],{...o,size:6,up:6}):(p?run(p,o):'')}).join('');
+  const media=[];let rid=10,dpr=1,body='',firstFoot='';
+  const anchor=(o)=>{
+    const g=IMGS[o.id];if(!g)return '';
+    const name='image'+(media.length+1)+'.png',id='rId'+(rid++);
+    media.push({name,id,b64:g.b64});
+    const cx=Math.round(o.w*12700),cy=Math.round(o.h*12700),px=Math.round(o.x*12700),py=Math.round(o.y*12700);
+    return '<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="'+(dpr++)+'" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>'
+      +'<wp:positionH relativeFrom="page"><wp:posOffset>'+px+'</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>'+py+'</wp:posOffset></wp:positionV>'
+      +'<wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="'+dpr+'" name="Picture '+dpr+'"/><wp:cNvGraphicFramePr/>'
+      +'<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="'+name+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+id+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>';
+  };
   LAYOUT.forEach((pg,pi)=>{
-    let prev=0;
-    pg.els.forEach((it,ei)=>{
-      const o=it.op,before=ei?Math.max(0,it.top-prev):0,pb=ei===0&&pi>0;
-      const A={pb,before};prev=it.top+it.h;
-      if(o.t==='cat')body+=para(run(o.text.toUpperCase(),{font:'Abadi',size:26}),{...A,line:36});
-      else if(o.t==='country')body+=para(run(o.text,{font:'Tangerine',size:28}),{...A,line:40});
-      else if(o.t==='h1')body+=para(run(o.text.toUpperCase(),{font:'Abadi',size:12,b:1,sp:14}),{...A,line:17});
-      else if(o.t==='h2')body+=para(run(o.text,{font:'Abadi',size:9,b:1,sp:7}),{...A,line:15});
-      else if(o.t==='h3')body+=para(run(o.text,{font:'Calibri',size:9,b:1}),{...A,line:15});
-      else if(o.t==='ixt')body+=para(run('Index',{font:'Abadi',size:22}),{...A,line:30});
-      else if(o.t==='ixtop')body+=para(run(o.text,{b:1}),{...A,line:19});
-      else if(o.t==='ixsub')body+=para(run(o.text)+tab+run(String(o.page)),{...A,line:19,ind:24,tabs:ixTabs});
-      else if(o.t==='quote'){
-        body+=para(run(o.title,{b:1}),{...A,line:15});
-        body+=para(run(o.text),{line:15,before:0});
-      }
+    cur=CT;let pb=pi>0;
+    pg.els.forEach(it=>{
+      const o=it.op,top=it.top,A={top,pb};
+      const out=(inner,extra)=>{body+=para(inner,{...A,...extra});A.pb=false;pb=false};
+      if(o.t==='cat')out(run(o.text.toUpperCase(),{font:'Abadi',size:26}),{line:36});
+      else if(o.t==='title')out(run(o.text,{font:'Tangerine',size:o.sz}),{line:titleLh(o)});
+      else if(o.t==='h1')out(run(o.text,{font:'Abadi',size:o.sz||12,b:1,sp:Math.round(.06*(o.sz||12)*20)}),{line:17});
+      else if(o.t==='h2')out(run(o.text,{font:'Abadi',size:9,b:1,sp:7}),{line:15});
+      else if(o.t==='h3')out(run(o.text,{size:9,b:1}),{line:15});
+      else if(o.t==='para')o.lines.forEach((l,i)=>out(rich2(l,{}),{line:15,top:top+15*i}));
+      else if(o.t==='quote'){out(run(o.title,{b:1}),{line:15});o.lines.forEach((l,i)=>out(run(l),{line:15,top:top+15*(i+1)}))}
       else if(o.t==='wine'){
         const lines=wrapName(o,wid);
         const lineXml=ln=>ln.map((seg,wi)=>(wi?run(' '):'')+seg.map(s=>(s.lead?run(' '):'')+run(s.t,{size:s.s,i:s.f==='ital',up:s.up?s.up*2:0})).join('')).join('');
-        let inner=lineXml(lines[0])+tab+run(o.vintage||'')+tab+run(o.price||'');
+        let inner=lineXml(lines[0]);
+        const tabs=o.note?'<w:tabs><w:tab w:val="right" w:pos="'+tw(CW-84)+'"/><w:tab w:val="left" w:pos="'+tw(340)+'"/><w:tab w:val="right" w:pos="'+tw(CW)+'"/></w:tabs>':'<w:tabs><w:tab w:val="left" w:pos="'+tw(340)+'"/><w:tab w:val="right" w:pos="'+tw(CW)+'"/></w:tabs>';
+        if(o.note)inner+=tab+run(o.note,{i:1});
+        inner+=tab+run(o.vintage||'')+tab+run(o.price||'');
         for(let i=1;i<lines.length;i++)inner+=br+lineXml(lines[i]);
-        body+=para(inner,{...A,line:15,tabs:rowTabs});
+        out(inner,{line:15*lines.length,tabs});
+      }
+      else if(o.t==='fz'){
+        if(o.foot){firstFoot=o.segs.map(g=>run(g.t,{size:g.s})).join('');return}
+        const segs=o.segs;let inner='',tabs='<w:tabs>';
+        segs.forEach((g,i)=>{
+          const f=FN[g.f],ro={font:f.n,size:g.s,b:f.b,i:f.i,sp:g.f==='abold'?Math.round(segSp(g)*20):0};
+          if(i>0){inner+=tab;tabs+='<w:tab w:val="'+(g.al==='r'?'right':'left')+'" w:pos="'+tw(g.x-CL)+'"/>'}
+          inner+=run(g.t,ro);
+        });
+        tabs+='</w:tabs>';
+        const s0=segs[0];
+        if(s0.al==='c'){out(run(s0.t,{size:s0.s}),{line:o.h,tabs:'',ind:0,jc:1})}
+        else out(inner,{line:Math.max(o.h,11),tabs,ind:Math.max(0,s0.x-CL)});
+      }
+      else if(o.t==='img'){
+        const a=anchor(o);
+        out(a,{line:1});
       }
     });
+    if(!pg.els.length)body+='<w:p><w:pPr>'+(pb?'<w:pageBreakBefore/>':'')+'</w:pPr></w:p>';
   });
   const W=11057,H=15026;
-  const sect='<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="'+W+'" w:h="'+H+'"/><w:pgMar w:top="'+tw(CT)+'" w:right="'+tw(PW-CL-CW)+'" w:bottom="'+tw(PH-CT-620)+'" w:left="'+tw(CL)+'" w:header="0" w:footer="'+tw(31)+'" w:gutter="0"/><w:pgNumType w:start="'+(START-1)+'"/><w:titlePg/></w:sectPr>';
-  const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const sect='<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:footerReference w:type="first" r:id="rId3"/><w:pgSz w:w="'+W+'" w:h="'+H+'"/><w:pgMar w:top="'+tw(CT)+'" w:right="'+tw(PW-CL-CW)+'" w:bottom="'+tw(PH-CT-620)+'" w:left="'+tw(CL)+'" w:header="0" w:footer="'+tw(31)+'" w:gutter="0"/><w:titlePg/></w:sectPr>';
+  const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
   const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document '+NS+'><w:body>'+body+sect+'</w:body></w:document>';
-  const footer='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr '+NS+'><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="18"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="18"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>';
+  const R='<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="18"/></w:rPr>';
+  const footer='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr '+NS+'><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r>'+R+'<w:fldChar w:fldCharType="begin"/></w:r><w:r>'+R+'<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r>'+R+'<w:fldChar w:fldCharType="separate"/></w:r><w:r>'+R+'<w:t>2</w:t></w:r><w:r>'+R+'<w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>';
+  const footer1='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr '+NS+'><w:p><w:pPr><w:jc w:val="center"/></w:pPr>'+firstFoot+'</w:p></w:ftr>';
   const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="18"/><w:szCs w:val="18"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>';
-  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
+  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
   const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
-  const drels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  const drels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+    +media.map(m=>'<Relationship Id="'+m.id+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+m.name+'"/>').join('')+'</Relationships>';
   const core='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Wine List - PET</dc:title><dc:creator>Fiorella Atencio</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">'+new Date().toISOString().replace(/\.\d+Z$/,'Z')+'</dcterms:created></cp:coreProperties>';
   const z=new JSZip();
   z.file('[Content_Types].xml',ct);z.file('_rels/.rels',rels);z.file('word/document.xml',doc);z.file('word/styles.xml',styles);
-  z.file('word/footer1.xml',footer);z.file('word/_rels/document.xml.rels',drels);z.file('docProps/core.xml',core);
-  return await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  z.file('word/footer1.xml',footer);z.file('word/footer2.xml',footer1);z.file('word/_rels/document.xml.rels',drels);z.file('docProps/core.xml',core);
+  media.forEach(m=>z.file('word/media/'+m.name,m.b64,{base64:true}));
+  return await z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
 
 /* ───────── Export dialog + folders ───────── */
@@ -552,11 +765,15 @@ async function openExport(){
 function closeExport(){$('exOv').classList.remove('on')}
 $('bExport').onclick=openExport;$('exClose').onclick=closeExport;
 $('exOv').addEventListener('mousedown',e=>{if(e.target===$('exOv'))closeExport()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('exOv').classList.contains('on')){e.preventDefault();closeExport()}});
+$('plOv').addEventListener('mousedown',e=>{if(e.target===$('plOv'))$('plOv').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){
+  if($('plOv').classList.contains('on')){e.preventDefault();$('plOv').classList.remove('on')}
+  else if($('exOv').classList.contains('on')){e.preventDefault();closeExport()}}});
 document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=async()=>{
   if(!canPick)return;
   const k=b.dataset.pick;
-  try{const h=await showDirectoryPicker({id:'wl-'+k,mode:'readwrite'});HANDLES[k]=h;await idbSet(k,h);showFolders();$('exRes').innerHTML='<span class="ok">Folder saved: '+esc(h.name)+'</span>'}catch(e){if(e&&e.name!=='AbortError')$('exRes').innerHTML='<span class="bad">The browser did not accept that folder: '+esc(e.message||e)+'. Try its sub-folder, or tell Fiorella.</span>'}
+  try{const h=await showDirectoryPicker({id:'wl-'+k,mode:'readwrite'});HANDLES[k]=h;await idbSet(k,h);showFolders();$('exRes').innerHTML='<span class="ok">Folder saved: '+esc(h.name)+'</span>'}
+  catch(e){if(e&&e.name!=='AbortError')$('exRes').innerHTML='<span class="bad">The browser did not accept that folder: '+esc(e.message||e)+'. Try its sub-folder, or tell Fiorella.</span>'}
 });
 async function ensurePerm(h){
   if(!h)return false;
@@ -580,7 +797,6 @@ $('exGo').onclick=async()=>{
   if(canPick){const miss=[];if((wantWord||wantSp)&&!HANDLES.sp)miss.push('SharePoint');if(wantIc&&!HANDLES.ic)miss.push('iCloud');
     if(miss.length){res.innerHTML='<span class="bad">Choose the '+miss.join(' and ')+' folder first (button Choose folder). Nothing was saved.</span>';return}}
   $('exGo').disabled=true;res.textContent='Preparing…';
-  // ask for folder permission first, while the click is still fresh
   const okSp=(wantWord||wantSp)&&HANDLES.sp?await ensurePerm(HANDLES.sp):false;
   const okIc=wantIc&&HANDLES.ic?await ensurePerm(HANDLES.ic):false;
   const lines=[];
