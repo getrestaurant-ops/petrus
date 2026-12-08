@@ -178,7 +178,7 @@ body.guest .fzl[data-page]{cursor:pointer}
       <button class="btn ghost" id="bEdit">Edit</button>
       <button class="btn ghost" id="bUndo" disabled>Undo</button>
     </div>
-    <div class="side-actions"><button class="btn ghost" id="bGuest">Guest view</button></div>
+    <div class="side-actions"><button class="btn ghost" id="bGuest">Guest view</button><button class="btn" id="bPdf">Download PDF</button></div>
     <div class="note" id="editNote" style="display:none">Click a name, vintage or price to change it. Use ⋯ beside a line or a title for more. Everything saves by itself.</div>
     <div class="note warn" id="localNote" style="display:none">Saving on this device only. The Firestore rules for <b>wine_list</b> are not published.</div>
     <nav id="nav"></nav>
@@ -1119,6 +1119,26 @@ async function delBlock(op){
   mutate(()=>{L.items.slice(L.ii,e).forEach(x=>{if(x.t==='wine')hidden.delete(x.id)});L.items.splice(L.ii,e-L.ii);const f=L.items[L.ii];if(f&&f.t in LV&&L.ii===0)f.mt=Math.min(f.mt||0,8)});
 }
 
+/* PDF to send by e-mail: the list as it is now (without the out-of-stock wines) */
+async function makePdfFile(){
+  if(view!=='list'){view='list';render()}
+  const blob=await buildPdf();
+  const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return new File([blob],'Petrus Wine List - '+ds+'.pdf',{type:'application/pdf'});
+}
+$('bPdf').onclick=async()=>{
+  const b=$('bPdf'),t=b.textContent;b.disabled=true;b.textContent='Preparing…';
+  try{
+    const f=await makePdfFile();
+    const touch=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if(touch&&navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f]});toast('PDF ready to send',false);return}catch(e){if(e&&e.name==='AbortError')return}
+    }
+    download(f.name,f);toast('PDF downloaded: '+f.name,false);
+  }catch(e){toast('Could not make the PDF: '+(e.message||e),false)}
+  finally{b.disabled=false;b.textContent=t}
+};
+
 /* mode buttons */
 $('bEdit').onclick=()=>{
   EDIT=!EDIT;closeMenu();
@@ -1135,7 +1155,7 @@ function enterGuest(){GUEST=true;closeMenu();view='list';render();window.scrollT
 function exitGuest(){GUEST=false;render()}
 $('bGuest').onclick=enterGuest;$('gClose').onclick=exitGuest;
 
-window.__wl={buildPdf,buildDocx,get LAYOUT(){return LAYOUT},get DATA(){return DATA},ops:{moveRow,dupRow,addWineBelow,addWineHere,moveBlock,moveToSheet,addSection,toggleIndex,locate,undo,fmtPrice,fmtVint},setEdit:v=>{EDIT=v;render()},enterGuest,exitGuest,hide:id=>{snap();hidden.add(id);render()}};
+window.__wl={makePdfFile,buildPdf,buildDocx,get LAYOUT(){return LAYOUT},get DATA(){return DATA},ops:{moveRow,dupRow,addWineBelow,addWineHere,moveBlock,moveToSheet,addSection,toggleIndex,locate,undo,fmtPrice,fmtVint},setEdit:v=>{EDIT=v;render()},enterGuest,exitGuest,hide:id=>{snap();hidden.add(id);render()}};
 </script>
 </body>
 </html>
