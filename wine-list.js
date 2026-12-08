@@ -459,11 +459,26 @@ function oos(){
   DATA.parked.forEach(w=>rows.push({x:w,path:'Was in: '+(w.tag||'—')+' · needs a place'}));
   const f=rows.filter(r=>!q||(r.x.name+' '+r.path).toLowerCase().includes(q));
   v.innerHTML='<div class="lsearch" style="padding:12px 0 4px"><input id="oq" placeholder="Search out of stock" value="'+esc(q)+'"></div>'
-    +(f.length?f.map(r=>'<div class="lw" data-id="'+r.x.id+'"><div class="lt"><div class="lnm">'+rich(r.x.name)+'</div><div class="lmt">'+esc([r.x.vintage,r.x.note].filter(Boolean).join(' · '))+'<span class="lpath"> · '+esc(r.path)+'</span></div></div><div class="lpr">'+esc(r.x.price||'')+'</div><label class="swl"><input type="checkbox" class="swo"><i></i></label></div>').join('')
+    +(f.length?f.map(r=>'<div class="lw" data-id="'+r.x.id+'"><div class="lt"><div class="lnm">'+rich(r.x.name)+'<button class="oosx" title="Delete for good" aria-label="Delete for good">×</button></div><div class="lmt">'+esc([r.x.vintage,r.x.note].filter(Boolean).join(' · '))+'<span class="lpath"> · '+esc(r.path)+'</span></div></div><div class="lpr">'+esc(r.x.price||'')+'</div><label class="swl"><input type="checkbox" class="swo"><i></i></label></div>').join('')
       :'<div class="o-empty">'+(rows.length?'No match.':'Nothing is out of stock.')+'</div>');
   const i=$('oq');
   i.oninput=()=>{q=i.value.toLowerCase();const s=i.selectionStart;oos();const n=$('oq');n.focus();n.setSelectionRange(s,s)};
 }
+$('oosView').addEventListener('click',async e=>{
+  const x=e.target.closest('.oosx');if(!x)return;
+  e.stopPropagation();
+  const row=x.closest('.lw'),id=row.dataset.id;
+  let w=DATA.parked.find(p=>p.id===id),L=null;
+  if(!w)DATA.sheets.forEach((sh,si)=>{const ii=sh.items.findIndex(i=>i.t==='wine'&&i.id===id);if(ii>=0){L={sh,ii};w=sh.items[ii]}});
+  if(!w)return;
+  if(!await askConfirm('Delete this wine?',w.name+' '+(w.vintage||'')+' leaves the list for good. This cannot be brought back with the switch.','Delete'))return;
+  snap();
+  if(L){const nx=L.sh.items[L.ii+1];if(nx&&(nx.t==='wine'||nx.t==='para'))nx.mt=Math.max(nx.mt||0,w.mt||0);L.sh.items.splice(L.ii,1)}
+  else DATA.parked=DATA.parked.filter(p=>p.id!==id);
+  hidden.delete(id);persist(true);
+  row.classList.add('leaving');setTimeout(()=>{row.remove();$('oosN').textContent=oosCount()},280);
+  toast('Deleted',true);schedulePage();
+});
 $('oosView').addEventListener('change',e=>{
   const c=e.target.closest('.swo');if(!c)return;
   const row=c.closest('.lw'),id=row.dataset.id,pk=DATA.parked.find(p=>p.id===id);
