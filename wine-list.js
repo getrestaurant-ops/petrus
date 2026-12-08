@@ -526,6 +526,15 @@ function sheetFmt(sh){
   if(id==='sweet')return'Sweet';if(id==='fortified')return'Fortified';
   return String(sh.title).split(' · ')[0];
 }
+/* Only the names shown in the pickers: the printed list keeps its own headings */
+const TIDY={'Bourgogne':['Burgundy','Bourgogne'],'Burgundy Grand Cru':['Burgundy','Grand Cru'],'Cote de Nuits':['Burgundy','Côte de Nuits'],'Cote de Nuits Grand Cru':['Burgundy','Côte de Nuits Grand Cru'],'Côte de Beaune':['Burgundy','Côte de Beaune'],'Côte de Chalonnaise':['Burgundy','Côte Chalonnaise'],'Fruili-Venezia Giulia':['Friuli-Venezia Giulia'],'Languedoc-Rousillon':['Languedoc-Roussillon']};
+function tidyParts(p){
+  const i=(p[0]==='Sweet'||/^(White|Red)$/.test(p[0])||/^(Half bottles|Magnums) · (White|Red)$/.test(p[0]))?2:-1;
+  if(i<0||p.length<=i)return p;
+  if(p[0]==='Sweet'&&p[1]==='France'&&p[2]==='Bordeaux'&&p[3]==='Loire')return[p[0],p[1],'Loire'].concat(p.slice(4));
+  const t=TIDY[p[i]];
+  return(t&&(p[i-1]==='France'||t.length===1))?p.slice(0,i).concat(t,p.slice(i+1)):p;
+}
 function places(){
   const r=[];
   DATA.sheets.forEach((sh,si)=>{
@@ -549,7 +558,7 @@ function places(){
       else if(x.t==='h1'){h1=tx;h2=null;chain=[tx]}
       else if(x.t==='h2'){h2=tx;chain=h1?[h1,tx]:[tx]}
       else{chain=[h1,h2,tx].filter(Boolean)}
-      const parts=[fmt].concat(country?[country]:[],chain).filter((v,i,ar)=>i===0||String(v).toLowerCase()!==String(ar[i-1]).toLowerCase());
+      const parts=tidyParts([fmt].concat(country?[country]:[],chain)).filter((v,i,ar)=>i===0||String(v).toLowerCase()!==String(ar[i-1]).toLowerCase());
       if(parts.length===1){let direct=false;for(let j=ii+1;j<sh.items.length&&!(sh.items[j].t in LV);j++)if(sh.items[j].t==='wine'){direct=true;break}if(!direct)emit=false}
       if(emit)r.push({si,ii,sheet:sh.title,fmt,parts,depth:parts.length-1,lab:parts.join(' › '),nm:parts[parts.length-1],name:raw,lv:parts.length-1});
     });
