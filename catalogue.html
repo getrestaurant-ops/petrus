@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wine List">
+<meta name="robots" content="noindex">
+<title>Petrus — Wine List</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="wine-list.css?v=f2082e56">
+</head>
+<body data-mode="catalogue">
+<div id="gate">Checking access…</div>
+<div id="app">
+<div class="app">
+  <aside>
+    <a class="home" href="index.html">← Home</a>
+    <h1 class="title">Wine list<i>.</i></h1>
+    <div class="side-actions" id="rowExp">
+      <button class="btn" id="bExport">Export…</button>
+      <button class="btn ghost" id="bPrint">Print</button>
+    </div>
+    <div class="side-actions">
+      <button class="btn ghost" id="bGuest" title="Preview the draft as a guest would see it">Guest view</button>
+      <button class="btn" id="bPdf">Download PDF</button>
+    </div>
+    <div class="side-actions"><button class="btn ghost" id="bUndo" disabled>Undo</button></div>
+    <div class="pubbox" id="pubBox">
+      <button class="btn" id="bPublish">Publish to catalogue</button>
+      <div class="pubnote" id="pubNote"></div>
+      <div class="publinks"><a href="catalogue.html" target="_blank" rel="noopener">Open catalogue ↗</a><a href="#" id="bCopy">Copy link</a></div>
+    </div>
+    <div class="note warn" id="localNote" style="display:none">Saving on this device only. The Firestore rules for <b>wine_list</b> are not published.</div>
+    <select id="jump"><option value="">Jump to…</option></select>
+    <nav id="nav"></nav>
+  </aside>
+  <main id="main">
+    <div id="split">
+      <section class="listpane" id="listPane">
+        <div id="tabs"><button data-tab="list" class="on">List</button><button data-tab="page" class="tab-page">Page</button><button data-tab="oos">Out of stock<b id="oosN">0</b></button></div>
+        <div id="lsearch" class="lsearch"><input id="lq" placeholder="Search a wine, a year or a price" autocomplete="off"></div>
+        <div id="listBody"></div>
+        <div id="oosView" class="oos" style="display:none"></div>
+      </section>
+      <section class="pagepane" id="pagePane"><div id="papers"></div></section>
+    </div>
+    <div id="importView" class="import" style="display:none">
+      <h2>Import<i>.</i></h2>
+      <p>The wine list is stored in your account, not in the website. Choose the file <b>wine-list-full.json</b> from <b>Petrus › Wine List › Prueba web</b>. This replaces what is saved now.</p>
+      <input type="file" id="fImport" accept=".json,application/json" style="display:none">
+      <button class="btn" id="bImport">Choose file</button>
+      <div class="note" id="impMsg"></div>
+    </div>
+  </main>
+</div>
+<div class="guestbar"><button class="btn ghost" id="gClose">Staff · close catalogue</button></div>
+<div class="gbar"><button class="ixb" id="gIx" aria-label="Index"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button id="gPrev" aria-label="Previous page">‹</button><span id="gcount">1 / 1</span><button id="gNext" aria-label="Next page">›</button></div>
+<div class="toast" id="toast"><span id="toastTx"></span><button id="toastUndo">Undo</button></div>
+
+<div class="dlg-overlay" id="exOv">
+  <div class="dlg-box" role="dialog" aria-label="Export">
+    <div class="dlg-head">
+      <div><h3>Export<i>.</i></h3><p>Choose the folder once; it is remembered. Files are saved as <b id="exName"></b>.</p></div>
+      <button class="btn ghost" id="exClose">Close</button>
+    </div>
+    <div class="dlg-body">
+      <div class="grp">
+        <div class="grp-h"><div><div class="grp-t">SharePoint</div><div class="grp-p">Super Premium › Petrus › Sommelier › 2026 - Wine List (the synced folder on this computer)</div></div>
+          <button class="btn ghost" data-pick="sp">Choose folder</button></div>
+        <div class="fold" id="foldSp"></div>
+        <label class="chk"><input type="checkbox" id="cWord" checked> Word <small>.docx</small></label>
+        <label class="chk"><input type="checkbox" id="cPdfSp" checked> PDF <small>copy next to the Word</small></label>
+      </div>
+      <div class="grp">
+        <div class="grp-h"><div><div class="grp-t">iCloud</div><div class="grp-p">C:\Users\fiore\iCloudDrive\PET</div></div>
+          <button class="btn ghost" data-pick="ic">Choose folder</button></div>
+        <div class="fold" id="foldIc"></div>
+        <label class="chk"><input type="checkbox" id="cPdfIc" checked> PDF only</label>
+      </div>
+    </div>
+    <div class="dlg-foot"><div class="res" id="exRes"></div><button class="btn" id="exGo">Export</button></div>
+  </div>
+</div>
+
+<div class="dlg-overlay" id="fmOv">
+  <div class="dlg-box" role="dialog" style="width:min(680px,100%)">
+    <div class="dlg-head"><div><h3 id="fmT"></h3><p id="fmP"></p></div><button class="btn ghost" id="fmX">Close</button></div>
+    <div class="dlg-body" id="fmB"></div>
+    <div class="dlg-foot" id="fmF"></div>
+  </div>
+</div>
+
+<div class="dlg-overlay" id="cfOv">
+  <div class="dlg-box" role="dialog" style="width:min(460px,100%)">
+    <div class="dlg-head"><div><h3 id="cfT"></h3><p id="cfP"></p></div></div>
+    <div class="dlg-foot"><button class="btn ghost" id="cfNo">Cancel</button><button class="btn" id="cfYes">Delete</button></div>
+  </div>
+</div>
+
+<div class="dlg-overlay" id="plOv">
+  <div class="dlg-box" role="dialog" aria-label="Where does it go">
+    <div class="dlg-head">
+      <div><h3>Where does it go<i>.</i></h3><p id="plSub"></p></div>
+      <button class="btn ghost" id="plClose">Close</button>
+    </div>
+    <div class="dlg-tools"><input id="plQ" placeholder="Search a section"></div>
+    <div class="dlg-body" id="plList"></div>
+    <div class="dlg-foot"><div class="res" id="plSel">Pick a section.</div><button class="btn" id="plGo" disabled>Put it back</button></div>
+  </div>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="catalogue-init.js?v=f2082e56"></script>
+<script src="wine-list.js?v=f2082e56"></script>
+</body>
+</html>
