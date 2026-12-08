@@ -993,34 +993,129 @@ function addWineTo(si,hi){
 function addWineHere(op){const L=locate(op);if(L)addWineTo(L.si,L.ii)}
 
 
-/* ── a new wine in any section ── */
-let lastNewSec=0;
+/* ── a new wine in any section (one "Where" picker, newest vintage first) ── */
+let lastNewPlace=null;
+const yearOf=v=>{const m=String(v||'').match(/(1[5-9]|20)\d\d/);return m?+m[0]:null};
+const priceNum=v=>{const n=parseFloat(String(v||'').replace(/[£,\s]/g,''));return isNaN(n)?1e9:n};
+const isNV=v=>/^(nv|mv)$/i.test(String(v||'').trim());
+/* where a wine goes inside a section: NV/MV first (cheapest first), then newest to oldest, same year below the existing one */
+function wineSlot(si,ii,w){
+  const items=DATA.sheets[si].items,e=blockEnd(items,ii);
+  let end=ii+1;while(end<e&&!(items[end].t in LV))end++;       // the wines directly under this heading
+  const idx=[];for(let i=ii+1;i<end;i++)if(items[i].t==='wine')idx.push(i);
+  if(!idx.length)return{items,k:end,below:null};
+  const nm=String(w.name||'').trim().toLowerCase();
+  let grp=nm?idx.filter(i=>String(items[i].name||'').trim().toLowerCase()===nm):[];
+  const pool=grp.length?grp:idx;
+  const y=yearOf(w.vintage),nv=isNV(w.vintage);
+  let k=null;
+  for(const i of pool){
+    const x=items[i],xy=yearOf(x.vintage),xnv=isNV(x.vintage);
+    let before;                                       // should the new wine sit before x?
+    if(nv)before=!xnv||priceNum(x.price)>priceNum(w.price);
+    else if(y!=null)before=!xnv&&(xy==null||xy<y);
+    else before=false;
+    if(before){k=i;break}
+  }
+  if(k==null){k=pool[pool.length-1]+1}
+  return{items,k,below:k>ii+1&&items[k-1].t==='wine'?items[k-1]:null,at:items[k]&&items[k].t==='wine'?items[k]:null};
+}
+function placeInsert(slot,w){
+  const{items,k,at}=slot;
+  if(at&&(at.mt||0)>0){w.mt=at.mt;at.mt=0}else w.mt=0;
+  items.splice(k,0,w);
+}
 function openNewWine(){
-  const pl=places();let opts='',cur='';
-  pl.forEach((p,i)=>{
-    if(p.sheet!==cur){if(cur)opts+='</optgroup>';opts+='<optgroup label="'+esc(p.sheet)+'">';cur=p.sheet}
-    opts+='<option value="'+i+'"'+(i===lastNewSec?' selected':'')+'>'+esc('\u00a0\u00a0'.repeat(p.lv)+p.lab.split(' › ').pop())+'</option>';
-  });
-  if(cur)opts+='</optgroup>';
-  const body='<div class="f"><label>Section</label><select class="fi" id="nwS">'+opts+'</select></div>'
+  const pl=places();let pick=null,mode='wine',prev=null;
+  if(lastNewPlace)pick=pl.find(p=>p.si===lastNewPlace.si&&p.sheet===lastNewPlace.sheet&&p.lab===lastNewPlace.lab)||null;prev=pick;
+  const body='<div class="f"><label>Where</label><input class="fi" id="nwQ" autocomplete="off" placeholder="Type a country, region or appellation…"><div id="nwL" class="nw-list"></div></div>'
+    +'<div id="nwSecBox"></div>'
+    +'<div id="nwWine">'
     +'<div class="f"><label>Name</label><input class="fi" id="nwN" autocomplete="off"></div>'
-    +'<div class="f2"><div class="f"><label>Vintage</label><input class="fi" id="nwV" autocomplete="off"></div><div class="f"><label>Price</label><input class="fi" id="nwP" inputmode="decimal" autocomplete="off"></div></div>'
-    +'<div class="f2"><div class="f"><label>Note · Magnum, 50cl…</label><input class="fi" id="nwT" autocomplete="off"></div><div class="f"><label>After the name, in italics</label><input class="fi" id="nwI" autocomplete="off"></div></div>';
-  openForm({title:'New wine',sub:'It goes at the end of the section you pick.',body,noFocus:true,
-    foot:'<div class="fl"></div><div class="fr">'+fb('cancel','Cancel')+fb('save','Save','')+'</div>',
-    onClick:e=>{
-      const b=e.target.closest('[data-fb]');if(!b)return;
-      if(b.dataset.fb==='cancel'){closeForm();return}
-      const nm=$('nwN').value.trim();if(!nm){$('nwN').focus();return}
-      const idx=+$('nwS').value,p=pl[idx];lastNewSec=idx;
-      const items=DATA.sheets[p.si].items;let k=blockEnd(items,p.ii);
-      while(k>p.ii+1&&items[k-1].t!=='wine')k--;
+    +'<div class="f2"><div class="f"><label>Vintage</label><input class="fi" id="nwV" autocomplete="off" placeholder="2019, NV…"></div><div class="f"><label>Price</label><input class="fi" id="nwP" inputmode="decimal" autocomplete="off"></div></div>'
+    +'<div class="nw-below" id="nwB"></div>'
+    +'<div id="nwNoteBox"><a href="#" class="nw-lnk" id="nwNoteA">＋ Note</a></div></div>';
+  const foot=()=>'<div class="fl"></div><div class="fr">'+fb('cancel','Cancel')+(mode==='wine'?fb('next','Add and next')+fb('save','Add wine',''):fb('mksec','Create section',''))+'</div>';
+  const near=(lab)=>{const s=String(lab).toLowerCase();return pl.filter(p=>(p.sheet+' '+p.lab).toLowerCase().includes(s))};
+  const draw=()=>{
+    const q=$('nwQ').value.trim().toLowerCase();
+    if(pick&&$('nwQ').value===pick.lab){$('nwL').innerHTML='';$('nwL').style.display='none';return}
+    let r=pl.filter(p=>!q||(p.sheet+' '+p.lab).toLowerCase().includes(q));
+    const tot=r.length;r=r.slice(0,40);
+    let h=r.map(p=>'<div class="pl-row" data-i="'+pl.indexOf(p)+'" style="padding-left:'+(8+p.lv*10)+'px"><span>'+esc(p.lab.split(' › ').pop())+'</span><small>'+esc(p.lab.split(' › ').slice(0,-1).join(' › ')||p.sheet)+'</small></div>').join('');
+    if(tot>r.length)h+='<div class="o-empty">Keep typing to narrow it down…</div>';
+    if(q)h+='<div class="pl-row nw-new" data-new="1"><span>＋ Not in the list? Create “'+esc($('nwQ').value.trim())+'” as a new section</span></div>';
+    $('nwL').innerHTML=h||'<div class="o-empty">Start typing.</div>';$('nwL').style.display='';
+  };
+  const below=()=>{
+    const el=$('nwB');if(!el)return;
+    if(!pick){el.textContent='Choose where the wine goes.';return}
+    const w={name:$('nwN').value,vintage:fmtVint($('nwV').value),price:$('nwP').value};
+    const s=wineSlot(pick.si,pick.ii,w);
+    el.innerHTML=s.below?'Goes below <b>'+esc((s.below.name||'')+(s.below.vintage?' '+s.below.vintage:''))+'</b>':(s.at?'Goes first, above <b>'+esc((s.at.name||'')+(s.at.vintage?' '+s.at.vintage:''))+'</b>':'First wine in this section.');
+  };
+  const showMode=()=>{
+    $('nwWine').style.display=mode==='wine'?'':'none';$('nwSecBox').style.display=mode==='sec'?'':'none';
+    $('fmF').innerHTML=foot();
+  };
+  const sec=()=>{
+    mode='sec';const nmv=$('nwQ').value.trim();
+    const popt=pl.map((p,i)=>'<option value="'+i+'"'+(prev&&p===prev?' selected':'')+'>'+esc('\u00a0\u00a0'.repeat(p.lv)+p.lab.split(' › ').pop()+'  ·  '+p.sheet)+'</option>').join('');
+    $('nwSecBox').innerHTML='<div class="f"><label>New section name</label><input class="fi" id="nsN" value="'+esc(nmv)+'" autocomplete="off"></div>'
+      +'<div class="f"><label>Next to this section</label><select class="fi" id="nsPar">'+popt+'</select></div>'
+      +'<div class="f"><label>Placed</label><select class="fi" id="nsW"><option value="in">Inside it (a sub-section)</option><option value="after">After it, same level (e.g. a new country)</option></select></div>'
+      +'<label class="chk"><input type="checkbox" id="nsP"> Start on a new page</label>';
+    $('nwL').style.display='none';showMode();setTimeout(()=>$('nsN').focus(),30);
+  };  openForm({title:'New wine',sub:'Search the section, then fill in the wine.',body,noFocus:true,foot:foot(),onClick:e=>{
+    const note=e.target.closest('#nwNoteA');
+    if(note){e.preventDefault();$('nwNoteBox').innerHTML='<div class="f2"><div class="f"><label>Note · Magnum, 50cl…</label><input class="fi" id="nwT" autocomplete="off"></div><div class="f"><label>After the name, in italics</label><input class="fi" id="nwI" autocomplete="off"></div></div>';$('nwT').focus();return}
+    const row=e.target.closest('#nwL .pl-row');
+    if(row){
+      if(row.dataset.new){sec();return}
+      pick=prev=pl[+row.dataset.i];$('nwQ').value=pick.lab;draw();below();setTimeout(()=>$('nwN').focus(),30);return;
+    }
+    const b=e.target.closest('[data-fb]');if(!b||b.disabled)return;
+    const a=b.dataset.fb;
+    if(a==='cancel'){closeForm();return}
+    if(a==='mksec'){
+      const nm=$('nsN').value.trim();if(!nm){$('nsN').focus();return}
+      pick=pl[+$('nsPar').value];
+      const items=DATA.sheets[pick.si].items,op=items[pick.ii],rel=$('nsW').value,pb=$('nsP').checked;
+      const kids={cat:'title',title:'h1',h1:'h2',h2:'h3',h3:'h3'};
+      let t,at;
+      if(rel==='in'){t=op.t==='title'&&op.sub?'h1':kids[op.t];at=blockEnd(items,pick.ii)}
+      else{t=op.t==='cat'?'title':op.t;at=blockEnd(items,pick.ii)}
+      const h={t,text:nm,mt:DEFMT[t]||24};
+      if(t==='title')h.sz=op.sz||28;if(t==='h1')h.sz=op.sz||12;
+      if(pb)h.pb=1;
+      if(t==='title'||(t==='h1'&&/^(w|r)-/.test(DATA.sheets[pick.si].id)))h.ix={l:nm,v:t==='title'?1:0};
+      snap();items.splice(at,0,h);persist(true);render();
+      lastNewPlace=null;
+      const pl2=places();pick=pl2.find(p=>p.si===pick.si&&p.lab.split(' › ').pop()===nm)||null;
+      mode='wine';$('nwQ').value=pick?pick.lab:'';showMode();draw();below();setTimeout(()=>$('nwN').focus(),30);
+      toast('Section “'+nm+'” created',true);return;
+    }
+    if(a==='save'||a==='next'){
+      const nm=$('nwN').value.trim();
+      if(!pick){$('nwQ').focus();return}
+      if(!nm){$('nwN').focus();return}
       const w={t:'wine',id:newId(),name:nm,vintage:fmtVint($('nwV').value),price:fmtPrice($('nwP').value),mt:0};
-      const nt=$('nwT').value.trim();if(nt)w.note=nt;const st=$('nwI').value.trim();if(st)w.star=st;
-      snap();items.splice(k,0,w);persist(true);closeForm();render();
-      toast('Added to “'+p.lab.split(' › ').pop()+'”',true);
-    }});
-  setTimeout(()=>{const n=$('nwN');if(n)n.focus()},80);
+      const nt=$('nwT')&&$('nwT').value.trim();if(nt)w.note=nt;const st=$('nwI')&&$('nwI').value.trim();if(st)w.star=st;
+      snap();placeInsert(wineSlot(pick.si,pick.ii,w),w);persist(true);render();
+      lastNewPlace={si:pick.si,sheet:pick.sheet,lab:pick.lab};
+      toast('Added to “'+pick.lab.split(' › ').pop()+'”',true);
+      if(a==='save'){closeForm();return}
+      $('nwN').value='';$('nwV').value='';$('nwP').value='';$('nwNoteBox').innerHTML='<a href="#" class="nw-lnk" id="nwNoteA">＋ Note</a>';
+      below();$('nwN').focus();
+    }
+  }});
+  $('nwQ').addEventListener('input',()=>{if(pick&&$('nwQ').value!==pick.lab)pick=null;draw();below()});
+  $('nwQ').addEventListener('focus',()=>{if(pick){$('nwQ').select()}draw()});
+  ['nwN','nwV','nwP'].forEach(id=>$(id).addEventListener('input',below));
+  $('nwL').addEventListener('mousedown',e=>e.preventDefault());
+  if(pick)$('nwQ').value=pick.lab;
+  draw();below();
+  setTimeout(()=>{(pick?$('nwN'):$('nwQ')).focus()},80);
 }
 $('bNewWine').onclick=openNewWine;
 
