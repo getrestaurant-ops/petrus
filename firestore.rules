@@ -191,6 +191,12 @@ service cloud.firestore {
     match /wine_list/{docId} {
       allow read, write: if isFiorella() || (signedIn() && request.auth.token.email == 'milena@petrus.local');
     }
+    // Wine list catalogue (catalogue.html): a clean published copy that anyone can read without signing in.
+    // Only Fiorella and Milena can publish or change it. It never holds out-of-stock wines or editing data.
+    match /wine_list_public/{docId} {
+      allow read: if true;
+      allow write: if isFiorella() || (signedIn() && request.auth.token.email == 'milena@petrus.local');
+    }
     // Everything else stays locked unless explicitly allowed above.
     // Training posts (training.html, collection training_posts): any signed-in user can read; only Fiorella can write.
     match /training_posts/{postId} {
