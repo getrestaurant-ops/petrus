@@ -98,7 +98,7 @@ a.chip:hover { background: var(--soft); border-color: var(--gold); }
 .cal-dow, .cal-wk { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .cal-dow { margin-top: 10px; padding-bottom: 5px; border-bottom: 1px solid var(--ink); font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase; color: #9a9780; }
 .cal-band { grid-column: 1 / -1; margin-top: 7px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 4px 10px; background: var(--soft); border-radius: 8px; border: 0; width: 100%; text-align: left; font: inherit; color: inherit; }
-.cal-band b { font-family: var(--serif); font-weight: 500; font-size: 15.5px; line-height: 1.1; }
+.cal-band b { flex: 1 1 auto; font-family: var(--serif); font-weight: 500; font-size: 15.5px; line-height: 1.1; }
 .cal-band b.ph { font-family: var(--sans); font-size: 11px; font-weight: 400; color: #9a9780; font-style: italic; }
 .cal-band span { font-size: 8.5px; letter-spacing: 1.2px; text-transform: uppercase; color: #8a8650; white-space: nowrap; }
 .cal-band.ed { cursor: pointer; }
@@ -140,7 +140,15 @@ a.chip:hover { background: var(--soft); border-color: var(--gold); }
 .rd-done .ck { position: static; }
 .readers { font-size: 12px; color: #6d6a45; line-height: 1.5; flex: 1 1 100%; }
 .rd-text { font-size: 15px; line-height: 1.6; color: #4a4730; margin: 6px 0 0; }
+.chev { display: none; }
+.wk-toggle { display: none; }
 @media (max-width: 700px) {
+  .wk-toggle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 22px; margin: -4px -6px -4px 0; cursor: pointer; }
+  .chev { display: inline-block; width: 7px; height: 7px; border-right: 1.5px solid #8a8650; border-bottom: 1.5px solid #8a8650; transform: rotate(45deg) translate(-1px, -1px); transition: transform .2s; }
+  .cal-wk.open .chev { transform: rotate(-135deg) translate(-1px, -1px); }
+  .cal-band.fut .chev { border-color: #bdbba9; }
+  .cal-band { cursor: pointer; }
+  .cal-wk:not(.open) > .c { display: none; }
   .cal-title { font-size: 30px; }
   .tr-lib .row .name { font-size: 32px; }
   .cal-dow { display: none; }
@@ -294,7 +302,7 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
    post = { title, date 'YYYY-MM-DD', summary, links[{label,url,kind}], photo (data URL), published }
    ============================================================ */
 const POST_EDITOR = 'fiorella@petrus.local';
-let isEditor = false, isTeam = false, ME = null, POSTS = [], WEEKS = {}, READS = {}, PBD = {}, viewY = new Date().getFullYear(), viewM = new Date().getMonth();
+let isEditor = false, isTeam = false, ME = null, POSTS = [], WEEKS = {}, READS = {}, PBD = {}, OPENW = null, viewY = new Date().getFullYear(), viewM = new Date().getMonth();
 const $ = id => document.getElementById(id);
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* Simple formatting typed in the editor: **bold**  *italic*  __underline__  ==highlight==  and lines starting with '- ' as bullets. Text is escaped first, so no HTML can get in. */
@@ -365,6 +373,7 @@ function renderCal(){
   indexPosts();
   const last = new Date(viewY, viewM + 1, 0), today = todayStr();
   $('monthTitle').innerHTML = MON_LONG[viewM] + ' <em>' + viewY + '</em>';
+  const fresh = OPENW === null; if(fresh) OPENW = new Set(); let firstKey = '';
   let mon = mondayOf(new Date(viewY, viewM, 1)), n = 0, html = '<div class="cal-dow"><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>';
   while(mon <= last){
     const cells = [], extra = []; let any = false;
@@ -377,23 +386,27 @@ function renderCal(){
       n++;
       const key = isoOf(mon), sat = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 5), theme = WEEKS[key] || '';
       const cur = key <= today && today <= isoOf(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6));
+      if(fresh){ if(cur) OPENW.add(key); else if(!firstKey) firstKey = key; }
       const label = theme ? '<b>' + esc(theme) + '</b>' : '<b class="ph">' + (isEditor ? 'Add a theme for this week' : fmtShort(isoOf(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 1))) + ' &ndash; ' + fmtShort(isoOf(sat))) + '</b>';
-      html += '<div class="cal-wk"><' + (isEditor ? 'button type="button" data-wk="' + key + '"' : 'div') + ' class="cal-band' + (key > today ? ' fut' : '') + (isEditor ? ' ed' : '') + '">' + label + '<span>Week ' + n + (cur ? ' &middot; this week' : '') + '</span></' + (isEditor ? 'button' : 'div') + '>' + cells.join('') + extra.join('') + '</div>';
+      html += '<div class="cal-wk' + (OPENW.has(key) ? ' open' : '') + '" data-key="' + key + '"><' + (isEditor ? 'button type="button" data-wk="' + key + '"' : 'div') + ' class="cal-band' + (key > today ? ' fut' : '') + (isEditor ? ' ed' : '') + '">' + label + '<span>Week ' + n + (cur ? ' &middot; this week' : '') + '</span><span class="wk-toggle" data-tog role="button" aria-label="Show or hide this week"><i class="chev"></i></span></' + (isEditor ? 'button' : 'div') + '>' + cells.join('') + extra.join('') + '</div>';
     }
     mon.setDate(mon.getDate() + 7);
   }
+  if(fresh && !OPENW.size && firstKey){ OPENW.add(firstKey); return renderCal(); }   // phone: only the current week (or the first one) starts open
   $('cal').innerHTML = html;
 }
-$('mPrev').onclick = () => { viewM--; if(viewM < 0){ viewM = 11; viewY--; } renderCal(); };
-$('mNext').onclick = () => { viewM++; if(viewM > 11){ viewM = 0; viewY++; } renderCal(); };
+$('mPrev').onclick = () => { OPENW = null; viewM--; if(viewM < 0){ viewM = 11; viewY--; } renderCal(); };
+$('mNext').onclick = () => { OPENW = null; viewM++; if(viewM > 11){ viewM = 0; viewY++; } renderCal(); };
 function deepLink(){
   if(window.__deepDone) return; window.__deepDone = true;
   const pid = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('p');   // link from the home page: training.html#p=<post id>
   const x = pid && POSTS.find(y => y.id === pid);
-  if(x){ const d = parseDate(x.date); if(d){ viewY = d.getFullYear(); viewM = d.getMonth(); renderCal(); } setTimeout(() => openView(x), 0); }
+  if(x){ const d = parseDate(x.date); if(d){ viewY = d.getFullYear(); viewM = d.getMonth(); OPENW = null; renderCal(); } setTimeout(() => openView(x), 0); }
 }
 function parseDate(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
 function calAction(t){
+  const tg = t.closest('[data-tog]') || (!isEditor && t.closest('.cal-band'));
+  if(tg){ const w = tg.closest('.cal-wk'); if(w){ const k = w.dataset.key; if(OPENW.has(k)) OPENW.delete(k); else OPENW.add(k); w.classList.toggle('open', OPENW.has(k)); } return; }
   const c = t.closest('[data-pid]'); if(c){ const p = POSTS.find(x => x.id === c.dataset.pid); if(p) openView(p); return; }
   const nw = t.closest('[data-new]'); if(nw){ const d = parseDate(nw.dataset.new); openEditor(null, { date: nw.dataset.new, kind: d ? defaultKind(d) : '' }); return; }
   const wk = t.closest('[data-wk]'); if(wk) openWeekTheme(wk.dataset.wk);
