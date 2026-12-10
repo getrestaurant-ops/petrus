@@ -53,21 +53,16 @@ body { font-family: var(--sans); background: #ffffff; color: var(--ink); min-hei
 .today h2 em { color: var(--gold); }
 .today p.sum { font-size: 16px; line-height: 1.65; color: #4a4730; max-width: 640px; }
 .today p.sum + .sum-list, .sum ul { margin: 6px 0 6px 20px; }
-.sum strong, .tip strong { font-weight: 600; color: var(--ink); }
-.sum u, .tip u { text-decoration-color: var(--gold); text-underline-offset: 3px; }
-.sum mark, .tip mark { background: #efeab9; color: inherit; padding: 0 3px; border-radius: 3px; }
+.sum strong { font-weight: 600; color: var(--ink); }
+.sum u { text-decoration-color: var(--gold); text-underline-offset: 3px; }
+.sum mark { background: #efeab9; color: inherit; padding: 0 3px; border-radius: 3px; }
 .fmt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 .fmt-bar button { min-width: 34px; height: 32px; padding: 0 10px; border: 1px solid var(--gold-light); border-radius: 8px; background: #fff; color: var(--gold-dark); font: 500 14px var(--sans); cursor: pointer; }
 .fmt-bar button:hover { background: var(--soft); }
 .fmt-bar small { font-size: 11px; color: #8a875f; margin-left: 6px; }
 .photo { border-radius: 18px; min-height: 280px; background: linear-gradient(135deg, #c9c48a, #8f8846 60%, #5e5829) center/cover no-repeat; }
 .today .photo { align-self: stretch; }
-.tips-wrap { margin-top: 26px; }
 .sub { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); }
-.tips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 12px; }
-.tip { border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 18px; background: linear-gradient(180deg, var(--soft), #fff); }
-.tip b { display: block; font-family: var(--serif); font-size: 26px; font-weight: 500; color: var(--gold); line-height: 1; margin-bottom: 8px; font-variant-numeric: lining-nums; }
-.tip span { font-size: 14px; line-height: 1.5; color: #3a381f; overflow-wrap: anywhere; }
 .links-wrap { margin-top: 24px; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .chip { display: inline-flex; align-items: center; border: 1px solid var(--gold-light); border-radius: 999px; padding: 9px 18px; font-size: 12px; color: var(--gold-dark); background: #fff; text-decoration: none; transition: background .2s, border-color .2s; }
@@ -199,10 +194,6 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
 .fld .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ph-row { display: flex; gap: 14px; align-items: center; }
 .ph-prev { width: 110px; height: 74px; border-radius: 10px; background: var(--soft) center/cover no-repeat; border: 1px solid var(--line); flex: 0 0 auto; }
-.tip-in { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }
-.fld textarea.tip-ta { min-height: 64px; }
-.tip-in i { padding-top: 6px; }
-.tip-in i { font-style: normal; font-family: var(--serif); color: var(--gold); font-size: 22px; width: 26px; }
 .lk-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .lk { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--gold-light); border-radius: 99px; padding: 6px 8px 6px 14px; font-size: 13px; }
 .lk button { border: 0; background: var(--soft); border-radius: 50%; width: 20px; height: 20px; cursor: pointer; color: var(--gold-dark); line-height: 1; }
@@ -225,8 +216,6 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
   .tr-lib h3.sec { margin-top: 40px; }
   .today { grid-template-columns: 1fr; gap: 22px; }
   .today .photo { order: -1; min-height: 210px; }
-  .tips { grid-template-columns: repeat(2, 1fr); }
-  .tips .tip:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
   .container { padding: 0 22px 24px; }
@@ -302,10 +291,9 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
 <script>
 /* ============================================================
    Training posts (collection training_posts). Only Fiorella writes.
-   post = { title, date 'YYYY-MM-DD', summary, tips[≤5], links[{label,url,kind}], photo (data URL), published }
+   post = { title, date 'YYYY-MM-DD', summary, links[{label,url,kind}], photo (data URL), published }
    ============================================================ */
 const POST_EDITOR = 'fiorella@petrus.local';
-const MAX_TIPS = 5;
 let isEditor = false, isTeam = false, ME = null, POSTS = [], WEEKS = {}, READS = {}, PBD = {}, viewY = new Date().getFullYear(), viewM = new Date().getMonth();
 const $ = id => document.getElementById(id);
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -340,7 +328,6 @@ function kindOf(url){ return /^food-net/.test(url) ? 'Food' : /^wine/.test(url) 
 /* ---------- rendering ---------- */
 function slideHtml(p, forView){
   const when = p.date === todayStr() ? "Today's training" : 'Training';
-  const tips = (p.tips || []).filter(Boolean).slice(0, MAX_TIPS);
   const links = (p.links || []).filter(l => l && l.label);
   const photo = p.photo ? ' style="background-image:url(' + "'" + String(p.photo).replace(/'/g, '%27') + "'" + ')"' : '';
   return '<div class="today">' +
@@ -349,8 +336,6 @@ function slideHtml(p, forView){
       '<h2>' + titleHtml(p.title) + '</h2>' +
       '<div class="sum" style="font-size:16px;line-height:1.65;color:#4a4730;max-width:640px">' + fmt(p.summary) + '</div></div>' +
     '<div class="photo"' + photo + '></div></div>' +
-    (tips.length ? '<div class="tips-wrap"><span class="sub">Tips</span><div class="tips">' +
-      tips.map((t, i) => '<div class="tip"><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + fmt(t) + '</span></div>').join('') + '</div></div>' : '') +
     (links.length ? '<div class="links-wrap"><span class="sub">Go to the details</span><div class="chips">' +
       links.map(l => '<a class="chip" href="' + esc(safeUrl(l.url)) + '"><b>' + esc(l.label) + '</b>' + esc(l.kind || kindOf(l.url)) + '</a>').join('') + '</div></div>' : '') +
     (isEditor ? '<div class="slide-edit" style="display:block"><button class="btn ghost" type="button" data-edit="' + esc(p.id) + '">Edit this post</button></div>' : '');
@@ -510,16 +495,14 @@ function resizePhoto(file){
 }
 function openEditor(post, preset){
   if(!isEditor) return;
-  const p = post ? JSON.parse(JSON.stringify(post)) : { title:'', date: (preset && preset.date) || todayStr(), kind: (preset && preset.kind) || '', summary:'', tips:[], links:[], photo:'', published:true };
+  const p = post ? JSON.parse(JSON.stringify(post)) : { title:'', date: (preset && preset.date) || todayStr(), kind: (preset && preset.kind) || '', summary:'', links:[], photo:'', published:true };
   const ov = document.createElement('div'); ov.className = 'ov';
-  let tipsHtml = ''; for(let i = 0; i < MAX_TIPS; i++) tipsHtml += '<div class="tip-in"><i>' + (i + 1) + '</i><textarea class="tip-ta" rows="2" maxlength="600" data-tip="' + i + '" placeholder="' + (i < 4 ? 'A short tip' : 'Optional') + '" >' + esc((p.tips || [])[i] || '') + '</textarea></div>';
-  ov.innerHTML = '<div class="box" role="dialog" aria-modal="true"><header><div><h4>' + (post ? 'Edit post' : 'New post') + '</h4><p>The newest posts appear at the top of Training. Tips and links are optional.</p></div><button class="btn ghost" type="button" data-x>Close</button></header>' +
+  ov.innerHTML = '<div class="box" role="dialog" aria-modal="true"><header><div><h4>' + (post ? 'Edit post' : 'New post') + '</h4><p>The post appears on the calendar on the date you choose. Links are optional.</p></div><button class="btn ghost" type="button" data-x>Close</button></header>' +
     '<div class="body">' +
-    '<div class="fld"><div class="two"><div><label>Title</label><input type="text" id="ePtitle" maxlength="140" placeholder="e.g. The canapés" value="' + esc(p.title) + '"></div><div><label>Date</label><input type="date" id="ePdate" value="' + esc(p.date) + '"></div></div></div>' +
+    '<div class="fld"><div class="two"><div><label>Title</label><input type="text" id="ePtitle" maxlength="140" placeholder="e.g. The canapés" value="' + esc(p.title) + '"></div><div><label>Date it appears on the calendar</label><input type="date" id="ePdate" value="' + esc(p.date) + '"></div></div></div>' +
     '<div class="fld"><label>Training</label><div class="seg" id="eKind"><button type="button" data-kind="food">Food</button><button type="button" data-kind="wine">Wine</button><button type="button" data-kind="">No label</button></div></div>' +
     '<div class="fld"><label>Photo</label><div class="ph-row"><div class="ph-prev" id="ePprev"></div><div><input type="file" id="ePfile" accept="image/*" style="display:none"><button class="btn ghost" type="button" id="ePpick">Choose photo</button> <button class="btn ghost" type="button" id="ePclr">Remove</button></div></div></div>' +
-    '<div class="fld"><label>Summary of what we talked about</label><div class="fmt-bar" id="eFmt"><button type="button" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-f="i" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-f="u" title="Underline (Ctrl+U)"><u>U</u></button><button type="button" data-f="h" title="Highlight">Highlight</button><button type="button" data-f="l" title="Bullet list">&bull; List</button><small>Select some text, then press a button. Works in the summary and in the tips.</small></div><textarea id="ePsum" maxlength="8000">' + esc(p.summary) + '</textarea></div>' +
-    '<div class="fld"><label>Tips (up to 5)</label>' + tipsHtml + '</div>' +
+    '<div class="fld"><label>Summary of what we talked about</label><div class="fmt-bar" id="eFmt"><button type="button" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-f="i" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-f="u" title="Underline (Ctrl+U)"><u>U</u></button><button type="button" data-f="h" title="Highlight">Highlight</button><button type="button" data-f="l" title="Bullet list">&bull; List</button><small>Select some text, then press a button. </small></div><textarea id="ePsum" maxlength="8000">' + esc(p.summary) + '</textarea></div>' +
     '<div class="fld"><label>Links to the details</label><div class="lk-list" id="eLinks"></div><div style="margin-top:10px"><button class="btn ghost" type="button" id="eAddLink">+ Add links</button></div></div>' +
     '<div class="fld"><label class="chk" style="text-transform:none;letter-spacing:0;font-size:13px"><input type="checkbox" id="ePpub"> Visible to the team (untick to keep it as a draft)</label></div>' +
     '<p class="err" id="eErr"></p></div>' +
@@ -538,7 +521,7 @@ function openEditor(post, preset){
   };
   p.links = p.links || []; paintPhoto(); paintLinks();
   let lastField = q('ePsum');
-  ov.addEventListener('focusin', e => { if(e.target.id === 'ePsum' || e.target.hasAttribute('data-tip')) lastField = e.target; });
+  ov.addEventListener('focusin', e => { if(e.target.id === 'ePsum') lastField = e.target; });
   const applyFmt = (kind, ta) => {
     ta = ta || lastField; if(!ta) return;
     const v = ta.value; let s = ta.selectionStart, e2 = ta.selectionEnd;
@@ -560,7 +543,7 @@ function openEditor(post, preset){
   ov.querySelector('#eFmt').addEventListener('mousedown', e => e.preventDefault());   // keep the selection while pressing a button
   ov.querySelector('#eFmt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if(b) applyFmt(b.dataset.f); });
   ov.addEventListener('keydown', e => {
-    if(!(e.ctrlKey || e.metaKey) || !(e.target.id === 'ePsum' || e.target.hasAttribute('data-tip'))) return;
+    if(!(e.ctrlKey || e.metaKey) || e.target.id !== 'ePsum') return;
     const k = { b:'b', i:'i', u:'u' }[e.key.toLowerCase()]; if(!k) return;
     e.preventDefault(); applyFmt(k, e.target);
   });
@@ -577,8 +560,7 @@ function openEditor(post, preset){
     const title = q('ePtitle').value.trim(), date = q('ePdate').value;
     if(!title){ q('eErr').textContent = 'Please write a title.'; q('ePtitle').focus(); return; }
     if(!date){ q('eErr').textContent = 'Please choose a date.'; return; }
-    const tips = [...ov.querySelectorAll('[data-tip]')].map(i => i.value.trim()).filter(Boolean).slice(0, MAX_TIPS);
-    const data = { title, date, kind: p.kind || '', summary: q('ePsum').value.trim(), tips, links: p.links, photo: p.photo || '', published: q('ePpub').checked,
+    const data = { title, date, kind: p.kind || '', summary: q('ePsum').value.trim(), links: p.links, photo: p.photo || '', published: q('ePpub').checked,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : '' };
     const btn = q('eSave'); btn.disabled = true; btn.textContent = 'Saving…';
     const ref = post ? db.collection('training_posts').doc(post.id) : db.collection('training_posts').doc();
