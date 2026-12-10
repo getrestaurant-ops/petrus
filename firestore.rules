@@ -198,21 +198,25 @@ service cloud.firestore {
       allow write: if isFiorella() || (signedIn() && request.auth.token.email == 'milena@petrus.local');
     }
     // Everything else stays locked unless explicitly allowed above.
-    // Training posts (training.html, collection training_posts): any signed-in user can read; only Fiorella can write.
+    // Training calendar editors (training.html): Fiorella and Milena create and edit posts and week themes, and can see who has read what.
+    function canEditTraining() {
+      return isFiorella() || (signedIn() && request.auth.token.email == 'milena@petrus.local');
+    }
+    // Training posts (training.html, collection training_posts): any signed-in user can read; Fiorella and Milena can write.
     match /training_posts/{postId} {
       allow read: if signedIn();
-      allow write: if isFiorella();
+      allow write: if canEditTraining();
     }
     // Training calendar (training.html): theme of each week, and who has marked each article as read.
-    //  - training_weeks/{monday date}: any signed-in user reads; only Fiorella writes.
+    //  - training_weeks/{monday date}: any signed-in user reads; Fiorella and Milena write.
     //  - training_reads/{postId}_{uid}: a team member (not the guest) can create ONLY their own mark and read only their own;
-    //    Fiorella reads all of them (to see who has read what) and is the only one who can change or remove a mark.
+    //    Fiorella and Milena read all of them (to see who has read what); only Fiorella can change or remove a mark.
     match /training_weeks/{weekId} {
       allow read: if signedIn();
-      allow write: if isFiorella();
+      allow write: if canEditTraining();
     }
     match /training_reads/{readId} {
-      allow read: if isFiorella() || (isTeam() && resource.data.uid == request.auth.uid);
+      allow read: if canEditTraining() || (isTeam() && resource.data.uid == request.auth.uid);
       allow create: if isTeam()
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.email == request.auth.token.email

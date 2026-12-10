@@ -301,7 +301,7 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
    Training posts (collection training_posts). Only Fiorella writes.
    post = { title, date 'YYYY-MM-DD', summary, links[{label,url,kind}], photo (data URL), published }
    ============================================================ */
-const POST_EDITOR = 'fiorella@petrus.local';
+const POST_EDITORS = ['fiorella@petrus.local', 'milena@petrus.local'];   // who can create and edit posts, week themes and see who has read
 let isEditor = false, isTeam = false, ME = null, POSTS = [], WEEKS = {}, READS = {}, PBD = {}, OPENW = null, viewY = new Date().getFullYear(), viewM = new Date().getMonth();
 const $ = id => document.getElementById(id);
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -657,7 +657,7 @@ auth.onAuthStateChanged((user) => {
   if (!user) { window.location.href = 'index.html'; return; }
   logAccess(user, 'page_view', 'training.html');
   ME = user;
-  isEditor = user.email === POST_EDITOR;
+  isEditor = POST_EDITORS.indexOf(user.email) >= 0;
   isTeam = user.email !== 'guest@petrus.local';
   $('newBtn').style.display = isEditor ? 'inline-block' : 'none';
   renderCal();
