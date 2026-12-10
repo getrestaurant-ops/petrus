@@ -85,6 +85,78 @@ a.chip:hover { background: var(--soft); border-color: var(--gold); }
 .arrows button:disabled { opacity: .35; cursor: default; background: #fff; }
 .empty { border: 1px dashed var(--gold-light); border-radius: 16px; padding: 34px; text-align: center; color: var(--gold-dark); font-family: var(--serif); font-size: 26px; }
 
+/* ---- calendar ---- */
+.hero h1::after { content: "."; color: var(--gold); }
+.cal-nav { display: flex; gap: 8px; align-items: center; margin-bottom: 26px; }
+.cal-nav button.arr { width: 38px; height: 34px; border: 1px solid var(--gold-light); border-radius: 30px; background: #fff; color: var(--gold-dark); font-size: 14px; cursor: pointer; }
+.cal-nav button.arr:hover { background: var(--soft); }
+.hero .btn { margin-bottom: 0; }
+.cal-key { display: flex; gap: 8px; margin: 0 0 4px; }
+.k { font-size: 8.5px; letter-spacing: 1.4px; font-weight: 600; text-transform: uppercase; border-radius: 30px; padding: 3px 8px; line-height: 1; }
+.k.food { background: #ecead0; color: var(--gold-dark); }
+.k.wine { background: var(--gold-dark); color: #fff; }
+.cal-dow, .cal-wk { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.cal-dow { margin-top: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #9a9780; }
+.cal-band { grid-column: 1 / -1; margin-top: 9px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 12px; background: var(--soft); border-radius: 8px; border: 0; width: 100%; text-align: left; font: inherit; color: inherit; }
+.cal-band b { font-family: var(--serif); font-weight: 500; font-size: 18px; }
+.cal-band b.ph { font-family: var(--sans); font-size: 12px; font-weight: 400; color: #9a9780; font-style: italic; }
+.cal-band span { font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase; color: #8a8650; white-space: nowrap; }
+.cal-band.ed { cursor: pointer; }
+.cal-band.ed:hover { background: #eeebd3; }
+.cal-band.fut { background: #f5f5f1; }
+.cal-band.fut b, .cal-band.fut span { color: #bdbba9; }
+.c { min-height: 58px; border-radius: 9px; border: 1px solid var(--line); padding: 6px 9px; display: flex; flex-direction: column; gap: 2px; position: relative; background: #fff; }
+.c.ghost { border: 0; background: none; }
+.c .top2 { display: flex; justify-content: space-between; align-items: center; }
+.c .dw { display: none; }
+.c .n { font-family: var(--serif); font-size: 19px; line-height: 1; color: var(--gold-dark); font-weight: 500; font-variant-numeric: lining-nums; }
+.c .t { font-size: 11.5px; line-height: 1.2; padding-right: 16px; overflow-wrap: anywhere; }
+.c .t em.dr { font-style: normal; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--err); }
+.c.go { cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.c.go:hover { border-color: var(--gold); box-shadow: 0 4px 14px rgba(60, 55, 20, .10); }
+.c .ck { position: absolute; right: 7px; bottom: 6px; width: 14px; height: 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.ck svg { width: 8px; height: 8px; stroke: #fff; fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.ck.done { background: var(--gold); }
+.ck.todo { border: 1.5px solid var(--gold); }
+.c.none { border: 1px dashed #eceadb; background: none; }
+.c.none .n { color: #bdbba9; }
+.c.none .t { font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: #bdbba9; }
+.c.none .t .b { display: none; }
+.c.none.edit { cursor: pointer; }
+.c.none.edit:hover { border-color: var(--gold); }
+.c.none.edit:hover .t { color: var(--gold-dark); }
+.c.none.edit:hover .t .a { display: none; }
+.c.none.edit:hover .t .b { display: inline; }
+.c.today { border: 1.5px solid var(--gold); background: linear-gradient(160deg, #fff, var(--soft)); box-shadow: 0 6px 16px rgba(60, 55, 20, .12); }
+.c.lock { background: #f7f7f4; border-color: #efeee8; }
+.c.lock .n, .c.lock .t { color: #bdbba9; }
+.c.lock .k.food { background: #efeee6; color: #bdbba9; }
+.c.lock .k.wine { background: #d9d7c8; }
+.seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg button { font: 500 12px var(--sans); letter-spacing: 1.2px; text-transform: uppercase; border: 1px solid var(--gold-light); background: #fff; color: var(--gold-dark); border-radius: 99px; padding: 8px 18px; cursor: pointer; }
+.seg button.on { background: var(--gold); border-color: var(--gold); color: #fff; }
+.readbar { margin-top: 26px; border-top: 1px solid var(--ink); padding-top: 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+.rd-done { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--gold-dark); }
+.rd-done .ck { position: static; }
+.readers { font-size: 12px; color: #6d6a45; line-height: 1.5; flex: 1 1 100%; }
+.rd-text { font-size: 15px; line-height: 1.6; color: #4a4730; margin: 6px 0 0; }
+@media (max-width: 700px) {
+  .hero { flex-direction: column; align-items: flex-start; gap: 0; }
+  .cal-nav { margin-bottom: 14px; }
+  .cal-dow { display: none; }
+  .cal-wk { grid-template-columns: 1fr; gap: 4px; }
+  .cal-band { padding: 7px 12px; }
+  .c { min-height: 0; flex-direction: row; align-items: center; gap: 10px; padding: 9px 12px; }
+  .c.ghost { display: none; }
+  .c .top2 { display: contents; }
+  .c .dw { display: inline-block; width: 26px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #9a9780; }
+  .c .n { width: 20px; font-size: 19px; }
+  .c .k { order: 3; min-width: 40px; text-align: center; font-size: 8px; }
+  .c .t { order: 4; flex: 1; font-size: 13px; padding-right: 22px; }
+  .c .ck { top: 50%; bottom: auto; margin-top: -7px; right: 12px; }
+  .c.none { padding: 6px 12px; }
+}
+
 /* ---- library + archive ---- */
 h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 46px 0 4px; }
 .rows { counter-reset: sec; border-top: 1px solid var(--line); margin-top: 14px; }
@@ -177,22 +249,17 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
   </header>
   <section class="hero">
     <div>
-      <p class="eyebrow">Front of House</p>
-      <h1>Training<em>.</em></h1>
+      <p class="eyebrow">Front of House &middot; Training</p>
+      <h1 id="monthTitle">Training</h1>
     </div>
-    <button class="btn" id="newBtn" type="button">+ New post</button>
-  </section>
-
-  <section id="carouselWrap" style="display:none">
-    <div class="carousel" id="carousel" tabindex="-1" aria-roledescription="carousel" aria-label="Training posts">
-      <div class="slides" id="slides"></div>
-      <div class="ctl" id="ctl">
-        <div class="dots" id="dots"></div>
-        <div class="arrows"><button type="button" id="prevBtn" aria-label="Previous post">&larr;</button><button type="button" id="nextBtn" aria-label="Next post">&rarr;</button></div>
-      </div>
+    <div class="cal-nav">
+      <button class="arr" id="mPrev" type="button" aria-label="Previous month">&larr;</button>
+      <button class="arr" id="mNext" type="button" aria-label="Next month">&rarr;</button>
+      <button class="btn" id="newBtn" type="button">+ New post</button>
     </div>
   </section>
-  <div class="empty" id="emptyBox" style="display:none">No training posts yet.</div>
+  <div class="cal-key"><span class="k food">Food</span><span class="k wine">Wine</span></div>
+  <section id="cal" aria-label="Training calendar"></section>
 
   <h3 class="sec">Library</h3><span class="sub">Everything we have already</span>
   <nav class="rows">
@@ -201,10 +268,6 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
     <a href="drinks.html" class="row"><span class="name">Drinks</span></a>
   </nav>
 
-  <div id="archWrap" style="display:none">
-    <h3 class="sec">Previous trainings</h3><span class="sub">Archive</span>
-    <div class="arch" id="arch"></div>
-  </div>
 </main>
 <div class="footer">
   <div>&copy; 2026 &mdash; Internal Use Only</div>
@@ -224,9 +287,8 @@ h3.sec { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 4
    post = { title, date 'YYYY-MM-DD', summary, tips[≤5], links[{label,url,kind}], photo (data URL), published }
    ============================================================ */
 const POST_EDITOR = 'fiorella@petrus.local';
-const CAROUSEL_MAX = 6;          // newest posts shown in the carousel; older ones go to the archive
 const MAX_TIPS = 5;
-let isEditor = false, POSTS = [], CAR = [], cur = 0, timer = null, hovering = false;
+let isEditor = false, isTeam = false, ME = null, POSTS = [], WEEKS = {}, READS = {}, PBD = {}, viewY = new Date().getFullYear(), viewM = new Date().getMonth();
 const $ = id => document.getElementById(id);
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* Simple formatting typed in the editor: **bold**  *italic*  __underline__  ==highlight==  and lines starting with '- ' as bullets. Text is escaped first, so no HTML can get in. */
@@ -275,73 +337,132 @@ function slideHtml(p, forView){
       links.map(l => '<a class="chip" href="' + esc(safeUrl(l.url)) + '"><b>' + esc(l.label) + '</b>' + esc(l.kind || kindOf(l.url)) + '</a>').join('') + '</div></div>' : '') +
     (isEditor ? '<div class="slide-edit" style="display:block"><button class="btn ghost" type="button" data-edit="' + esc(p.id) + '">Edit this post</button></div>' : '');
 }
-function renderAll(){
-  const visible = POSTS.filter(p => isEditor || p.published !== false);
-  CAR = visible.slice(0, CAROUSEL_MAX);
-  const rest = visible.slice(CAROUSEL_MAX);
-  $('carouselWrap').style.display = CAR.length ? '' : 'none';
-  $('emptyBox').style.display = (!CAR.length && isEditor) ? '' : 'none';
-  $('emptyBox').textContent = 'No training posts yet. Press "+ New post" to write the first one.';
-  if(!window.__deepDone){            // link from the home page: training.html#p=<post id> opens that post
-    window.__deepDone = true;
-    const pid = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('p');
-    if(pid){ const i = CAR.findIndex(x => x.id === pid); if(i >= 0) cur = i; else { const x = POSTS.find(y => y.id === pid); if(x) setTimeout(() => openView(x), 0); } }
-  }
-  if(cur >= CAR.length) cur = 0;
-  $('slides').innerHTML = CAR.map((p, i) => '<div class="slide' + (i === cur ? ' on' : '') + '" data-i="' + i + '" aria-hidden="' + (i !== cur) + '">' + slideHtml(p) + '</div>').join('');
-  $('dots').innerHTML = CAR.map((p, i) => '<button type="button" data-go="' + i + '" class="' + (i === cur ? 'on' : '') + '" aria-label="Post ' + (i + 1) + '"></button>').join('');
-  $('ctl').style.display = CAR.length > 1 ? '' : 'none';
-  $('archWrap').style.display = rest.length ? '' : 'none';
-  $('arch').innerHTML = rest.map(p => '<button type="button" data-view="' + esc(p.id) + '"><small>' + esc(fmtShort(p.date)) + '</small><b>' + esc(p.title) + '</b><em>Read &rarr;</em></button>').join('');
-  startTimer();
+/* ---------- calendar ---------- */
+const WD = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const MON_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CHECK = '<span class="ck done"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.4 2.4L9.5 3.6"/></svg></span>';
+function pad2(n){ return String(n).padStart(2, '0'); }
+function isoOf(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function mondayOf(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+function indexPosts(){ PBD = {}; POSTS.filter(p => isEditor || p.published !== false).forEach(p => { if(p.date && !PBD[p.date]) PBD[p.date] = p; }); }
+function defaultKind(d){ const g = d.getDay(); return (g === 3 || g === 6) ? 'wine' : (g === 4 || g === 5) ? 'food' : ''; }
+function cellHtml(d, inMonth){
+  if(!inMonth) return '<div class="c ghost"></div>';
+  const ds = isoOf(d), p = PBD[ds], today = todayStr();
+  const dn = '<span class="dw">' + WD[(d.getDay() + 6) % 7] + '</span><span class="n">' + d.getDate() + '</span>';
+  if(!p) return '<div class="c none' + (isEditor ? ' edit' : '') + '"' + (isEditor ? ' data-new="' + ds + '" tabindex="0" role="button" aria-label="Add a training on ' + ds + '"' : '') +
+    '><div class="top2">' + dn + '</div><span class="t"><span class="a">Briefing</span><span class="b">+ Add training</span></span></div>';
+  const lock = ds > today, done = !!READS[p.id], go = !lock || isEditor;
+  const kind = p.kind === 'food' ? '<span class="k food">Food</span>' : p.kind === 'wine' ? '<span class="k wine">Wine</span>' : '';
+  const mark = (isTeam && !lock) ? (done ? CHECK : '<span class="ck todo" title="Not read yet"></span>') : '';
+  return '<div class="c has' + (ds === today ? ' today' : '') + (lock ? ' lock' : '') + (go ? ' go' : '') + '"' + (go ? ' data-pid="' + esc(p.id) + '" tabindex="0" role="button"' : '') + '>' +
+    '<div class="top2">' + dn + kind + '</div><span class="t">' + esc(p.title) + (p.published === false ? ' <em class="dr">Draft</em>' : '') + '</span>' + mark + '</div>';
 }
-function goTo(n, dir){
-  if(!CAR.length) return;
-  const next = n;                                           // no loop: stops at the first and the last post
-  if(next < 0 || next >= CAR.length) return;
-  if(next === cur) return;
-  const slides = $('slides').children;
-  const back = dir ? dir < 0 : next < cur;
-  for(let i = 0; i < slides.length; i++){
-    slides[i].classList.toggle('back-dir', i !== next && back);
-    slides[i].classList.toggle('on', i === next);
-    slides[i].setAttribute('aria-hidden', i !== next);
+function renderCal(){
+  indexPosts();
+  const last = new Date(viewY, viewM + 1, 0), today = todayStr();
+  $('monthTitle').innerHTML = MON_LONG[viewM] + ' <em>' + viewY + '</em>';
+  let mon = mondayOf(new Date(viewY, viewM, 1)), n = 0, html = '<div class="cal-dow"><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>';
+  while(mon <= last){
+    const cells = [], extra = []; let any = false;
+    for(let k = 0; k < 7; k++){
+      const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k), inM = d.getMonth() === viewM;
+      if(k >= 1 && k <= 5){ cells.push(cellHtml(d, inM)); if(inM) any = true; }
+      else if(inM && PBD[isoOf(d)]){ extra.push(cellHtml(d, true)); any = true; }       // a post on a Monday or Sunday still shows
+    }
+    if(any){
+      n++;
+      const key = isoOf(mon), sat = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 5), theme = WEEKS[key] || '';
+      const cur = key <= today && today <= isoOf(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6));
+      const label = theme ? '<b>' + esc(theme) + '</b>' : '<b class="ph">' + (isEditor ? 'Add a theme for this week' : fmtShort(isoOf(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 1))) + ' &ndash; ' + fmtShort(isoOf(sat))) + '</b>';
+      html += '<div class="cal-wk"><' + (isEditor ? 'button type="button" data-wk="' + key + '"' : 'div') + ' class="cal-band' + (key > today ? ' fut' : '') + (isEditor ? ' ed' : '') + '">' + label + '<span>Week ' + n + (cur ? ' &middot; this week' : '') + '</span></' + (isEditor ? 'button' : 'div') + '>' + cells.join('') + extra.join('') + '</div>';
+    }
+    mon.setDate(mon.getDate() + 7);
   }
-  [].forEach.call($('dots').children, (b, i) => b.classList.toggle('on', i === next));
-  cur = next;
-  startTimer();
+  $('cal').innerHTML = html;
 }
-function updateArrows(){ $('prevBtn').disabled = cur <= 0; $('nextBtn').disabled = cur >= CAR.length - 1; }
-function startTimer(){ updateArrows(); }   // no autoplay: the carousel only moves when you press an arrow, a dot or swipe
-$('prevBtn').onclick = () => goTo(cur - 1, -1);
-$('nextBtn').onclick = () => goTo(cur + 1, 1);
-const car = $('carousel');
-car.addEventListener('mouseenter', () => hovering = true);
-car.addEventListener('mouseleave', () => hovering = false);
-car.addEventListener('focusin', () => hovering = true);
-car.addEventListener('focusout', () => hovering = false);
-let tx = null;
-car.addEventListener('touchstart', e => { tx = e.touches[0].clientX; hovering = true; }, {passive:true});
-car.addEventListener('touchend', e => { hovering = false; if(tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if(Math.abs(dx) > 50) goTo(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }, {passive:true});
-document.addEventListener('keydown', e => {
-  if(document.querySelector('.ov') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return;
-  if(e.key === 'ArrowLeft') goTo(cur - 1, -1); else if(e.key === 'ArrowRight') goTo(cur + 1, 1);
-});
+$('mPrev').onclick = () => { viewM--; if(viewM < 0){ viewM = 11; viewY--; } renderCal(); };
+$('mNext').onclick = () => { viewM++; if(viewM > 11){ viewM = 0; viewY++; } renderCal(); };
+function deepLink(){
+  if(window.__deepDone) return; window.__deepDone = true;
+  const pid = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('p');   // link from the home page: training.html#p=<post id>
+  const x = pid && POSTS.find(y => y.id === pid);
+  if(x){ const d = parseDate(x.date); if(d){ viewY = d.getFullYear(); viewM = d.getMonth(); renderCal(); } setTimeout(() => openView(x), 0); }
+}
+function parseDate(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function calAction(t){
+  const c = t.closest('[data-pid]'); if(c){ const p = POSTS.find(x => x.id === c.dataset.pid); if(p) openView(p); return; }
+  const nw = t.closest('[data-new]'); if(nw){ const d = parseDate(nw.dataset.new); openEditor(null, { date: nw.dataset.new, kind: d ? defaultKind(d) : '' }); return; }
+  const wk = t.closest('[data-wk]'); if(wk) openWeekTheme(wk.dataset.wk);
+}
+$('cal').addEventListener('click', e => calAction(e.target));
+$('cal').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-pid],[data-new]')){ e.preventDefault(); calAction(e.target); } });
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if(g){ goTo(+g.dataset.go); return; }
-  const ed = e.target.closest('[data-edit]'); if(ed){ openEditor(POSTS.find(p => p.id === ed.dataset.edit)); return; }
-  const v = e.target.closest('[data-view]'); if(v){ openView(POSTS.find(p => p.id === v.dataset.view)); }
+  const ed = e.target.closest('[data-edit]'); if(ed){ openEditor(POSTS.find(p => p.id === ed.dataset.edit)); }
 });
 
-/* ---------- read view for archive posts ---------- */
+/* ---------- week theme (Fiorella only) ---------- */
+function openWeekTheme(key){
+  if(!isEditor) return;
+  const d = parseDate(key), end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 5);
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = '<div class="box narrow" role="dialog" aria-modal="true"><header><div><h4>Theme of the week</h4><p>' + esc(fmtShort(isoOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)))) + ' &ndash; ' + esc(fmtShort(isoOf(end))) + '</p></div><button class="btn ghost" type="button" data-x>Close</button></header>' +
+    '<div class="body"><div class="fld"><label>Theme</label><input type="text" id="wTheme" maxlength="120" placeholder="e.g. Opening a table: aperitif &amp; canapés" value="' + esc(WEEKS[key] || '') + '"></div><p class="err" id="wErr"></p></div>' +
+    '<footer><span></span><div class="grp"><button class="btn ghost" type="button" data-x>Cancel</button><button class="btn" type="button" id="wSave">Save</button></div></footer></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', e => { if(e.target === ov || e.target.hasAttribute('data-x')) closeOv(ov); });
+  const save = () => {
+    const theme = ov.querySelector('#wTheme').value.trim(), btn = ov.querySelector('#wSave'); btn.disabled = true;
+    db.collection('training_weeks').doc(key).set({ theme, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: ME ? ME.email : '' })
+      .then(() => { WEEKS[key] = theme; closeOv(ov); renderCal(); })
+      .catch(err => { btn.disabled = false; ov.querySelector('#wErr').textContent = 'Could not save: ' + (err && err.message || err); });
+  };
+  ov.querySelector('#wSave').onclick = save;
+  ov.querySelector('#wTheme').addEventListener('keydown', e => { if(e.key === 'Enter') save(); });
+  setTimeout(() => ov.querySelector('#wTheme').focus(), 30);
+}
+
+/* ---------- read view (opened from the calendar) ---------- */
 function openView(p){
   if(!p) return;
   const ov = document.createElement('div'); ov.className = 'ov view';
-  ov.innerHTML = '<div class="box" role="dialog" aria-modal="true"><header><div></div><button class="btn ghost" type="button" data-x>Close</button></header><div class="body">' + slideHtml(p, true) + '</div></div>';
+  ov.innerHTML = '<div class="box" role="dialog" aria-modal="true"><header><div></div><button class="btn ghost" type="button" data-x>Close</button></header><div class="body">' + slideHtml(p, true) + '<div class="readbar" id="rb"></div></div></div>';
   ov.querySelector('.slide-edit') && ov.querySelector('.slide-edit').remove();
   ov.addEventListener('click', e => { if(e.target === ov || e.target.hasAttribute('data-x')) closeOv(ov); });
   if(isEditor){ const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = 'Edit this post'; b.onclick = () => { closeOv(ov); openEditor(p); }; ov.querySelector('.body').appendChild(b); }
   document.body.appendChild(ov);
+  paintReadBar(ov, p);
+}
+function paintReadBar(ov, p){
+  const rb = ov.querySelector('#rb'); if(!rb) return;
+  const lock = String(p.date || '') > todayStr();
+  let h = '';
+  if(isTeam && !lock) h += READS[p.id] ? '<span class="rd-done">' + CHECK + ' You marked this as read</span>' : '<button class="btn" type="button" data-markread>Mark as read</button>';
+  if(isEditor) h += '<div class="readers" id="rdrs">Loading who has read this&hellip;</div>';
+  rb.innerHTML = h; rb.style.display = h ? '' : 'none';
+  const b = rb.querySelector('[data-markread]'); if(b) b.onclick = () => confirmRead(p, () => paintReadBar(ov, p));
+  if(isEditor) loadReaders(p, rb.querySelector('#rdrs'));
+}
+function loadReaders(p, el){
+  db.collection('training_reads').where('postId', '==', p.id).get().then(s => {
+    const names = s.docs.map(d => (d.data() || {}).name || '').filter(Boolean).sort((a, b) => a.localeCompare(b));
+    if(el) el.textContent = names.length ? 'Read by ' + names.length + ': ' + names.join(', ') : 'Nobody has marked this as read yet.';
+  }).catch(() => { if(el) el.textContent = 'Read tracking is not available yet.'; });
+}
+function confirmRead(p, after){
+  const ov = document.createElement('div'); ov.className = 'ov top';
+  ov.innerHTML = '<div class="box narrow" role="dialog" aria-modal="true"><header><div><h4>Mark as read</h4></div></header><div class="body"><p class="rd-text">By marking this article as read, you confirm that you have understood it and that you can answer questions about it during the briefing.</p><p class="err" id="rErr"></p></div>' +
+    '<footer><span></span><div class="grp"><button class="btn ghost" type="button" data-x>Not yet</button><button class="btn" type="button" id="rYes">Yes, I understood</button></div></footer></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', e => { if(e.target === ov || e.target.hasAttribute('data-x')) closeOv(ov); });
+  ov.querySelector('#rYes').onclick = () => {
+    const btn = ov.querySelector('#rYes'); btn.disabled = true;
+    const nm = (ME.displayName || ME.email.split('@')[0]).replace(/\./g, ' ');
+    db.collection('training_reads').doc(p.id + '_' + ME.uid).set({ postId: p.id, uid: ME.uid, email: ME.email, name: nm.charAt(0).toUpperCase() + nm.slice(1), title: p.title || '', date: p.date || '', at: firebase.firestore.FieldValue.serverTimestamp() })
+      .then(() => { READS[p.id] = true; closeOv(ov); after(); renderCal(); })
+      .catch(err => { btn.disabled = false; ov.querySelector('#rErr').textContent = 'Could not save: ' + (err && err.message || err); });
+  };
+  setTimeout(() => ov.querySelector('#rYes').focus(), 30);
 }
 function closeOv(ov){ if(ov && ov.parentNode) ov.parentNode.removeChild(ov); }
 document.addEventListener('keydown', e => {
@@ -369,14 +490,15 @@ function resizePhoto(file){
     fr.readAsDataURL(file);
   });
 }
-function openEditor(post){
+function openEditor(post, preset){
   if(!isEditor) return;
-  const p = post ? JSON.parse(JSON.stringify(post)) : { title:'', date: todayStr(), summary:'', tips:[], links:[], photo:'', published:true };
+  const p = post ? JSON.parse(JSON.stringify(post)) : { title:'', date: (preset && preset.date) || todayStr(), kind: (preset && preset.kind) || '', summary:'', tips:[], links:[], photo:'', published:true };
   const ov = document.createElement('div'); ov.className = 'ov';
   let tipsHtml = ''; for(let i = 0; i < MAX_TIPS; i++) tipsHtml += '<div class="tip-in"><i>' + (i + 1) + '</i><textarea class="tip-ta" rows="2" maxlength="600" data-tip="' + i + '" placeholder="' + (i < 4 ? 'A short tip' : 'Optional') + '" >' + esc((p.tips || [])[i] || '') + '</textarea></div>';
   ov.innerHTML = '<div class="box" role="dialog" aria-modal="true"><header><div><h4>' + (post ? 'Edit post' : 'New post') + '</h4><p>The newest posts appear at the top of Training. Tips and links are optional.</p></div><button class="btn ghost" type="button" data-x>Close</button></header>' +
     '<div class="body">' +
     '<div class="fld"><div class="two"><div><label>Title</label><input type="text" id="ePtitle" maxlength="140" placeholder="e.g. The canapés" value="' + esc(p.title) + '"></div><div><label>Date</label><input type="date" id="ePdate" value="' + esc(p.date) + '"></div></div></div>' +
+    '<div class="fld"><label>Training</label><div class="seg" id="eKind"><button type="button" data-kind="food">Food</button><button type="button" data-kind="wine">Wine</button><button type="button" data-kind="">No label</button></div></div>' +
     '<div class="fld"><label>Photo</label><div class="ph-row"><div class="ph-prev" id="ePprev"></div><div><input type="file" id="ePfile" accept="image/*" style="display:none"><button class="btn ghost" type="button" id="ePpick">Choose photo</button> <button class="btn ghost" type="button" id="ePclr">Remove</button></div></div></div>' +
     '<div class="fld"><label>Summary of what we talked about</label><div class="fmt-bar" id="eFmt"><button type="button" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-f="i" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-f="u" title="Underline (Ctrl+U)"><u>U</u></button><button type="button" data-f="h" title="Highlight">Highlight</button><button type="button" data-f="l" title="Bullet list">&bull; List</button><small>Select some text, then press a button. Works in the summary and in the tips.</small></div><textarea id="ePsum" maxlength="8000">' + esc(p.summary) + '</textarea></div>' +
     '<div class="fld"><label>Tips (up to 5)</label>' + tipsHtml + '</div>' +
@@ -387,6 +509,9 @@ function openEditor(post){
   document.body.appendChild(ov);
   const q = id => ov.querySelector('#' + id);
   q('ePpub').checked = p.published !== false;
+  const paintKind = () => [].forEach.call(q('eKind').children, b => b.classList.toggle('on', b.dataset.kind === (p.kind || '')));
+  q('eKind').onclick = e => { const b = e.target.closest('[data-kind]'); if(b){ p.kind = b.dataset.kind; paintKind(); } };
+  paintKind();
   const paintPhoto = () => { q('ePprev').style.backgroundImage = p.photo ? "url('" + String(p.photo).replace(/'/g, '%27') + "')" : ''; };
   const paintLinks = () => {
     const box = q('eLinks'); box.innerHTML = '';
@@ -435,7 +560,7 @@ function openEditor(post){
     if(!title){ q('eErr').textContent = 'Please write a title.'; q('ePtitle').focus(); return; }
     if(!date){ q('eErr').textContent = 'Please choose a date.'; return; }
     const tips = [...ov.querySelectorAll('[data-tip]')].map(i => i.value.trim()).filter(Boolean).slice(0, MAX_TIPS);
-    const data = { title, date, summary: q('ePsum').value.trim(), tips, links: p.links, photo: p.photo || '', published: q('ePpub').checked,
+    const data = { title, date, kind: p.kind || '', summary: q('ePsum').value.trim(), tips, links: p.links, photo: p.photo || '', published: q('ePpub').checked,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : '' };
     const btn = q('eSave'); btn.disabled = true; btn.textContent = 'Saving…';
     const ref = post ? db.collection('training_posts').doc(post.id) : db.collection('training_posts').doc();
@@ -504,18 +629,25 @@ function openLinkPicker(links, done){
 
 /* ---------- data ---------- */
 function loadPosts(){
-  return db.collection('training_posts').get().then(snap => {
+  const ps = db.collection('training_posts').get().then(snap => {
     POSTS = snap.docs.map(d => Object.assign({ id: d.id }, d.data()))
       .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-    renderAll();
-  }).catch(err => { console.warn('Training posts not loaded:', err && err.message); POSTS = []; renderAll(); });
+  }).catch(err => { console.warn('Training posts not loaded:', err && err.message); POSTS = []; });
+  const ws = db.collection('training_weeks').get().then(s => { WEEKS = {}; s.docs.forEach(d => { WEEKS[d.id] = (d.data() || {}).theme || ''; }); })
+    .catch(() => { WEEKS = {}; });
+  const rs = (ME && isTeam) ? db.collection('training_reads').where('uid', '==', ME.uid).get().then(s => { READS = {}; s.docs.forEach(d => { const x = d.data(); if(x && x.postId) READS[x.postId] = true; }); })
+    .catch(() => { READS = {}; }) : Promise.resolve();
+  return Promise.all([ps, ws, rs]).then(() => { renderCal(); deepLink(); });
 }
 $('newBtn').onclick = () => openEditor(null);
 auth.onAuthStateChanged((user) => {
   if (!user) { window.location.href = 'index.html'; return; }
   logAccess(user, 'page_view', 'training.html');
+  ME = user;
   isEditor = user.email === POST_EDITOR;
+  isTeam = user.email !== 'guest@petrus.local';
   $('newBtn').style.display = isEditor ? 'inline-block' : 'none';
+  renderCal();
   loadPosts();
 });
 </script>

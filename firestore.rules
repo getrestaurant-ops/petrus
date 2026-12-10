@@ -203,6 +203,22 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isFiorella();
     }
+    // Training calendar (training.html): theme of each week, and who has marked each article as read.
+    //  - training_weeks/{monday date}: any signed-in user reads; only Fiorella writes.
+    //  - training_reads/{postId}_{uid}: a team member (not the guest) can create ONLY their own mark and read only their own;
+    //    Fiorella reads all of them (to see who has read what) and is the only one who can change or remove a mark.
+    match /training_weeks/{weekId} {
+      allow read: if signedIn();
+      allow write: if isFiorella();
+    }
+    match /training_reads/{readId} {
+      allow read: if isFiorella() || (isTeam() && resource.data.uid == request.auth.uid);
+      allow create: if isTeam()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.email == request.auth.token.email
+                    && readId == request.resource.data.postId + '_' + request.auth.uid;
+      allow update, delete: if isFiorella();
+    }
     match /{document=**} {
       allow read, write: if false;
     }
