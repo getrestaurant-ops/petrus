@@ -207,6 +207,21 @@ textarea.desc-big { min-height:120px; }
 .wp-row input.wp-vintage { flex:0 0 72px; }
 
 #app { display:none; }
+/* Change history (Fiorella only) */
+.hist-ov { position:fixed; inset:0; z-index:9000; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(40,18,22,0.45); backdrop-filter:blur(3px); }
+.hist-box { width:min(760px,100%); max-height:86vh; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:0 24px 60px rgba(40,18,22,0.28); padding:18px 20px; }
+.hist-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; }
+.hist-title { font-family:var(--serif); font-size:26px; color:var(--wine); line-height:1.1; }
+.hist-sub { font-size:11px; color:var(--text); opacity:0.7; margin-top:3px; }
+.hist-list { overflow-y:auto; margin-top:10px; border-top:1px solid var(--border); }
+.hist-row { display:grid; grid-template-columns:150px 90px 130px 1fr; gap:10px; align-items:baseline; padding:8px 4px; border-bottom:1px solid var(--border); font-size:12px; }
+.hist-row:hover { background:var(--bg-soft); }
+.hist-when { color:var(--text); opacity:0.7; font-size:11px; }
+.hist-by { font-weight:600; color:var(--wine); }
+.hist-dish { font-family:var(--serif); font-size:14px; color:var(--wine); }
+.hist-empty { padding:24px 4px; font-size:12px; opacity:0.7; }
+.last-edit { font-size:10px; opacity:0.65; font-family:'Inter',sans-serif; }
+@media (max-width:600px){ .hist-row { grid-template-columns:1fr 1fr; } .hist-dish { grid-column:1 / -1; } }
 </style>
 <link rel="stylesheet" href="modern.css">
 <script src="platform.js"></script><script src="brand.js"></script>
@@ -384,7 +399,10 @@ textarea.desc-big { min-height:120px; }
       <div class="card" id="list-card">
         <div class="list-head">
           <h3>All dishes by course (<span id="count">0</span>)</h3>
-          <button type="button" class="btn ghost small" id="toggle-hidden-btn" onclick="toggleShowHidden()">Show hidden</button>
+          <span style="display:flex;gap:6px;">
+            <button type="button" class="btn ghost small" id="history-btn" style="display:none" onclick="openHistory()">Change history</button>
+            <button type="button" class="btn ghost small" id="toggle-hidden-btn" onclick="toggleShowHidden()">Show hidden</button>
+          </span>
         </div>
         <input class="search" id="search" placeholder="Search…" oninput="renderGroups()">
         <div class="hint">Every dish, grouped by course. Each dish appears once — editing it here updates it in every menu it belongs to.</div>
@@ -402,7 +420,7 @@ textarea.desc-big { min-height:120px; }
 <script src="auth.js"></script>
 <script src="push.js"></script>
 <script>
-const EDITOR_ALLOWED = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local','irena@petrus.local','doriane@petrus.local'];
+const EDITOR_ALLOWED = ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local','irena@petrus.local','doriane@petrus.local','jonathan@petrus.local'];
 const STANDARD_ALLERGENS = ['Celery','Crustacean','Egg','Fish','Gluten','Milk','Mollusc','Mustard','Nuts','Sesame','Soya','Sulphites'];
 // Diet options a dish can have (multiple allowed, combinable). 'Regular' means
 // it also belongs in the normal (unrestricted) flow of the menu.
@@ -448,6 +466,72 @@ function toggleShowHidden(){
 }
 
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+/* ── Change log: who changed what, and when. Only Fiorella can read it. ──
+   Every save, hide/show, delete and re-order writes one entry to `dish_changes`.
+   If the log cannot be written the dish change itself still goes through. */
+function whoAmI(){
+  const u = auth.currentUser, email = (u && u.email) || '';
+  const n = email.split('@')[0] || 'unknown';
+  return { email: email, name: n.charAt(0).toUpperCase() + n.slice(1) };
+}
+function stampWho(){ const w = whoAmI(); return { updatedBy: w.name, updatedByEmail: w.email }; }
+function logChange(action, dishId, dishName){
+  const w = whoAmI();
+  try {
+    db.collection('dish_changes').add({
+      action: action, dishId: dishId || '', dishName: dishName || '',
+      by: w.name, email: w.email,
+      at: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(() => {});
+  } catch(e) {}
+}
+function fmtWhen(ts){
+  const d = ts && typeof ts.toDate === 'function' ? ts.toDate() : null;
+  if(!d || isNaN(d)) return '';
+  return d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) + ', ' +
+         d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+}
+const IS_FIORELLA = () => (auth.currentUser && auth.currentUser.email === 'fiorella@petrus.local');
+let HIST = [], HIST_Q = '';
+function openHistory(){
+  if(!IS_FIORELLA()) return;
+  let ov = document.getElementById('hist-ov');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'hist-ov'; ov.className = 'hist-ov';
+    ov.innerHTML = '<div class="hist-box" role="dialog" aria-modal="true" aria-label="Change history">' +
+      '<div class="hist-head"><div><div class="hist-title">Change history</div>' +
+      '<div class="hist-sub">Who changed which dish, and when. Only you can see this.</div></div>' +
+      '<button type="button" class="btn ghost small" onclick="closeHistory()">Close</button></div>' +
+      '<div class="hist-tools"><input class="search" id="hist-q" placeholder="Search by person, dish or action…" oninput="HIST_Q=this.value;renderHistory()"></div>' +
+      '<div class="hist-list" id="hist-list"><div class="hist-empty">Loading…</div></div></div>';
+    ov.addEventListener('mousedown', e => { if(e.target === ov) closeHistory(); });
+    document.body.appendChild(ov);
+  }
+  ov.style.display = 'flex';
+  HIST_Q = ''; const q = document.getElementById('hist-q'); if(q) q.value = '';
+  db.collection('dish_changes').orderBy('at', 'desc').limit(300).get().then(snap => {
+    HIST = []; snap.forEach(doc => HIST.push(doc.data()));
+    renderHistory();
+  }).catch(err => {
+    document.getElementById('hist-list').innerHTML = '<div class="hist-empty">Could not load the history: ' + esc(err && err.message) + '</div>';
+  });
+}
+function renderHistory(){
+  const q = HIST_Q.trim().toLowerCase();
+  const rows = HIST.filter(h => !q || (h.by + ' ' + h.dishName + ' ' + h.action).toLowerCase().indexOf(q) >= 0);
+  document.getElementById('hist-list').innerHTML = rows.length
+    ? rows.map(h => '<div class="hist-row"><span class="hist-when">' + esc(fmtWhen(h.at)) + '</span>' +
+        '<span class="hist-by">' + esc(h.by) + '</span>' +
+        '<span class="hist-act">' + esc(h.action) + '</span>' +
+        '<span class="hist-dish">' + esc(h.dishName) + '</span></div>').join('')
+    : '<div class="hist-empty">' + (HIST.length ? 'No matches.' : 'No changes recorded yet.') + '</div>';
+}
+function closeHistory(){ const ov = document.getElementById('hist-ov'); if(ov) ov.style.display = 'none'; }
+document.addEventListener('keydown', e => {
+  const ov = document.getElementById('hist-ov');
+  if(e.key === 'Escape' && ov && ov.style.display !== 'none'){ e.preventDefault(); closeHistory(); }
+});
 function nonAllergen(t){ return /^(regular|vegetarian|vegan|pescatarian|no seafood|gluten free|pasteurised|unpasteurised|thermised)$/i.test((t||'').trim()); }
 function fixImg(path){
   if(!path) return '';
@@ -470,6 +554,7 @@ auth.onAuthStateChanged((user) => {
   if (typeof logAccess === 'function') logAccess(user, 'page_view', 'food-editor.html');
   gate.style.display = 'none';
   app.style.display = 'block';
+  if (user.email === 'fiorella@petrus.local') document.getElementById('history-btn').style.display = '';
   initEditor();
 });
 
@@ -782,6 +867,7 @@ function dishRow(d, group){
       <div class="n">
         <div class="n-top"><span class="drag-handle" title="Drag to reorder">⠿</span> ${esc(d.name||'')}${d.hidden?' <span class="from-tag">(hidden)</span>':''}</div>
         ${appears}
+        ${(IS_FIORELLA() && d.updatedBy) ? `<div class="last-edit">Last edit: ${esc(d.updatedBy)}${fmtWhen(d.updatedAt) ? ' · ' + esc(fmtWhen(d.updatedAt)) : ''}</div>` : ''}
       </div>
       <div class="mini">
         <button class="hiddenbtn" title="${d.hidden?'Show':'Hide'}" onclick="toggleHidden('${d.id}')">${d.hidden?'Show':'Hide'}</button>
@@ -796,8 +882,8 @@ function toggleHidden(id){
   const d = allDishes.find(x => x.id === id);
   if(!d) return;
   const newVal = !d.hidden;
-  db.collection('dishes').doc(id).update({ hidden: newVal, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
-    .then(() => { d.hidden = newVal; setMsg(newVal ? 'Dish hidden.' : 'Dish shown.', 'ok'); renderGroups(); })
+  db.collection('dishes').doc(id).update(Object.assign({ hidden: newVal, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, stampWho()))
+    .then(() => { logChange(newVal ? 'Hid dish' : 'Showed dish', id, d.name); d.hidden = newVal; setMsg(newVal ? 'Dish hidden.' : 'Dish shown.', 'ok'); renderGroups(); })
     .catch(err => setMsg('Error: ' + err.message, 'err'));
 }
 
@@ -806,6 +892,7 @@ function toggleHidden(id){
    rebuild each dish's global `order` from the on-screen order of ALL rows, so
    the sequence you see is exactly what the Food page uses (within each course). */
 let dragId = null, dragGroup = null;
+function dragMovedName(){ const d = allDishes.find(x => x.id === dragId); return d ? d.name : ''; }
 function wireDrag(){
   document.querySelectorAll('#groups .drag-item').forEach(el => {
     el.addEventListener('dragstart', e => {
@@ -852,7 +939,7 @@ function persistOrderFromDom(){
     return db.collection('dishes').doc(id).update({ order: i, updatedAt: now });
   });
   Promise.all(writes)
-    .then(() => setMsg('Order updated.', 'ok'))
+    .then(() => { logChange('Re-ordered dishes', '', dragMovedName()); setMsg('Order updated.', 'ok'); })
     .catch(err => { setMsg('Error: ' + err.message, 'err'); loadDishes(); });
 }
 
@@ -1044,7 +1131,7 @@ function saveDish(notify){
   const btnLabel = btn.textContent;
   btn.disabled = true; btn.textContent = 'Saving…';
   const now = firebase.firestore.FieldValue.serverTimestamp();
-  const payload = Object.assign({}, data, { updatedAt: now });
+  const payload = Object.assign({}, data, { updatedAt: now }, stampWho());
 
   // Notification flag: when "Save & Notify team" is pressed, a Cloud Function
   // sends a push to everyone with the dish name. `notifyAt` is bumped each
@@ -1084,7 +1171,8 @@ function saveDish(notify){
     payload.createdAt = now;
     op = db.collection('dishes').add(payload);
   }
-  op.then(() => {
+  op.then((ref) => {
+    logChange((id ? 'Edited dish' : 'Created dish') + (notify ? ' + notified team' : ''), id || (ref && ref.id), data.name);
     btn.disabled = false; btn.textContent = btnLabel;
     const base = id ? 'Dish updated.' : 'Dish created.';
     setMsg(notify ? base + ' Team notified.' : base, 'ok');
@@ -1099,6 +1187,7 @@ function saveDish(notify){
 function deleteDish(id, name){
   if(!confirm('Delete "' + name + '"? This cannot be undone.')) return;
   db.collection('dishes').doc(id).delete().then(() => {
+    logChange('Deleted dish', id, name);
     setMsg('Dish deleted.', 'ok');
     loadDishes();
     if(document.getElementById('docId').value === id) resetForm();

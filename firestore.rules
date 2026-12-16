@@ -17,7 +17,7 @@ service cloud.firestore {
     // Who can edit Food DISHES: the managers above plus Irena (dishes only —
     // she is NOT a manager, so this does not grant producers/wines/notes access).
     function canEditDishes() {
-      return isManager() || (signedIn() && (request.auth.token.email == 'irena@petrus.local' || request.auth.token.email == 'doriane@petrus.local'));
+      return isManager() || (signedIn() && (request.auth.token.email == 'irena@petrus.local' || request.auth.token.email == 'doriane@petrus.local' || request.auth.token.email == 'jonathan@petrus.local'));
     }
 
     // Who can use the Operations section (matches PETRUS_ACCESS in auth.js):
@@ -38,6 +38,15 @@ service cloud.firestore {
     // Seat plan — named, saved versions ("Save as…" / "Update" / "Open…").
     match /seat_plan_saves/{saveId} {
       allow read, write: if signedIn() && request.auth.token.email == 'fiorella@petrus.local';
+    }
+
+    // Food change log (food-editor.html): who changed which dish and when.
+    // Dish editors can add an entry under their own email; only Fiorella can read;
+    // entries can never be edited or deleted.
+    match /dish_changes/{logId} {
+      allow create: if canEditDishes() && request.resource.data.email == request.auth.token.email;
+      allow read: if isFiorella();
+      allow update, delete: if false;
     }
 
     // Dishes: any signed-in user can read; dish editors can write.
