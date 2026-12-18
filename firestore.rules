@@ -232,6 +232,28 @@ service cloud.firestore {
                     && readId == request.resource.data.postId + '_' + request.auth.uid;
       allow update, delete: if isFiorella();
     }
+    // To do list (todo.html): daily checklists per team. Any team member (not the guest) reads and ticks.
+    //  - todo_tasks: the tasks. Fiorella, Milena and Jonathan edit them.
+    //  - todo_checks/{YYYY-MM-DD}: who ticked / reviewed / was assigned what that day. Never deleted.
+    //  - todo_config/people: names for the "I am" row and who can review (Fiorella, Milena, Jonathan edit).
+    //  - todo_config/pins: hashed review PINs. Only Fiorella writes them.
+    function canEditTodo() {
+      return isFiorella() || (signedIn() && (request.auth.token.email == 'milena@petrus.local'
+                                          || request.auth.token.email == 'jonathan@petrus.local'));
+    }
+    match /todo_tasks/{taskId} {
+      allow read: if isTeam();
+      allow write: if canEditTodo();
+    }
+    match /todo_checks/{dayId} {
+      allow read: if isTeam();
+      allow create, update: if isTeam();
+      allow delete: if false;
+    }
+    match /todo_config/{docId} {
+      allow read: if isTeam();
+      allow write: if (docId == 'people' && canEditTodo()) || (docId == 'pins' && isFiorella());
+    }
     match /{document=**} {
       allow read, write: if false;
     }
