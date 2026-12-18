@@ -334,7 +334,7 @@ table.rota tr.tkrow td.tkhit:hover .tkb{outline:1px solid #BF9000}
 'use strict';
 
 var EDITORS = ['fiorella@petrus.local'];               // full access (Index, team table, WhatsApp)
-var WEEK_EDITORS = ['milena@petrus.local'];            // weeks only: no Index, no team table, no WhatsApp; opens from Operations
+var WEEK_EDITORS = ['milena@petrus.local'];            // weeks only: no Index, no team table; opens from Operations. She also has WhatsApp.
 var VIEWERS = EDITORS.concat(WEEK_EDITORS, ['orson@petrus.local','liza@petrus.local','doriane@petrus.local']);
 // Rota access: only the people in VIEWERS open it. Set STAFF_VIEW to true to give the rest of the team
 // their read-only timetable again (and restore the rota2 read rules in firestore.rules).
@@ -636,7 +636,7 @@ function renderIndex(){
   html+='<div class="status'+(S.canEdit?'':' ro')+'">'+(S.canEdit?'You can edit this rota.':'View only — only Fiorella can edit.')+'</div>';
   html+='<div class="bar"><button class="btn" data-a="thisweek">Open this week</button>'+
         '<button class="btn blue" data-a="month">Export month PDF</button>'+
-        (S.isOwner?'<button class="btn green" data-a="watoday">WhatsApp today</button>':'')+'</div>';
+        (S.canWa?'<button class="btn green" data-a="watoday">WhatsApp today</button>':'')+'</div>';
   html+='<div class="index-wrap"><div class="cal"><table>';
   var wk=mondayOf(ps), curMonth=-1;
   while(wk<=pe){
@@ -787,7 +787,7 @@ function renderWeek(keepFocus){
      (S.noIndex?'<button class="btn blue" data-a="month">Export month PDF</button>':'')+'<span class="gap"></span>'+
      (S.canEdit?'<button class="btn blue" data-a="copy">Copy previous week</button><button class="btn gold" data-a="monday">Monday on/off</button><button class="btn" data-a="notify" title="Tell the team on the home page that the rota has changed">Let the team know</button><button class="btn '+(isVis(S.mon)?'vis-on':'vis-off')+'" data-a="visible" title="Choose whether the team can open this week">Team can see this week: '+(isVis(S.mon)?'YES':'NO')+'</button><span class="gap"></span>':'')+
      '<button class="btn home" data-a="home" title="Open HOME GRRG (Workvivo)"><img src="home-grrg.png" alt="HOME"></button>'+
-     (S.isOwner?'<button class="btn green" data-a="wa" title="Send the whole week as an image">WhatsApp</button>':'')+
+     (S.canWa?'<button class="btn green" data-a="wa" title="Send the whole week as an image">WhatsApp</button>':'')+
      '</div>';
   if(!S.canEdit) h+='<div class="status ro">View only — only Fiorella can edit.</div>';
   if(isMob()){ h+=mobWeek(m); }
@@ -1101,7 +1101,7 @@ function bindBar(app){
 }
 function act(a){
   if(S.staff && ['prev','next','thisweek'].indexOf(a)<0) return;      // staff: only move between weeks
-  if(S.noIndex && ['addp','addt','wa','watoday'].indexOf(a)>=0) return;          // week editors: no team table, no WhatsApp
+  if(S.noIndex && ['addp','addt'].indexOf(a)>=0) return;          // week editors: no team table (WhatsApp is allowed)
   if(a==='index') return goIndex();
   if(a==='thisweek'){ var m=mondayOf(today()); if(m<mondayOf(periodStart())) m=mondayOf(periodStart()); return openWeek(ymd(m)); }
   if(a==='prev'){ var p=addDays(parseYmd(S.mon),-7); if(p<mondayOf(periodStart())) return toast('This is the first week of the rota.'); return openWeek(ymd(p)); }
@@ -1112,8 +1112,8 @@ function act(a){
   if(a==='monday') return mondayToggle();
   if(a==='notify') return notifyTeam();
   if(a==='visible') return toggleVisible();
-  if(a==='wa'){ if(!S.isOwner) return; return weekImage(); }          // WhatsApp: Fiorella only (whole week as an image)
-  if(a==='watoday'){ if(!S.isOwner) return; return whatsappToday(); }
+  if(a==='wa'){ if(!S.canWa) return; return weekImage(); }          // WhatsApp: Fiorella and Milena (whole week as an image)
+  if(a==='watoday'){ if(!S.canWa) return; return whatsappToday(); }
   if(a==='month') return monthDialog();
   if(a==='addp'){ S.cfg.team=S.cfg.team||[]; var t=teamOrderList()[0]||'OTHER'; S.cfg.team.push({name:'New person',team:t,active:true,type:'Staff',order:99,min:'',max:''}); saveCfgSoon(); return renderIndex(); }
   if(a==='addt'){ S.cfg.teamOrder=S.cfg.teamOrder||[]; S.cfg.teamOrder.push({team:'NEW TEAM',order:(S.cfg.teamOrder.length+1)}); saveCfgSoon(); return renderIndex(); }
@@ -1501,7 +1501,7 @@ function dayCard(t){
       var btns=[{label:'Close',cls:'light'}];
       if(pk>=0 && addDays(parseYmd(mon),pk)>=periodStart()) btns.push({label:'\u2039 Prev day',cls:'light',fn:function(){ dayCard(addDays(parseYmd(mon),pk)); }});
       if(nk>=0) btns.push({label:'Next day \u203A',cls:'light',fn:function(){ dayCard(addDays(parseYmd(mon),nk)); }});
-      if(S.isOwner) btns=btns.concat([
+      if(S.canWa) btns=btns.concat([
         {label:'Send as text',cls:'light',fn:function(){ var tx=waText(t).text; try{navigator.clipboard.writeText(tx);}catch(e){} window.open('https://wa.me/?text='+encodeURIComponent(tx),'_blank'); }},
         {label:'Download',cls:'light',fn:function(){ var a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove(); }},
         {label:'Copy image',cls:'blue',fn:function(){
@@ -1510,14 +1510,14 @@ function dayCard(t){
             function(){ toast('Could not copy the image — use Download.',true); });
         }}]);
       // share ONLY the file: with a title/text, WhatsApp on iPhone treats it as text and does not open the image
-      if(canShare && S.isOwner) btns.push({label:'Share',cls:'green',fn:function(){
+      if(canShare && S.canWa) btns.push({label:'Share',cls:'green',fn:function(){
         navigator.share({files:[file]}).catch(function(err){
           if(err && err.name==='AbortError') return;                 // closed the share menu
           dialog('Share did not work','Tap "Download" to save the image, then in WhatsApp open the chat, tap + and choose the photo.',
                  [{label:'Close',cls:'light'},{label:'Download',fn:function(){ var a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove(); }}]);
         });
       }});
-      dialog(isToday?'Today\'s rota':DAYS[kk]+' '+fmtDM(t), !S.isOwner ? '' : canShare ? 'Press Share and choose WhatsApp, or copy the image and paste it in the chat.' : 'Copy the image and paste it in the WhatsApp chat (Ctrl+V), or download it.', btns,
+      dialog(isToday?'Today\'s rota':DAYS[kk]+' '+fmtDM(t), !S.canWa ? '' : canShare ? 'Press Share and choose WhatsApp, or copy the image and paste it in the chat.' : 'Copy the image and paste it in the WhatsApp chat (Ctrl+V), or download it.', btns,
         '<img src="'+url+'" alt="Today\'s rota" style="display:block;width:100%;max-height:58vh;object-fit:contain;margin-bottom:12px">');
       document.querySelector('#dlg .dlg').style.maxWidth='520px';
     },'image/png');
@@ -1609,7 +1609,7 @@ auth.onAuthStateChanged(function(user){
   if(email.indexOf('guest')===0) return closedPage('The rota is only available for the Petrus team.');
   if(!STAFF_VIEW && VIEWERS.indexOf(email)<0) return closedPage('Apologies, you don\u2019t have access to the rota.');
   started=true;
-  S.user=user; S.isOwner=(email==='fiorella@petrus.local');
+  S.user=user; S.isOwner=(email==='fiorella@petrus.local'); S.canWa=(S.isOwner || email==='milena@petrus.local');   // WhatsApp buttons: Fiorella and Milena
   S.canEditTeam=EDITORS.indexOf(email)>=0;                                   // team table / team order
   S.noIndex=WEEK_EDITORS.indexOf(email)>=0;                                  // Milena: weeks only
   S.canEdit=S.canEditTeam || S.noIndex;                                      // hours, covers, copy week, Monday on/off
