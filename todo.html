@@ -526,8 +526,14 @@ function subWeek(){
     unsubs.push(db.collection('todo_checks').doc(k).onSnapshot(function(s){ CHECKS[k] = s.exists ? s.data() : {}; softRender(); }, fail('the ticks')));
   });
 }
+var PREVIEW_ONLY = 'fiorella@petrus.local';   // in development: only Fiorella opens it. Set to '' to open it to the team.
 function start(user){
   S.account = (user.email || '').toLowerCase(); S.isEditor = EDITOR_ACCOUNTS.indexOf(S.account) >= 0;
+  if(PREVIEW_ONLY && S.account !== PREVIEW_ONLY){
+    var o = document.createElement('div'); o.className = 'ov'; o.style.background = '#fff';
+    o.innerHTML = '<div class="dlg" style="text-align:center;border:0;box-shadow:none"><h3>This project hasn&rsquo;t been finalized, is still in development.</h3><p>Fiorella</p><div class="acts" style="justify-content:center"><a class="back" href="index.html">&larr; Back to home</a></div></div>';
+    document.body.appendChild(o); return;
+  }
   if(typeof logAccess === 'function') logAccess(user, 'page_view', 'todo.html');
   db.collection('todo_tasks').onSnapshot(function(s){
     TASKS = []; s.forEach(function(d){ var o = d.data(); o.id = d.id; TASKS.push(o); }); tasksLoaded = true; S.error = ''; softRender();
