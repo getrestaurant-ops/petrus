@@ -145,12 +145,12 @@ service cloud.firestore {
 
     // Rota (operations/rota.html):
     //  - team table (rota2_config): only Fiorella edits.
-    //  - weeks (rota2_weeks: hours, covers, tables, KT, Monday open): Fiorella and Milena edit.
+    //  - weeks (rota2_weeks: hours, covers, tables, KT, Monday open): Fiorella, Milena and Orson edit.
     function canEditRota() {
       return isFiorella();
     }
     function canEditRotaWeeks() {
-      return isFiorella() || (signedIn() && request.auth.token.email == 'milena@petrus.local');
+      return isFiorella() || (signedIn() && (request.auth.token.email == 'milena@petrus.local' || request.auth.token.email == 'orson@petrus.local'));
     }
     // Any Petrus team member (not the guest account): may READ the timetable.
     // Rota is read-only for Doriane (no other Operations access).
