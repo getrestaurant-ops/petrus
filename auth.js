@@ -21,7 +21,7 @@ const db = firebase.firestore();
 
 // ═══════════════════════════════════════════════════════════════════
 // Access control — which sections each user may see.
-// Sections: 'training', 'sommeliers', 'operations', 'admin'.
+// Sections: 'training', 'sommeliers', 'operations', 'fohstock', 'admin'.
 // Everyone always has access to the home page and training.
 // ═══════════════════════════════════════════════════════════════════
 var PETRUS_ACCESS = {
@@ -30,13 +30,13 @@ var PETRUS_ACCESS = {
   'jonathan@petrus.local': ['training'],
   'cain@petrus.local':     ['training'],
   'emmanuel@petrus.local': ['training'],
-  'irena@petrus.local':    ['training'],
+  'irena@petrus.local':    ['training','fohstock'],
   'david@petrus.local':    ['training'],
   'liza@petrus.local':     ['training','operations'],
   'doriane@petrus.local':  ['training'],
-  'milena@petrus.local':   ['training','sommeliers','operations'],
-  'orson@petrus.local':    ['training','operations'],
-  'fiorella@petrus.local': ['training','sommeliers','operations','admin'],
+  'milena@petrus.local':   ['training','sommeliers','operations','fohstock'],
+  'orson@petrus.local':    ['training','operations','fohstock'],
+  'fiorella@petrus.local': ['training','sommeliers','operations','fohstock','admin'],
 };
 
 // Guest = a limited viewer: only Training, no notes, other buttons hidden.
@@ -62,7 +62,8 @@ var PETRUS_TEAM = [
 var SECTION_PAGES = {
   training:   ['training.html','winelist.html','wine-pairings.html','wine-btg.html','wine-editor.html','food-net.html','food-editor.html','drinks.html','wine-gallery.html'],
   sommeliers: ['sommeliers.html','somm-stock.html','somm-deliveries.html','somm-reports.html','somm-stocktake.html','somm-transfers.html','somm-wastages.html','somm-weekly.html','somm-pairings.html','somm-sales.html','somm-viniv.html','somm-admin.html','somm-inventory.html','somm-menus.html','somm-order-list.html','somm-recipes.html'],
-  operations: ['operations.html','seating.html','menus.html','foh-stocktake.html'],
+  operations: ['operations.html','seating.html','menus.html'],
+  fohstock:   ['foh-stocktake.html'],
   admin:      ['admin.html'],
 };
 // Pages everyone (any signed-in user) may open.

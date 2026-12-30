@@ -24,6 +24,10 @@ body{font-family:var(--sans);background:#fff;color:var(--ink);min-height:100vh}
 .mo button:disabled{opacity:.35;cursor:default}
 .pill{font-size:11px;font-weight:500;background:var(--soft);color:var(--gold-dark);padding:3px 10px;border-radius:20px;white-space:nowrap}
 .pill.closed{background:#ece9d3}
+.seg{display:inline-flex;background:var(--soft);border-radius:30px;padding:3px;margin:4px 0 12px}
+.seg button{border:0;background:none;padding:7px 18px;border-radius:30px;font:500 13px var(--sans);color:var(--gold-dark);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.who{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 10px}.who b{color:var(--gold-dark);font-weight:600}
 .tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);font-size:13px;letter-spacing:1.5px;text-transform:uppercase}
 .tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 0;margin-bottom:-1px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--muted);cursor:pointer}
 .tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--gold)}
@@ -96,6 +100,8 @@ body{font-family:var(--sans);background:#fff;color:var(--ink);min-height:100vh}
     <h1>FOH Stock Take<em>.</em></h1>
     <div class="mo"><button id="prevM" aria-label="Previous month">&lsaquo;</button><span id="monthLbl"></span><button id="nextM" aria-label="Next month">&rsaquo;</button><span class="pill" id="statePill">Open</span></div>
   </div>
+  <div class="seg" id="seg"></div>
+  <div class="who" id="who"></div>
   <div class="tabs" id="tabs"></div>
   <div class="hd"><div></div><div>Item</div><div id="hdCur">Count</div><div id="hdPrev">Last count</div></div>
   <div id="list"></div>
@@ -131,11 +137,13 @@ body{font-family:var(--sans);background:#fff;color:var(--ink);min-height:100vh}
 <script>
 (function(){
 var CATS = ['Crockery','Cutlery','Glasses'];
+var LOCS = [['r','Restaurant'],['s','Storage'],['t','Total']];          // t = both places added up (read only)
+var ALLOWED = ['fiorella@petrus.local','irena@petrus.local','milena@petrus.local','orson@petrus.local'];   // may count
 var CLOSERS = ['fiorella@petrus.local','milena@petrus.local'];   // may add/edit items and close or reopen a month
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var items = [], cur = {}, prev = {}, curDoc = {}, prevDoc = null;
-var tab = CATS[0], month = nowKey(), me = null, canManage = false;
+var tab = CATS[0], loc = 'r', month = nowKey(), me = null, canManage = false;
 var unsubCur = null, unsubPrev = null, unsubItems = null, saveTimers = {};
 var editId = null, editPhoto = '';
 function $(id){ return document.getElementById(id); }
@@ -143,14 +151,28 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c
 function nowKey(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
 function shift(key, n){ var p = key.split('-'), d = new Date(+p[0], +p[1] - 1 + n, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
 function lbl(key){ var p = key.split('-'); return MONTHS[+p[1] - 1] + ' ' + p[0]; }
+function mname(key){ return MONTHS[+key.split('-')[1] - 1]; }
 function shortLbl(key){ return SHORT[+key.split('-')[1] - 1]; }
-function toast(t){ var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function(){ e.style.display = 'none'; }, 2600); }
+function nameOf(email){ var n = String(email || '').split('@')[0].replace(/\./g, ' '); return n.charAt(0).toUpperCase() + n.slice(1); }
 function isClosed(){ return !!(curDoc && curDoc.closed); }
+function toast(t){ var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function(){ e.style.display = 'none'; }, 2600); }
+// A count is stored as counts[itemId] = { r: restaurant, s: storage }.
+function val(counts, id, l){
+  var o = counts[id]; if (o == null) return null;
+  if (typeof o === 'number') return l === 'r' ? o : null;           // very old format
+  if (l === 't') { var a = o.r, b = o.s; return (a == null && b == null) ? null : (a || 0) + (b || 0); }
+  return o[l] == null ? null : o[l];
+}
+function fmtWhen(ts){
+  var d = ts && ts.toDate ? ts.toDate() : (ts && ts.seconds ? new Date(ts.seconds * 1000) : null); if (!d) return '';
+  return d.getDate() + ' ' + SHORT[d.getMonth()] + ', ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
 
 auth.onAuthStateChanged(function(u){
   if (!u) return;
-  me = u; canManage = CLOSERS.indexOf((u.email || '').toLowerCase()) >= 0;
-  $('addBtn').style.display = canManage ? '' : 'none';
+  var email = (u.email || '').toLowerCase();
+  if (ALLOWED.indexOf(email) < 0) { if (typeof showPetrusNoAccess === 'function') showPetrusNoAccess(); return; }
+  me = u; canManage = CLOSERS.indexOf(email) >= 0;
   $('app').classList.toggle('can-edit', canManage);
   watchItems(); watchMonth();
 });
@@ -175,69 +197,84 @@ function watchMonth(){
   });
   render();
 }
+function whoLine(){
+  function one(doc, l){ var b = doc && doc.by && doc.by[l]; return b ? '<b>' + esc(b.name) + '</b> (' + esc(fmtWhen(b.at) || 'just now') + ')' : '<span>nobody yet</span>'; }
+  var pk = shift(month, -1), s = mname(month) + ': Restaurant ' + one(curDoc, 'r') + ' &middot; Storage ' + one(curDoc, 's');
+  s += '<br>' + mname(pk) + ': Restaurant ' + one(prevDoc, 'r') + ' &middot; Storage ' + one(prevDoc, 's');
+  return s;
+}
 
 function render(keepFocus){
-  var closed = isClosed(), pk = shift(month, -1);
+  var closed = isClosed(), pk = shift(month, -1), total = loc === 't', ro = closed || total;
   $('monthLbl').textContent = lbl(month);
   $('nextM').disabled = month >= nowKey();
   var sp = $('statePill'); sp.textContent = closed ? 'Closed' : 'Open'; sp.className = 'pill' + (closed ? ' closed' : '');
-  $('hdCur').textContent = 'Count \u00b7 ' + MONTHS[+month.split('-')[1] - 1];
-  $('hdPrev').textContent = 'Last count \u00b7 ' + MONTHS[+pk.split('-')[1] - 1];
+  var lname = LOCS.filter(function(x){ return x[0] === loc; })[0][1];
+  $('hdCur').textContent = lname + ' \u00b7 ' + mname(month);
+  $('hdPrev').textContent = 'Last count \u00b7 ' + mname(pk);
+  $('seg').innerHTML = LOCS.map(function(x){ return '<button data-l="' + x[0] + '" class="' + (x[0] === loc ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
+  $('who').innerHTML = whoLine();
   $('tabs').innerHTML = CATS.map(function(c){ return '<button data-c="' + c + '" class="' + (c === tab ? 'on' : '') + '">' + c + '</button>'; }).join('');
   var list = items.filter(function(i){ return i.category === tab; });
   var html = list.map(function(i){
-    var v = cur[i.id], p = prev[i.id];
+    var v = val(cur, i.id, loc), p = val(prev, i.id, loc);
     var dl = (v != null && p != null) ? (v - p) : null;
     var dlt = dl == null || dl === 0 ? '' : (dl > 0 ? '+' + dl : '\u2212' + Math.abs(dl));
-    return '<div class="r' + (closed ? ' locked' : '') + '" data-id="' + i.id + '">' +
+    var split = total ? '' : '';
+    return '<div class="r' + (ro ? ' locked' : '') + '" data-id="' + i.id + '">' +
       '<div class="ph">' + (i.photo ? '<img src="' + i.photo + '" alt="">' : 'photo') + '</div>' +
-      '<div class="n"><div class="nm" data-edit="' + i.id + '">' + esc(i.name) + '</div><small>' + esc(i.category) + '</small></div>' +
-      '<div class="st"><button data-d="-1" aria-label="Minus">&minus;</button><input type="number" inputmode="numeric" min="0" step="1" value="' + (v == null ? '' : v) + '" placeholder="&ndash;"' + (closed ? ' disabled' : '') + '><button data-d="1" aria-label="Plus">+</button><span class="dl' + (dl < 0 ? ' neg' : '') + '">' + dlt + '</span></div>' +
+      '<div class="n"><div class="nm" data-edit="' + i.id + '">' + esc(i.name) + '</div><small>' + esc(i.category) + (total ? ' \u00b7 R ' + (val(cur, i.id, 'r') == null ? '\u2013' : val(cur, i.id, 'r')) + ' + S ' + (val(cur, i.id, 's') == null ? '\u2013' : val(cur, i.id, 's')) : '') + '</small></div>' +
+      '<div class="st"><button data-d="-1" aria-label="Minus">&minus;</button><input type="number" inputmode="numeric" min="0" step="1" value="' + (v == null ? '' : v) + '" placeholder="&ndash;"' + (ro ? ' disabled' : '') + '><button data-d="1" aria-label="Plus">+</button><span class="dl' + (dl < 0 ? ' neg' : '') + '">' + dlt + '</span></div>' +
       '<div class="lm">' + (p == null ? '&ndash;' : p) + '<em>' + shortLbl(pk) + (prevDoc ? (prevDoc.closed ? ' \u00b7 locked' : ' \u00b7 open') : '') + '</em></div></div>';
   }).join('');
   if (keepFocus && document.activeElement && document.activeElement.tagName === 'INPUT' && $('list').contains(document.activeElement)) {
-    // Someone else's save arrived while typing: refresh only the other rows' values and the footer.
     var ae = document.activeElement;
     Array.prototype.forEach.call($('list').querySelectorAll('.r'), function(r){
       var inp = r.querySelector('input'); if (inp === ae) return;
-      var v = cur[r.dataset.id]; inp.value = v == null ? '' : v;
+      var v = val(cur, r.dataset.id, loc); inp.value = v == null ? '' : v;
     });
   } else {
     $('list').innerHTML = html || '<div class="empty">' + (items.length ? 'No items in ' + tab + ' yet.' : 'No items yet.' + (canManage ? ' Use "+ Add item" to start.' : ' Fiorella or Milena can add them.')) + '</div>';
   }
-  var counted = items.filter(function(i){ return cur[i.id] != null; }).length;
-  $('prog').textContent = counted + ' of ' + items.length + ' items counted';
-  var cb = $('closeBtn'), ro = $('reopenBtn');
-  cb.style.display = (canManage && !closed) ? '' : 'none'; cb.textContent = 'Close ' + MONTHS[+month.split('-')[1] - 1] + ' count';
-  ro.style.display = (canManage && closed) ? '' : 'none';
+  progress();
+  var cb = $('closeBtn'), rb = $('reopenBtn');
+  cb.style.display = (canManage && !closed) ? '' : 'none'; cb.textContent = 'Close ' + mname(month) + ' count';
+  rb.style.display = (canManage && closed) ? '' : 'none';
   $('addBtn').style.display = (canManage && !closed) ? '' : 'none';
-  $('saveMsg').style.display = closed ? 'none' : '';
+  $('saveMsg').style.display = (closed || total) ? 'none' : '';
+}
+function progress(){
+  function n(l){ return items.filter(function(i){ return val(cur, i.id, l) != null; }).length; }
+  $('prog').textContent = loc === 't' ? 'Restaurant ' + n('r') + ' / ' + items.length + ' \u00b7 Storage ' + n('s') + ' / ' + items.length
+                                      : n(loc) + ' of ' + items.length + ' items counted';
 }
 
-function save(id, val){
-  if (isClosed()) return;
-  cur[id] = val;
-  var upd = {}; upd['counts.' + id] = val === null ? firebase.firestore.FieldValue.delete() : val;
+function save(id, v){
+  if (isClosed() || loc === 't') return;
+  var l = loc, o = cur[id]; if (o == null || typeof o !== 'object') { o = {}; cur[id] = o; }
+  if (v === null) delete o[l]; else o[l] = v;
   var m = $('saveMsg'); m.textContent = 'Saving\u2026';
   var ref = db.collection('foh_stock_counts').doc(month);
-  var data = { counts: {}, updatedBy: me.email, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
-  if (val === null) { ref.set({ updatedBy: me.email, updatedAt: data.updatedAt }, { merge: true }).then(function(){ return ref.update(upd); }).then(done, fail); }
-  else { data.counts[id] = val; ref.set(data, { merge: true }).then(done, fail); }
-  function done(){ m.textContent = 'Saved automatically'; }
-  function fail(e){ m.textContent = 'Not saved'; toast(e && e.code === 'permission-denied' ? 'This month is closed or you have no access.' : 'Could not save. Check your connection.'); }
+  var meta = { by: {}, updatedBy: me.email, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+  meta.by[l] = { email: me.email, name: nameOf(me.email), at: firebase.firestore.FieldValue.serverTimestamp() };
+  var p;
+  if (v === null) { var upd = {}; upd['counts.' + id + '.' + l] = firebase.firestore.FieldValue.delete(); p = ref.set(meta, { merge: true }).then(function(){ return ref.update(upd); }); }
+  else { var d = { counts: {} }; d.counts[id] = {}; d.counts[id][l] = v; d.by = meta.by; d.updatedBy = meta.updatedBy; d.updatedAt = meta.updatedAt; p = ref.set(d, { merge: true }); }
+  p.then(function(){ m.textContent = 'Saved automatically'; }, function(e){ m.textContent = 'Not saved'; toast(e && e.code === 'permission-denied' ? 'This month is closed or you have no access.' : 'Could not save. Check your connection.'); });
 }
 function bump(row, d){
   var inp = row.querySelector('input'), v = inp.value === '' ? 0 : parseInt(inp.value, 10) || 0;
   v = Math.max(0, v + d); inp.value = v; save(row.dataset.id, v); updDelta(row, v);
 }
 function updDelta(row, v){
-  var p = prev[row.dataset.id], e = row.querySelector('.dl');
+  var p = val(prev, row.dataset.id, loc), e = row.querySelector('.dl');
   var dl = (v != null && p != null) ? v - p : null;
   e.textContent = dl == null || dl === 0 ? '' : (dl > 0 ? '+' + dl : '\u2212' + Math.abs(dl));
   e.className = 'dl' + (dl < 0 ? ' neg' : '');
-  $('prog').textContent = items.filter(function(i){ return cur[i.id] != null; }).length + ' of ' + items.length + ' items counted';
+  progress();
 }
 
+$('seg').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) { loc = b.dataset.l; render(); } });
 $('tabs').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) { tab = b.dataset.c; render(); } });
 $('list').addEventListener('click', function(e){
   var row = e.target.closest('.r'); if (!row) return;
@@ -249,8 +286,9 @@ $('list').addEventListener('input', function(e){
   var inp = e.target; if (inp.tagName !== 'INPUT') return;
   var row = inp.closest('.r'), id = row.dataset.id;
   var v = inp.value === '' ? null : Math.max(0, parseInt(inp.value, 10) || 0);
-  updDelta(row, v); cur[id] = v;
-  clearTimeout(saveTimers[id]); saveTimers[id] = setTimeout(function(){ save(id, v); }, 500);
+  var o = cur[id]; if (o == null || typeof o !== 'object') { o = {}; cur[id] = o; } if (v === null) delete o[loc]; else o[loc] = v;
+  updDelta(row, v);
+  clearTimeout(saveTimers[id + loc]); var l0 = loc; saveTimers[id + loc] = setTimeout(function(){ if (loc === l0) save(id, v); }, 500);
 });
 $('list').addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
 $('prevM').onclick = function(){ month = shift(month, -1); watchMonth(); };
@@ -278,7 +316,7 @@ $('itemFile').onchange = function(e){
   rd.onload = function(ev){
     var img = new Image();
     img.onload = function(){
-      var W = 360, sc = Math.min(1, W / Math.max(img.width, img.height) * 1.0);
+      var sc = Math.min(1, 360 / Math.max(img.width, img.height));
       var w = Math.round(img.width * sc), h = Math.round(img.height * sc);
       var c = document.createElement('canvas'); c.width = w; c.height = h;
       var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
@@ -304,14 +342,16 @@ $('itemDel').onclick = function(){
 
 // ---- Close / reopen ----
 $('closeBtn').onclick = function(){
-  var missing = items.filter(function(i){ return cur[i.id] == null; }).length;
+  var miss = { r: 0, s: 0 };
+  items.forEach(function(i){ if (val(cur, i.id, 'r') == null) miss.r++; if (val(cur, i.id, 's') == null) miss.s++; });
   $('closeTitle').textContent = 'Close ' + lbl(month) + '?';
-  $('closeTxt').textContent = (missing ? missing + ' item' + (missing > 1 ? 's have' : ' has') + ' no count yet. ' : 'All items are counted. ') + 'Once closed, the count cannot be edited and it becomes the "last count" for next month.';
+  $('closeTxt').textContent = (miss.r || miss.s ? 'Not counted yet: ' + miss.r + ' in Restaurant, ' + miss.s + ' in Storage. ' : 'Everything is counted in both places. ') +
+    'Once closed, the count cannot be edited and it becomes the "last count" for next month.';
   $('closeOv').classList.add('on');
 };
 $('closeNo').onclick = function(){ $('closeOv').classList.remove('on'); };
 $('closeYes').onclick = function(){
-  db.collection('foh_stock_counts').doc(month).set({ closed: true, closedBy: me.email, closedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+  db.collection('foh_stock_counts').doc(month).set({ closed: true, closedBy: me.email, closedByName: nameOf(me.email), closedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
     .then(function(){ $('closeOv').classList.remove('on'); toast(lbl(month) + ' closed.'); }, function(e){ toast('Could not close (' + (e.code || e.message) + ').'); });
 };
 $('reopenBtn').onclick = function(){

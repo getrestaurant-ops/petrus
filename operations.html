@@ -184,7 +184,7 @@ body {
     <a href="operations/menus.html" class="row" id="rowMenus" style="display:none">
       <span class="name">Menus</span>
     </a>
-    <a href="operations/foh-stocktake.html" class="row">
+    <a href="operations/foh-stocktake.html" class="row" id="rowStock" style="display:none">
       <span class="name">FOH Stock Take</span>
     </a>
     <a href="operations/rota.html" class="row">
@@ -207,7 +207,7 @@ body {
 <script src="guard.js"></script>
 <script>
 // Menus is still in development: only Fiorella sees it here.
-auth.onAuthStateChanged(function(u){ var r = document.getElementById('rowMenus'); if(r) r.style.display = (u && u.email === 'fiorella@petrus.local') ? '' : 'none'; });
+auth.onAuthStateChanged(function(u){ var s = document.getElementById('rowStock'); if(s) s.style.display = (u && ['fiorella@petrus.local','milena@petrus.local','orson@petrus.local','irena@petrus.local'].indexOf(u.email) >= 0) ? '' : 'none'; var r = document.getElementById('rowMenus'); if(r) r.style.display = (u && u.email === 'fiorella@petrus.local') ? '' : 'none'; });
 </script>
 </body>
 </html>
